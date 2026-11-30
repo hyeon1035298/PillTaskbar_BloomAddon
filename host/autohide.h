@@ -18,8 +18,8 @@ namespace host {
 bool IslandWanted(const json::Value& values, const json::Value& schema);
 
 // Turns Windows' auto-hide on when the island is on (values.json in dataDir, then
-// settings.schema.json beside the host) and auto-hide is off. Logs what it did;
-// never turns auto-hide off.
+// settings.schema.json beside the host) and auto-hide is off, and stores it on for
+// the next explorer. Logs what it did; never turns auto-hide off.
 void KeepAutoHideForIsland(const std::wstring& dataDir);
 
 }  // namespace host
