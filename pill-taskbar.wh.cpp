@@ -444,7 +444,6 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <mutex>
 #include <numbers>
 #include <optional>
-#include <regex>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -1001,9 +1000,14 @@ FrameworkElement FromAbi(void* unknown) {
 // Diagnostics go to %TEMP%\pilltaskbar-diag.txt, bounded: past kDiagCap bytes
 // the file becomes pilltaskbar-diag.old.txt and starts over, a line equal to
 // the one before is only counted, and a file that won't open is left alone for
-// kDiagRetryMs. Any thread.
+// kDiagRetryMs. Any thread. The lines are kept in memory, stamped when they come,
+// and written kDiagFlushMs after the first of them by a pool thread (the hover and
+// unhide paths that write them run on the taskbar thread), at once past kDiagHold
+// characters or for a failure (DiagFlush), and at unload (StopDiag).
 constexpr ULONGLONG kDiagCap = 256 << 10;
 constexpr DWORD kDiagRetryMs = 60000;
+constexpr LONGLONG kDiagFlushMs = 5000;
+constexpr size_t kDiagHold = 32 << 10;
 
 ULONGLONG FileSize(PCWSTR path) {
     WIN32_FILE_ATTRIBUTE_DATA data;
@@ -1013,68 +1017,145 @@ ULONGLONG FileSize(PCWSTR path) {
     return ((ULONGLONG)data.nFileSizeHigh << 32) | data.nFileSizeLow;
 }
 
+namespace diag {
+constexpr size_t kLineMax = 512;
+std::mutex g_lock;
+WCHAR g_path[MAX_PATH], g_old[MAX_PATH], g_last[kLineMax];
+ULONG g_repeats;
+ULONGLONG g_size = ~0ull;  // written so far as counted here; unknown at first
+DWORD g_failedAt;          // tick of the open that failed, 0 for none
+[[clang::no_destroy]] std::wstring g_pending;  // stamped lines not written yet
+PTP_TIMER g_timer;
+bool g_armed;
+bool g_direct;  // after StopDiag: each line is written as it comes
+
+// Under g_lock: the kept lines go to the file, or are dropped with it unopened.
+void WritePending() {
+    if (g_pending.empty()) {
+        return;
+    }
+    if (!g_path[0]) {
+        DWORD n = GetTempPath(MAX_PATH, g_path);
+        if (!n || n > MAX_PATH - 32) {
+            g_path[0] = 0;
+            g_failedAt = GetTickCount() | 1;
+            g_pending.clear();
+            return;
+        }
+        wcscpy_s(g_old, g_path);
+        wcscat_s(g_path, L"pilltaskbar-diag.txt");
+        wcscat_s(g_old, L"pilltaskbar-diag.old.txt");
+    }
+    // Past the cap by the count, the file's own size decides: it may have been
+    // deleted, or another explorer writes to it too.
+    if (g_size > kDiagCap) {
+        g_size = FileSize(g_path);
+    }
+    bool restart = false;  // the file couldn't be moved aside: it's emptied
+    if (g_size > kDiagCap) {
+        restart = !MoveFileExW(g_path, g_old, MOVEFILE_REPLACE_EXISTING);
+        g_size = 0;
+    }
+    FILE* f = _wfopen(g_path, restart ? L"w, ccs=UTF-8" : L"a, ccs=UTF-8");
+    if (!f) {
+        g_failedAt = GetTickCount() | 1;
+        g_pending.clear();
+        return;
+    }
+    bool written = fputws(g_pending.c_str(), f) >= 0;
+    fclose(f);
+    if (written) {  // about: a CR more per line, mostly ASCII
+        g_size += g_pending.size() + std::ranges::count(g_pending, L'\n');
+    }
+    g_pending.clear();
+}
+
+void CALLBACK WriteLater(PTP_CALLBACK_INSTANCE, PVOID, PTP_TIMER) {
+    std::lock_guard guard(g_lock);
+    g_armed = false;
+    WritePending();
+}
+
+// Under g_lock, with a line kept: written now, or kDiagFlushMs after the first kept.
+void Schedule() {
+    if (g_direct || g_pending.size() > kDiagHold) {
+        WritePending();
+        return;
+    }
+    if (g_armed) {
+        return;
+    }
+    if (!g_timer) {
+        g_timer = CreateThreadpoolTimer(WriteLater, nullptr, nullptr);
+    }
+    if (!g_timer) {
+        WritePending();
+        return;
+    }
+    ULARGE_INTEGER due{.QuadPart = (ULONGLONG)(-kDiagFlushMs * 10000)};
+    FILETIME ft{due.LowPart, due.HighPart};
+    SetThreadpoolTimer(g_timer, &ft, 0, 0);
+    g_armed = true;
+}
+}  // namespace diag
+
 void DiagLine(PCWSTR format, ...) {
-    WCHAR line[512];
+    WCHAR line[diag::kLineMax];
     va_list args;
     va_start(args, format);
     _vsnwprintf_s(line, _TRUNCATE, format, args);
     va_end(args);
 
-    static std::mutex lock;
-    static WCHAR path[MAX_PATH], old[MAX_PATH], last[ARRAYSIZE(line)];
-    static ULONG repeats;
-    static ULONGLONG size = ~0ull;  // written so far as counted here; unknown at first
-    static DWORD failedAt;          // tick of the open that failed, 0 for none
-    std::lock_guard guard(lock);
-    if (wcscmp(line, last) == 0) {
-        repeats++;
+    using namespace diag;
+    std::lock_guard guard(g_lock);
+    if (wcscmp(line, g_last) == 0) {
+        g_repeats++;
         return;
     }
-    if (failedAt && GetTickCount() - failedAt < kDiagRetryMs) {
+    if (g_failedAt && GetTickCount() - g_failedAt < kDiagRetryMs) {
         return;
     }
-    failedAt = 0;
-    if (!path[0]) {
-        DWORD n = GetTempPath(MAX_PATH, path);
-        if (!n || n > MAX_PATH - 32) {
-            path[0] = 0;
-            failedAt = GetTickCount() | 1;
-            return;
-        }
-        wcscpy_s(old, path);
-        wcscat_s(path, L"pilltaskbar-diag.txt");
-        wcscat_s(old, L"pilltaskbar-diag.old.txt");
-    }
-    // Past the cap by the count, the file's own size decides: it may have been
-    // deleted, or another explorer writes to it too.
-    if (size > kDiagCap) {
-        size = FileSize(path);
-    }
-    bool restart = false;  // the file couldn't be moved aside: it's emptied
-    if (size > kDiagCap) {
-        restart = !MoveFileExW(path, old, MOVEFILE_REPLACE_EXISTING);
-        size = 0;
-    }
-    FILE* f = _wfopen(path, restart ? L"w, ccs=UTF-8" : L"a, ccs=UTF-8");
-    if (!f) {
-        failedAt = GetTickCount() | 1;
-        return;
-    }
+    g_failedAt = 0;
     // With the date: the file outlives a day, and the old one is kept beside it.
     SYSTEMTIME t;
     GetLocalTime(&t);
+    WCHAR text[64 + ARRAYSIZE(line)];
     WCHAR stamp[32];
     swprintf_s(stamp, L"%04d-%02d-%02d %02d:%02d:%02d.%03d", t.wYear, t.wMonth, t.wDay, t.wHour,
                t.wMinute, t.wSecond, t.wMilliseconds);
-    int written = 0;
-    if (repeats) {
-        written += fwprintf(f, L"%s (the line above %lu more times)\n", stamp, repeats);
+    if (g_repeats) {
+        swprintf_s(text, L"%s (the line above %lu more times)\n", stamp, g_repeats);
+        g_pending += text;
     }
-    written += fwprintf(f, L"%s %s\n", stamp, line);
-    fclose(f);
-    size += written > 0 ? written + 2 : 0;  // about: CRLF, mostly ASCII
-    repeats = 0;
-    wcscpy_s(last, line);
+    swprintf_s(text, L"%s %s\n", stamp, line);
+    g_pending += text;
+    g_repeats = 0;
+    wcscpy_s(g_last, line);
+    Schedule();
+}
+
+// The kept lines go to the file now: a failure is written before what may follow it.
+void DiagFlush() {
+    std::lock_guard guard(diag::g_lock);
+    diag::WritePending();
+}
+
+// Wh_ModUninit, last: the kept lines are written, and any line after this at once.
+void StopDiag() {
+    PTP_TIMER timer;
+    {
+        std::lock_guard guard(diag::g_lock);
+        timer = std::exchange(diag::g_timer, nullptr);
+        diag::g_direct = true;
+    }
+    if (timer) {
+        SetThreadpoolTimer(timer, nullptr, 0, 0);
+        WaitForThreadpoolTimerCallbacks(timer, TRUE);
+        CloseThreadpoolTimer(timer);
+    }
+    std::lock_guard guard(diag::g_lock);
+    diag::g_armed = false;
+    diag::WritePending();
 }
 
 // Exceptions must not reach XAML or the explorer code around a hook: XAML turns
@@ -1086,6 +1167,7 @@ void Guard(PCWSTR what, F&& work) {
     } catch (...) {
         Wh_Log(L"%s failed: %08X", what, winrt::to_hresult());
         DiagLine(L"%s failed: %08X", what, winrt::to_hresult());
+        DiagFlush();
     }
 }
 
@@ -1099,10 +1181,26 @@ struct Saved {
     wf::IInspectable value{nullptr};
     bool templateBound = false;
     PCWSTR bindName = nullptr;
+    void* objAbi = nullptr;  // the object's address as it was set, for g_savedAt
 };
 
 std::vector<Saved> g_saved;
 size_t g_pruneAt = 64;
+
+// The last entry of g_saved for an object's address and a property, so Set finds
+// one without resolving every entry. An entry found for a gone object (its address
+// taken again) doesn't count, as before.
+struct SavedKey {
+    void* obj;
+    void* prop;
+    bool operator==(SavedKey const&) const = default;
+};
+struct SavedKeyHash {
+    size_t operator()(SavedKey const& k) const {
+        return std::hash<void*>()(k.obj) ^ (std::hash<void*>()(k.prop) * 31);
+    }
+};
+std::unordered_map<SavedKey, size_t, SavedKeyHash> g_savedAt;
 
 struct SavedColumns {
     winrt::weak_ref<Controls::Grid> grid;
@@ -1150,20 +1248,27 @@ void Set(DependencyObject const& obj,
          DependencyProperty const& prop,
          wf::IInspectable const& value,
          PCWSTR bindName = nullptr) {
-    bool known = std::any_of(g_saved.begin(), g_saved.end(), [&](auto& s) {
-        return s.prop == prop && s.obj.get() == obj;
-    });
+    SavedKey key{winrt::get_abi(obj), winrt::get_abi(prop)};
+    auto at = g_savedAt.find(key);
+    bool known = at != g_savedAt.end() && at->second < g_saved.size() &&
+                 g_saved[at->second].prop == prop && g_saved[at->second].obj.get() == obj;
     if (!known) {
         if (g_saved.size() >= g_pruneAt) {
             std::erase_if(g_saved, [](auto& s) { return !s.obj.get(); });
             g_pruneAt = std::max<size_t>(64, g_saved.size() * 2);
+            g_savedAt.clear();
+            for (size_t i = 0; i < g_saved.size(); i++) {
+                g_savedAt[{g_saved[i].objAbi, winrt::get_abi(g_saved[i].prop)}] = i;
+            }
         }
         Saved s{winrt::make_weak(obj), prop};
         auto local = obj.ReadLocalValue(prop);
         s.templateBound = !local || local.try_as<Data::BindingExpressionBase>();
         s.value = s.templateBound ? obj.GetAnimationBaseValue(prop) : local;
         s.bindName = bindName;
+        s.objAbi = key.obj;
         g_saved.push_back(std::move(s));
+        g_savedAt[key] = g_saved.size() - 1;
     }
     obj.SetValue(prop, value);
 }
@@ -1281,6 +1386,7 @@ void RestoreAll() {
         }
     }
     g_saved.clear();
+    g_savedAt.clear();
     g_pruneAt = 64;
 
     for (auto& s : g_savedColumns) {
@@ -1498,6 +1604,25 @@ HWND TaskbarOf(XamlRoot const& root) {
 }
 
 std::vector<HWND> NotedSides();
+// Whether any taskbar was last seen at a side (CountSides), and a count of the
+// notes, which every move, coming and going of a taskbar window takes up.
+std::atomic<bool> g_anySide;
+std::atomic<uint32_t> g_sidesNoted;
+
+// Taskbar thread: the answers IsSide gave for trees taller than wide, by the root
+// (held weakly, so a gone root's address that comes back for another tree isn't
+// taken for it), its size, its taskbar window and that window's rectangle then,
+// and the notes so far. Any of those changed, the answer is looked up again.
+struct TallSide {
+    winrt::weak_ref<XamlRoot> root;
+    void* abi = nullptr;
+    wf::Size size{};
+    HWND taskbar = nullptr;
+    RECT rect{};
+    uint32_t noted = 0;
+    bool side = false;
+};
+[[clang::no_destroy]] std::vector<TallSide> g_tallSides;
 
 // The same for the taskbar whose XAML tree `root` is; false for another tree.
 // Taskbar thread.
@@ -1508,15 +1633,40 @@ bool IsSide(XamlRoot const& root) {
     // A tree wider than tall is a horizontal taskbar's or a flyout's, unless it is
     // the tree of a taskbar that just turned to a side and isn't resized yet: only
     // the taskbars last seen at a side are asked, so a horizontal set looks up no
-    // window for it.
+    // window for it (nor takes the lock while none was seen at a side).
     auto size = root.Size();
     if (size.Width > 0 && size.Width >= size.Height) {
-        return std::ranges::any_of(NotedSides(), [&](HWND taskbar) {
-            return TaskbarRoot(taskbar) == root && IsSide(taskbar);
-        });
+        return g_anySide && std::ranges::any_of(NotedSides(), [&](HWND taskbar) {
+                   return TaskbarRoot(taskbar) == root && IsSide(taskbar);
+               });
+    }
+    void* abi = winrt::get_abi(root);
+    uint32_t noted = g_sidesNoted;
+    for (auto& t : g_tallSides) {
+        RECT rect;
+        if (t.abi == abi && t.noted == noted && t.size.Width == size.Width &&
+            t.size.Height == size.Height && t.root.get() == root &&
+            GetWindowRect(t.taskbar, &rect) && EqualRect(&rect, &t.rect)) {
+            return t.side;
+        }
     }
     HWND taskbar = TaskbarOf(root);
-    return taskbar && IsSide(taskbar);
+    bool side = taskbar && IsSide(taskbar);
+    // A tree no taskbar has (yet) is looked up again each time, as TaskbarOf does.
+    TallSide t{.abi = abi, .size = size, .taskbar = taskbar, .noted = noted, .side = side};
+    if (taskbar && GetWindowRect(taskbar, &t.rect)) {
+        try {
+            t.root = winrt::make_weak(root);
+            std::erase_if(g_tallSides, [&](auto& k) { return k.abi == abi || !k.root.get(); });
+            if (g_tallSides.size() >= 8) {
+                g_tallSides.clear();
+            }
+            g_tallSides.push_back(std::move(t));
+        } catch (...) {
+            // A root that can't be held weakly is looked up each time, as it was.
+        }
+    }
+    return side;
 }
 
 // The taskbar window on a monitor; null if none.
@@ -1551,6 +1701,8 @@ void CountSides() {
     std::erase_if(g_sides, [](auto const& s) { return !IsWindow(s.first); });
     g_allSide = !g_sides.empty() &&
                 std::ranges::all_of(g_sides, [](auto const& s) { return s.second; });
+    g_anySide = std::ranges::any_of(g_sides, [](auto const& s) { return s.second; });
+    g_sidesNoted++;
 }
 
 // Notes where `taskbar` is now; true if it turned between horizontal and a side
@@ -1747,13 +1899,16 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
             // too, and must not stand for a slide that hasn't happened yet.
             auto* pos = (WINDOWPOS*)lParam;
             constexpr UINT kStill = SWP_NOMOVE | SWP_NOSIZE;
-            if (g_onTaskbarMoved && (!pos || (pos->flags & kStill) != kStill)) {
+            bool still = pos && (pos->flags & kStill) == kStill;
+            if (g_onTaskbarMoved && !still) {
                 Guard(L"Taskbar moved", [&] { g_onTaskbarMoved(hwnd); });
             }
             if (g_onTaskbarRestacked && pos && !(pos->flags & SWP_NOZORDER)) {
                 Guard(L"Taskbar restacked", [&] { g_onTaskbarRestacked(hwnd); });
             }
-            if (g_onOrientationChanged && !g_unloading && NoteSide(hwnd)) {
+            // A window that kept its place and size kept its edge too, noted as it
+            // last moved (the region and z-order changes of a slide come this way).
+            if (g_onOrientationChanged && !g_unloading && !still && NoteSide(hwnd)) {
                 Guard(L"Orientation", [] { g_onOrientationChanged(); });
             }
             return result;
@@ -1847,6 +2002,137 @@ void WaitForPosted() {
     }
 }
 
+// ---- layout passes ------------------------------------------------------------
+// The parts that follow a taskbar frame's layout (the region, the tray span) share
+// one LayoutUpdated per frame. A pass, of which a frame has many in one turn (a
+// button's visual state, the clock, an animation), only marks the frame; one posted
+// run then calls each part once. Taskbar thread.
+
+struct LayoutFollow {
+    winrt::weak_ref<FrameworkElement> frame;
+    FrameworkElement::LayoutUpdated_revoker layoutUpdated;
+    std::vector<std::pair<const void*, std::function<void()>>> parts;  // by owner
+    bool queued = false;  // a run is posted and hasn't started
+};
+
+[[clang::no_destroy]] std::vector<std::shared_ptr<LayoutFollow>> g_follows;
+
+void RunFollow(std::weak_ptr<LayoutFollow> const& weak) {
+    auto follow = weak.lock();
+    if (!follow) {
+        return;
+    }
+    follow->queued = false;
+    // By index: a part may make another stop following (Unfollow) as it runs.
+    for (size_t i = 0; i < follow->parts.size(); i++) {
+        auto run = follow->parts[i].second;
+        run();
+    }
+}
+
+// `run` from now on once per turn in which `frame` was laid out, until Unfollow(owner).
+void Follow(FrameworkElement const& frame, const void* owner, std::function<void()> run) {
+    std::erase_if(g_follows, [](auto& f) { return !f->frame.get() || f->parts.empty(); });
+    auto it = std::ranges::find_if(g_follows, [&](auto& f) { return f->frame.get() == frame; });
+    std::shared_ptr<LayoutFollow> follow;
+    if (it != g_follows.end()) {
+        follow = *it;
+    } else {
+        follow = std::make_shared<LayoutFollow>();
+        follow->frame = frame;
+        follow->layoutUpdated = frame.LayoutUpdated(
+            winrt::auto_revoke, [weak = std::weak_ptr<LayoutFollow>(follow)](auto&&, auto&&) {
+                auto follow = weak.lock();
+                if (!follow || follow->queued) {
+                    return;
+                }
+                follow->queued = true;
+                // No queue (not known yet, or unloading): at once, as the pass came.
+                if (!Post([weak] { RunFollow(weak); })) {
+                    RunFollow(weak);
+                }
+            });
+        g_follows.push_back(follow);
+    }
+    follow->parts.emplace_back(owner, std::move(run));
+}
+
+void Unfollow(const void* owner) {
+    for (auto& f : g_follows) {
+        std::erase_if(f->parts, [&](auto& p) { return p.first == owner; });
+    }
+    std::erase_if(g_follows, [](auto& f) { return f->parts.empty(); });
+}
+
+// The tray piece beside a taskbar frame (SystemTray.SystemTrayFrame, a child of the
+// frame's parent), kept between layout passes: looked for again only when the kept
+// one is gone or has left that parent, or, while there was none, when the parent's
+// children changed in number (the tray of a new taskbar comes later).
+struct TrayBeside {
+    winrt::weak_ref<FrameworkElement> parent, tray;
+    int children = -1;  // the parent's, when no tray was found there
+};
+
+FrameworkElement FindTrayBeside(FrameworkElement const& frame, TrayBeside& kept) {
+    auto parent = frame ? Parent(frame) : nullptr;
+    if (!parent) {
+        kept = {};
+        return nullptr;
+    }
+    if (kept.parent.get() == parent) {
+        if (auto tray = kept.tray.get()) {
+            if (Parent(tray) == parent) {
+                return tray;
+            }
+        } else if (kept.children >= 0 &&
+                   Media::VisualTreeHelper::GetChildrenCount(parent) == kept.children) {
+            return nullptr;
+        }
+    }
+    auto tray = ChildOfClass(parent, L"SystemTray.SystemTrayFrame");
+    kept.parent = parent;
+    kept.tray = tray ? winrt::make_weak(tray) : winrt::weak_ref<FrameworkElement>{};
+    kept.children = tray ? -1 : Media::VisualTreeHelper::GetChildrenCount(parent);
+    return tray;
+}
+
+// What an element's place in its parent comes from, as read without a transform.
+struct Placed {
+    winrt::Windows::Foundation::Numerics::float2 size{};
+    winrt::Windows::Foundation::Numerics::float3 offset{};
+    bool visible = false;
+    bool operator==(Placed const&) const = default;
+};
+
+Placed PlacedOf(FrameworkElement const& e) {
+    if (!e) {
+        return {};
+    }
+    return {e.ActualSize(), e.ActualOffset(), e.Visibility() == Visibility::Visible};
+}
+
+// What the window rectangles of a frame and the tray beside it come from: a layout
+// pass that leaves it as it was leaves those too.
+struct LayoutKey {
+    Placed frame, parent, tray;
+    wf::Size root{};
+    RECT window{};
+    UINT dpi = 0;
+    bool operator==(LayoutKey const& o) const {
+        return frame == o.frame && parent == o.parent && tray == o.tray &&
+               root.Width == o.root.Width && root.Height == o.root.Height &&
+               EqualRect(&window, &o.window) && dpi == o.dpi;
+    }
+};
+
+LayoutKey KeyOf(FrameworkElement const& frame,
+                FrameworkElement const& tray,
+                XamlRoot const& root,
+                RECT const& window,
+                UINT dpi) {
+    return {PlacedOf(frame), PlacedOf(Parent(frame)), PlacedOf(tray), root.Size(), window, dpi};
+}
+
 }  // namespace core
 
 namespace autohide {
@@ -1860,16 +2146,19 @@ inline std::atomic<void*> g_tray;
 namespace region {
 // ============================================================================
 // Clips the full-width taskbar window to the pill pieces so the empty sides are
-// neither drawn nor hit-tested. Recomputed on LayoutUpdated, applied only when
-// it changes; reapplied when the window moves, since explorer resets the window
-// region across auto-hide transitions.
+// neither drawn nor hit-tested. Recomputed after layout passes (once a turn,
+// core::Follow), applied only when it changes; reapplied when the window moves,
+// since explorer resets the window region across auto-hide transitions.
 
 struct Bar {
     HWND hwnd = nullptr;
     winrt::weak_ref<FrameworkElement> frame;
-    FrameworkElement::LayoutUpdated_revoker layoutUpdated;
+    core::TrayBeside tray;
     RECT applied{};  // bounding box of our region, empty if none
     RECT pieces[2]{};
+    core::LayoutKey key;  // of the last Update that went through, while `keyed`
+    bool keyed = false;
+    ~Bar() { core::Unfollow(this); }
 };
 
 std::list<Bar> g_bars;  // taskbar thread only
@@ -1886,44 +2175,16 @@ HWND ResolveHwnd(Bar& bar, FrameworkElement const& frame) {
     return bar.hwnd;
 }
 
-void Update(Bar& bar) {
-    auto frame = bar.frame.get();
-    if (!frame) {
-        return;
-    }
-    HWND hwnd = ResolveHwnd(bar, frame);
-    auto root = frame.XamlRoot();
-    auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
-    if (!hwnd || !content) {
-        return;
-    }
-    // A collapsed top taskbar keeps a thin strip at its bottom edge to bring it
-    // back; the pill region would cut that strip away.
-    if (autohide::Collapsed(hwnd)) {
-        RECT current;
-        if (!IsRectEmpty(&bar.applied) && GetWindowRgnBox(hwnd, &current) != ERROR &&
-            EqualRect(&current, &bar.applied)) {
-            core::g_ownWindowPosChange = true;
-            SetWindowRgn(hwnd, nullptr, TRUE);
-            core::g_ownWindowPosChange = false;
-        }
-        bar.applied = {};
-        memset(bar.pieces, 0, sizeof(bar.pieces));
-        return;
-    }
-
-    RECT window;
-    if (!GetWindowRect(hwnd, &window)) {
-        return;
-    }
+// The pieces' window rectangles, set as the window's region when they changed.
+void UpdatePieces(Bar& bar,
+                  HWND hwnd,
+                  FrameworkElement const& frame,
+                  FrameworkElement const& tray,
+                  FrameworkElement const& content,
+                  RECT const& window,
+                  double scale) {
     int width = window.right - window.left;
     int height = window.bottom - window.top;
-    // The island fills the borderless taskbar window, so its DIPs scale to
-    // window pixels by the window DPI. RasterizationScale is snapped to standard
-    // steps and comes out wrong for custom scaling.
-    UINT dpi = GetDpiForWindow(hwnd);
-    double scale = dpi ? dpi / 96.0 : root.RasterizationScale();
-
     auto toWindow = [&](FrameworkElement const& e, RECT& out) {
         if (!e || e.Visibility() != Visibility::Visible) {
             out = {};
@@ -1940,8 +2201,7 @@ void Update(Bar& bar) {
 
     RECT pieces[2];
     toWindow(frame, pieces[0]);
-    toWindow(core::ChildOfClass(core::Parent(frame), L"SystemTray.SystemTrayFrame"),
-             pieces[1]);
+    toWindow(tray, pieces[1]);
     if (IsRectEmpty(&pieces[0])) {
         return;  // not laid out yet; an empty region would hide the taskbar
     }
@@ -1985,10 +2245,67 @@ void Update(Bar& bar) {
     }
 }
 
+// `moved`: the window moved or its region changed (WM_WINDOWPOSCHANGED), which a
+// layout pass doesn't tell: the window's region is looked at whatever the layout.
+void Update(Bar& bar, bool moved = false) {
+    auto frame = bar.frame.get();
+    if (!frame) {
+        return;
+    }
+    HWND hwnd = ResolveHwnd(bar, frame);
+    auto root = frame.XamlRoot();
+    auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
+    if (!hwnd || !content) {
+        return;
+    }
+    // A collapsed top taskbar keeps a thin strip at its bottom edge to bring it
+    // back; the pill region would cut that strip away.
+    if (autohide::Collapsed(hwnd)) {
+        bar.keyed = false;
+        RECT current;
+        if (!IsRectEmpty(&bar.applied) && GetWindowRgnBox(hwnd, &current) != ERROR &&
+            EqualRect(&current, &bar.applied)) {
+            core::g_ownWindowPosChange = true;
+            SetWindowRgn(hwnd, nullptr, TRUE);
+            core::g_ownWindowPosChange = false;
+        }
+        bar.applied = {};
+        memset(bar.pieces, 0, sizeof(bar.pieces));
+        return;
+    }
+
+    RECT window;
+    if (!GetWindowRect(hwnd, &window)) {
+        return;
+    }
+    // The island fills the borderless taskbar window, so its DIPs scale to
+    // window pixels by the window DPI. RasterizationScale is snapped to standard
+    // steps and comes out wrong for custom scaling.
+    UINT dpi = GetDpiForWindow(hwnd);
+
+    // Nothing laid out differently since the last time through: the pieces are as
+    // they were. A region explorer set or took away since comes as a move, which
+    // finds the window's region still ours before it goes by the key.
+    auto tray = core::FindTrayBeside(frame, bar.tray);
+    auto key = core::KeyOf(frame, tray, root, window, dpi);
+    if (bar.keyed && key == bar.key) {
+        RECT current;
+        if (!moved || (!IsRectEmpty(&bar.applied) && GetWindowRgnBox(hwnd, &current) != ERROR &&
+                       EqualRect(&current, &bar.applied))) {
+            return;
+        }
+    }
+    bar.keyed = false;
+    UpdatePieces(bar, hwnd, frame, tray, content, window,
+                 dpi ? dpi / 96.0 : root.RasterizationScale());
+    bar.key = key;
+    bar.keyed = true;
+}
+
 void OnWindowMoved(HWND hwnd) {
     for (auto& bar : g_bars) {
         if (bar.hwnd == hwnd) {
-            Update(bar);
+            Update(bar, true);
         }
     }
 }
@@ -1997,6 +2314,7 @@ void Track(FrameworkElement const& frame, HWND hwnd) {
     std::erase_if(g_bars, [](Bar& b) { return !b.frame.get(); });
     for (auto& bar : g_bars) {
         if (bar.frame.get() == frame) {
+            bar.keyed = false;  // styled again: looked at in full
             Update(bar);
             return;
         }
@@ -2004,10 +2322,8 @@ void Track(FrameworkElement const& frame, HWND hwnd) {
     auto& bar = g_bars.emplace_back();
     bar.hwnd = hwnd;
     bar.frame = frame;
-    Bar* p = &bar;  // std::list keeps it in place
-    bar.layoutUpdated = frame.LayoutUpdated(
-        winrt::auto_revoke,
-        [p](auto&&, auto&&) { core::Guard(L"Region", [&] { Update(*p); }); });
+    Bar* p = &bar;  // std::list keeps it in place; ~Bar ends the follow
+    core::Follow(frame, p, [p] { core::Guard(L"Region", [&] { Update(*p); }); });
     core::g_onWindowMoved = OnWindowMoved;
     Update(bar);
 }
@@ -2253,6 +2569,27 @@ std::atomic<int> g_glassBrushes;
 // Logged once: every brush would fail the same way.
 std::atomic<bool> g_luminosityFailed;
 
+// What a glass effect factory is made from, and the compositor it is for (held by
+// the factory, so the address stays its own).
+struct GlassRecipe {
+    void* compositor;
+    bool blurred;
+    float blur;
+    uint32_t tint;  // A, R, G, B
+    bool sheen;
+    bool luminosity;  // LuminosityFor(tint), which follows from the tint
+    bool operator==(GlassRecipe const&) const = default;
+};
+
+// The factories made, by recipe: the pieces of every pill share one, and a brush
+// connected again or after a theme change back takes the one it had instead of
+// having its effect graph made anew. Only factories that loaded are kept. Let go
+// with the last glass brush (the graph is this module's code) and at unload.
+std::mutex g_glassFactoriesLock;
+[[clang::no_destroy]] std::vector<std::pair<GlassRecipe, wuc::CompositionEffectFactory>>
+    g_glassFactories;
+constexpr size_t kGlassFactoriesKept = 16;
+
 class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
    public:
     // With `host` the owner sits in a window of its own (a popup), which has
@@ -2321,7 +2658,10 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
                 }
             }
         }
-        g_glassBrushes--;
+        std::lock_guard guard(g_glassFactoriesLock);
+        if (--g_glassBrushes == 0) {
+            g_glassFactories.clear();
+        }
     }
 
     // The Bloom style's outline, null in the others.
@@ -2367,8 +2707,31 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
         float amount = settings::g.pill.blur;
         auto blur = amount > 0 ? std::optional<float>(amount) : std::nullopt;
         auto factory = [&](std::optional<Luminosity> luminosity) {
-            return m_compositor.CreateEffectFactory(
+            GlassRecipe recipe{winrt::get_abi(m_compositor),
+                               blur.has_value(),
+                               blur.value_or(0.0f),
+                               (uint32_t)tint.A << 24 | (uint32_t)tint.R << 16 |
+                                   (uint32_t)tint.G << 8 | tint.B,
+                               sheen,
+                               luminosity.has_value()};
+            {
+                std::lock_guard guard(g_glassFactoriesLock);
+                for (auto& [kept, made] : g_glassFactories) {
+                    if (kept == recipe) {
+                        return made;
+                    }
+                }
+            }
+            auto made = m_compositor.CreateEffectFactory(
                 GlassEffect(blur, tint, sheen, luminosity, false));
+            if (made.LoadStatus() == wuc::CompositionEffectFactoryLoadStatus::Success) {
+                std::lock_guard guard(g_glassFactoriesLock);
+                if (g_glassFactories.size() >= kGlassFactoriesKept) {
+                    g_glassFactories.erase(g_glassFactories.begin());
+                }
+                g_glassFactories.emplace_back(recipe, made);
+            }
+            return made;
         };
         wuc::CompositionEffectFactory made{nullptr};
         if (tint.A < 255) {
@@ -2431,6 +2794,9 @@ void WaitForGlass() {
     } else if (waited > 0) {
         Sleep(20);  // the last release returning from its destructor
     }
+    // Brushes still held keep what they were made with.
+    std::lock_guard guard(g_glassFactoriesLock);
+    g_glassFactories.clear();
 }
 
 // ---- pieces -------------------------------------------------------------------
@@ -2656,14 +3022,19 @@ struct Unlit {
     winrt::weak_ref<Controls::Control> button;
     winrt::weak_ref<VisualStateGroup> group;
     std::wstring_view active, inactive;
+    void* abi = nullptr;  // the button's, to find its own without resolving every one
 };
 std::vector<Unlit> g_unlit;
+size_t g_unlitPruneAt = 64;  // gone buttons' states are dropped as the list doubles
 
 void Unlight(Controls::Control const& button) {
-    std::erase_if(g_unlit, [&](auto& u) {
-        auto b = u.button.get();
-        return !b || b == button;
-    });
+    // This button's states, and a gone button's whose address it now has.
+    void* abi = winrt::get_abi(button);
+    std::erase_if(g_unlit, [&](auto& u) { return u.abi == abi; });
+    if (g_unlit.size() >= g_unlitPruneAt) {
+        std::erase_if(g_unlit, [](auto& u) { return !u.button.get(); });
+        g_unlitPruneAt = std::max<size_t>(64, g_unlit.size() * 2);
+    }
     if (Media::VisualTreeHelper::GetChildrenCount(button) == 0) {
         return;  // no template yet
     }
@@ -2681,7 +3052,7 @@ void Unlight(Controls::Control const& button) {
             if (name == active) {
                 if (VisualStateManager::GoToState(button, inactive, true)) {
                     g_unlit.push_back({winrt::make_weak(button), winrt::make_weak(group),
-                                       active, inactive});
+                                       active, inactive, abi});
                 }
                 break;
             }
@@ -2702,6 +3073,7 @@ void RelightAll() {
         });
     }
     g_unlit.clear();
+    g_unlitPruneAt = 64;
 }
 
 // ---- side taskbar: the running line under the icon ----------------------------
@@ -4869,7 +5241,89 @@ int MonitorDpi(HWND hwnd) {
 
 // ---- machine code lookups -------------------------------------------------------
 
-size_t OffsetFromAssemblyRegex(void* func, std::regex regex, int limit = 30) {
+// Matchers over Wh_Disasm's Intel text, each the whole line as the std::regex_match
+// with icase they replace was: they move `s` past what they take, false if it isn't there.
+namespace asm_text {
+
+unsigned char Lower(unsigned char c) {
+    return c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c;
+}
+
+bool Lit(std::string_view& s, std::string_view lit) {
+    if (s.size() < lit.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < lit.size(); i++) {
+        if (Lower(s[i]) != Lower(lit[i])) {
+            return false;
+        }
+    }
+    s.remove_prefix(lit.size());
+    return true;
+}
+
+// One or more characters of `in`: \d+, \w+, [0-9a-f]+. None of the three can take the
+// character the patterns put after them, so taking all there are is what the regex takes.
+template <class In>
+bool Run(std::string_view& s, In&& in, std::string_view* taken = nullptr) {
+    size_t n = 0;
+    while (n < s.size() && in((unsigned char)s[n])) {
+        n++;
+    }
+    if (!n) {
+        return false;
+    }
+    if (taken) {
+        *taken = s.substr(0, n);
+    }
+    s.remove_prefix(n);
+    return true;
+}
+
+bool Digit(unsigned char c) {
+    return c >= '0' && c <= '9';
+}
+
+bool Word(unsigned char c) {
+    return Digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+bool Hex(unsigned char c) {
+    return Digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+// The captured hex digits as std::stoull(..., 16) reads them; false past 64 bits,
+// where stoull threw.
+bool HexValue(std::string_view digits, size_t& value) {
+    unsigned long long v = 0;
+    for (unsigned char c : digits) {
+        if (v >> 60) {
+            return false;
+        }
+        v = v * 16 + (Digit(c) ? c - '0' : Lower(c) - 'a' + 10);
+    }
+    value = (size_t)v;
+    return true;
+}
+
+// movsd xmm\d+, qword ptr \[rcx\+0x([0-9a-f]+)\]
+bool MovsdFromRcx(std::string_view s, std::string_view& digits) {
+    return Lit(s, "movsd xmm") && Run(s, Digit) && Lit(s, ", qword ptr [rcx+0x") &&
+           Run(s, Hex, &digits) && Lit(s, "]") && s.empty();
+}
+
+// mov \w+, \[\w+\+0x([0-9a-f]+)\]
+bool MovFromMember(std::string_view s, std::string_view& digits) {
+    return Lit(s, "mov ") && Run(s, Word) && Lit(s, ", [") && Run(s, Word) && Lit(s, "+0x") &&
+           Run(s, Hex, &digits) && Lit(s, "]") && s.empty();
+}
+
+}  // namespace asm_text
+
+// The hex offset `match` finds in the first `limit` instructions of `func` (up to
+// a ret), 0 if none does.
+size_t OffsetFromAssembly(void* func, bool (*match)(std::string_view, std::string_view&),
+                          int limit = 30) {
     BYTE* p = (BYTE*)func;
     for (int i = 0; p && i < limit; i++) {
         WH_DISASM_RESULT result;
@@ -4881,9 +5335,10 @@ size_t OffsetFromAssemblyRegex(void* func, std::regex regex, int limit = 30) {
         if (s == "ret") {
             break;
         }
-        std::match_results<std::string_view::const_iterator> match;
-        if (std::regex_match(s.begin(), s.end(), match, regex)) {
-            return std::stoull(match[1], nullptr, 16);
+        std::string_view digits;
+        size_t offset;
+        if (match(s, digits) && asm_text::HexValue(digits, offset)) {
+            return offset;
         }
     }
     Wh_Log(L"Offset not found in %p", func);
@@ -4892,17 +5347,37 @@ size_t OffsetFromAssemblyRegex(void* func, std::regex regex, int limit = 30) {
 
 // The setter of a double member: movsd xmm, [rcx+offset].
 size_t MemberOffsetOfSetter(void* setter) {
-    size_t offset = OffsetFromAssemblyRegex(
-        setter, std::regex(R"(movsd xmm\d+, qword ptr \[rcx\+0x([0-9a-f]+)\])",
-                           std::regex_constants::icase));
+    size_t offset = OffsetFromAssembly(setter, asm_text::MovsdFromRcx);
     return offset > 0xFFFF ? 0 : offset;
 }
 
-// A consume_general thunk: mov rax, [rcx] / mov rax, [rax+offset].
+// A consume_general thunk: mov rax, [rcx] / mov rax, [rax+offset]. Kept per thunk
+// with its first bytes, which a module loaded at the address later wouldn't share:
+// the hooks that ask run for every width or height set. Any XAML thread.
 size_t VcallThunkVtableOffset(void* thunk) {
-    static const std::regex regex(R"(mov \w+, \[\w+\+0x([0-9a-f]+)\])",
-                                  std::regex_constants::icase);
-    return OffsetFromAssemblyRegex(thunk, regex, 2);
+    struct Known {
+        UINT64 code;
+        size_t offset;
+    };
+    static std::mutex lock;
+    static std::unordered_map<void*, Known> known;
+    UINT64 code = 0;
+    if (thunk) {
+        memcpy(&code, thunk, sizeof(code));  // both instructions are longer; Wh_Disasm reads them
+    }
+    {
+        std::lock_guard guard(lock);
+        if (auto it = known.find(thunk); it != known.end() && it->second.code == code) {
+            return it->second.offset;
+        }
+    }
+    size_t offset = OffsetFromAssembly(thunk, asm_text::MovFromMember, 2);
+    std::lock_guard guard(lock);
+    if (known.size() >= 256) {
+        known.clear();
+    }
+    known[thunk] = {code, offset};
+    return offset;
 }
 
 // IFrameworkElement vtable offsets, past the 6 IInspectable methods.
@@ -6763,6 +7238,10 @@ bool IsLauncher(HWND hwnd);
 namespace panels {
 bool IsNotificationCenter(HWND hwnd);
 }  // namespace panels
+
+namespace center {
+void NoteShown();
+}  // namespace center
 
 // ============================================================================
 namespace autohide {
@@ -9799,7 +10278,17 @@ struct View {
     Controls::Border track{nullptr};
     Controls::Border fill{nullptr};
     std::wstring iconDrawn;  // the icon's path, size and color in `icon`
+    std::wstring tooltip;    // the text the root's tooltip was made with
 };
+
+// `prop` (a brush) of `e` as one of `color`; left alone when it is one already, so
+// a refresh that changes nothing makes no brush.
+void Paint(DependencyObject const& e, DependencyProperty const& prop, winrt::Windows::UI::Color color) {
+    auto now = e.ReadLocalValue(prop).try_as<Media::SolidColorBrush>();
+    if (!now || now.Color() != color) {
+        e.SetValue(prop, Media::SolidColorBrush(color));
+    }
+}
 
 // One per taskbar: a XAML element lives in one tree.
 struct Ui {
@@ -9887,11 +10376,43 @@ winrt::Windows::UI::Color IconTint(bool mono, bool dark) {
 }
 
 // The icon as the logo color draws it: in `tint` when mono or a one-color
-// mark, else in its own colors.
+// mark, else in its own colors. Kept by the icon (held weakly: an icon read again
+// is another) and the tint, as the island and the widget ask on every update.
+struct ColoredEntry {
+    std::weak_ptr<const IconPixels> icon;
+    bool mono;
+    winrt::Windows::UI::Color tint;
+    std::shared_ptr<const IconPixels> colored;
+};
+std::mutex g_coloredLock;
+[[clang::no_destroy]] std::vector<ColoredEntry> g_coloredKnown;
+
+void ClearColored() {
+    std::lock_guard guard(g_coloredLock);
+    g_coloredKnown.clear();
+}
+
 std::shared_ptr<const IconPixels> Colored(std::shared_ptr<const IconPixels> const& icon,
                                           bool mono,
                                           winrt::Windows::UI::Color tint) {
-    return mono || OneGrey(*icon) ? Tinted(icon, tint) : icon;
+    {
+        std::lock_guard guard(g_coloredLock);
+        for (auto& k : g_coloredKnown) {
+            if (k.mono == mono && k.tint == tint && k.icon.lock() == icon) {
+                return k.colored ? k.colored : icon;
+            }
+        }
+    }
+    bool tinted = mono || OneGrey(*icon);
+    auto colored = tinted ? Tinted(icon, tint) : icon;
+    std::lock_guard guard(g_coloredLock);
+    std::erase_if(g_coloredKnown, [](auto& k) { return k.icon.expired(); });
+    if (g_coloredKnown.size() >= 32) {
+        g_coloredKnown.clear();
+    }
+    // An icon drawn in its own colors is kept only weakly, as the key.
+    g_coloredKnown.push_back({icon, mono, tint, tinted ? colored : nullptr});
+    return colored;
 }
 
 // The tile's color: the text's, faint.
@@ -10094,24 +10615,24 @@ void Refresh(View& v,
             }
         }
     } else if (v.tile) {
-        v.tile.Background(Media::SolidColorBrush(TileFill(dark)));
+        Paint(v.tile, Controls::Border::BackgroundProperty(), TileFill(dark));
         auto letter = v.tile.Child().as<Controls::TextBlock>();
         letter.Text(label.letter);
-        letter.Foreground(Media::SolidColorBrush(p.text));
+        Paint(letter, Controls::TextBlock::ForegroundProperty(), p.text);
     } else {
         v.initial.Text(label.initial);
-        v.initial.Foreground(Media::SolidColorBrush(p.text));
+        Paint(v.initial, Controls::TextBlock::ForegroundProperty(), p.text);
     }
     v.tag.Text(label.tag);
     v.tag.Visibility(label.tag.empty() || v.upright ? Visibility::Collapsed : Visibility::Visible);
-    v.tag.Foreground(Media::SolidColorBrush(p.text));
+    Paint(v.tag, Controls::TextBlock::ForegroundProperty(), p.text);
     v.percent.Text(value.Figure());
-    auto figure = Media::SolidColorBrush(FigureColor(value, dark));
-    v.percent.Foreground(figure);
+    auto figure = FigureColor(value, dark);
+    Paint(v.percent, Controls::TextBlock::ForegroundProperty(), figure);
     v.unit.Visibility(value.kind == Value::kNumber ? Visibility::Visible
                                                    : Visibility::Collapsed);
-    v.unit.Foreground(figure);
-    v.track.Background(Media::SolidColorBrush(p.track));
+    Paint(v.unit, Controls::TextBlock::ForegroundProperty(), figure);
+    Paint(v.track, Controls::Border::BackgroundProperty(), p.track);
     // Shares of the block, whatever its width; a used limit never shows as
     // an empty bar, at least two pixels of the narrowest block.
     if (fraction > 0) {
@@ -10122,10 +10643,13 @@ void Refresh(View& v,
     columns.GetAt(1).Width({1 - fraction, GridUnitType::Star});
     auto fill = p.text;
     fill.A = theme::kUsageFillAlpha;
-    v.fill.Background(Media::SolidColorBrush(AlertColor(value, dark, false).value_or(fill)));
+    Paint(v.fill, Controls::Border::BackgroundProperty(), AlertColor(value, dark, false).value_or(fill));
     v.root.Opacity(Dim(m, a, now) ? theme::kUsageDimOpacity : 1.0);
-    Controls::ToolTipService::SetToolTip(
-        v.root, box_value(Tooltip(m, a, label, now)));
+    if (auto tooltip = Tooltip(m, a, label, now); tooltip != v.tooltip ||
+        !Controls::ToolTipService::GetToolTip(v.root)) {
+        Controls::ToolTipService::SetToolTip(v.root, box_value(tooltip));
+        v.tooltip = std::move(tooltip);
+    }
 }
 
 // Redraws every block with the current time, without rebuilding anything.
@@ -11567,7 +12091,15 @@ struct Island {
     com_ptr<IWICBitmap> art;
     UINT artWidth = 0, artHeight = 0;
     int artId = 0;
+
+    // MakeText's formats and texts by what they are made from, so a Sync that
+    // changes no text makes no DirectWrite objects (each is the same whenever made).
+    // Dropped as they pass kTextsKept, on device loss and with the island.
+    std::unordered_map<std::wstring, com_ptr<IDWriteTextFormat>> formats;
+    std::unordered_map<std::wstring, Text> texts;
 };
+
+constexpr size_t kTextsKept = 96;
 
 // One per taskbar. A list: an island stays in place as others come and go.
 [[clang::no_destroy]] std::list<Island> g_islands;
@@ -11917,6 +12449,8 @@ bool DeviceLost(winrt::hresult hr) {
 
 // The surfaces stay, and are drawn again after this.
 void Recover(Island& g) {
+    g.formats.clear();
+    g.texts.clear();
     CreateDevice(g);
     check_hresult(g.graphics.as<ICompositionGraphicsDeviceInterop>()
                       ->SetRenderingDevice(g.device.get()));
@@ -12266,17 +12800,38 @@ Text MakeText(Island& g,
               float maxWidth,
               bool tabular,
               std::wstring const* family = nullptr) {
-    com_ptr<IDWriteTextFormat> format;
     std::wstring const& font = family ? *family : tabular ? g.numberFont : g.textFont;
-    check_hresult(g.dwrite->CreateTextFormat(
-        font.c_str(), nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
-        DWRITE_FONT_STRETCH_NORMAL, size, L"", format.put()));
-    format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-    if (maxWidth > 0) {
-        com_ptr<IDWriteInlineObject> ellipsis;
-        check_hresult(g.dwrite->CreateEllipsisTrimmingSign(format.get(), ellipsis.put()));
-        DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
-        format->SetTrimming(&trimming, ellipsis.get());
+    // The float inputs by their bits: a key for exactly these values.
+    auto bits = [](float f) {
+        uint32_t u;
+        memcpy(&u, &f, sizeof(u));
+        return std::to_wstring(u);
+    };
+    std::wstring formatKey = font + L'\x1F' + bits(size) + L'\x1F' + std::to_wstring((int)weight) +
+                             L'\x1F' + (maxWidth > 0 ? L"t" : L"");
+    std::wstring textKey = formatKey + L'\x1F' + bits(maxWidth) + L'\x1F' + (tabular ? L"n" : L"") +
+                           L'\x1F' + text;
+    if (auto it = g.texts.find(textKey); it != g.texts.end()) {
+        return it->second;
+    }
+    com_ptr<IDWriteTextFormat> format;
+    if (auto it = g.formats.find(formatKey); it != g.formats.end()) {
+        format = it->second;
+    } else {
+        check_hresult(g.dwrite->CreateTextFormat(
+            font.c_str(), nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+            DWRITE_FONT_STRETCH_NORMAL, size, L"", format.put()));
+        format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        if (maxWidth > 0) {
+            com_ptr<IDWriteInlineObject> ellipsis;
+            check_hresult(g.dwrite->CreateEllipsisTrimmingSign(format.get(), ellipsis.put()));
+            DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+            format->SetTrimming(&trimming, ellipsis.get());
+        }
+        if (g.formats.size() >= kTextsKept) {
+            g.formats.clear();
+        }
+        g.formats.emplace(std::move(formatKey), format);
     }
     Text t;
     check_hresult(g.dwrite->CreateTextLayout(
@@ -12304,6 +12859,10 @@ Text MakeText(Island& g,
             t.ink = (left + right) / 2;
         }
     }
+    if (g.texts.size() >= kTextsKept) {
+        g.texts.clear();
+    }
+    g.texts.emplace(std::move(textKey), t);
     return t;
 }
 
@@ -13257,6 +13816,12 @@ void ClearHover(Island& g) {
 void StackIdle(Island& g, UINT flags = 0) {
     bool taskbarOnTop = GetWindowLongPtrW(g.taskbar, GWL_EXSTYLE) & WS_EX_TOPMOST;
     HWND after = settings::g.island.clickToReveal || !taskbarOnTop ? HWND_TOPMOST : g.taskbar;
+    // Already there, as a Sync mostly finds it: topmost, and first of all windows or
+    // right under the taskbar. Each restack has DWM look at the order again.
+    if (!flags && (GetWindowLongPtrW(g.hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) &&
+        GetWindow(g.hwnd, GW_HWNDPREV) == (after == HWND_TOPMOST ? nullptr : after)) {
+        return;
+    }
     SetWindowPos(g.hwnd, after, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | flags);
 }
@@ -13841,8 +14406,8 @@ bool CoversMonitor(Island const& g, HWND window) {
 }
 
 // A fullscreen app (a game, a video) on the monitor keeps the island away, as
-// it does the taskbar. A maximized window is no such app, even one without a
-// frame that Windows reports as one for filling the monitor. A window activated
+// it does the taskbar. A maximized or framed window (IsWindowedFill) is no such
+// app, even one Windows reports as one for filling the monitor. A window activated
 // on another monitor leaves that as it is, unless the fullscreen app has gone
 // meanwhile.
 // A browser's window (Chromium's, which Edge and Electron apps share, or
@@ -13852,6 +14417,15 @@ bool IsBrowserWindow(HWND window) {
     WCHAR name[64];
     return GetClassNameW(window, name, ARRAYSIZE(name)) &&
            (wcscmp(name, L"Chrome_WidgetWin_1") == 0 || wcscmp(name, L"MozillaWindowClass") == 0);
+}
+
+// A window that fills the monitor as an ordinary window does: maximized, or with
+// its title bar and sizing frame still on (an editor such as Unity's restoring a
+// saved size of the whole screen while the taskbar hides for the island). A game
+// or a video going fullscreen drops both.
+bool IsWindowedFill(HWND window) {
+    LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
+    return IsZoomed(window) || ((style & WS_CAPTION) == WS_CAPTION && (style & WS_THICKFRAME));
 }
 
 // `seen` is the window the decision looked at and `source` what asked (with
@@ -13880,7 +14454,7 @@ void OnActivated(Island& g, HWND window, bool rude) {
     bool here = window && MonitorFromWindow(window, MONITOR_DEFAULTTONULL) ==
                               core::MonitorOf(g.taskbar);
     if (here || !window) {
-        SetFullscreen(g, rude && here && !IsZoomed(window) && !IsBrowserWindow(window) ? window : nullptr,
+        SetFullscreen(g, rude && here && !IsWindowedFill(window) && !IsBrowserWindow(window) ? window : nullptr,
                       window, L"activation", rude);
     } else if (!CoversMonitor(g, g.fullscreenWindow)) {
         SetFullscreen(g, nullptr, g.fullscreenWindow, L"activation elsewhere", rude);
@@ -13891,8 +14465,8 @@ void OnActivated(Island& g, HWND window, bool rude) {
 // goes fullscreen after that, or switches to it from its settings. Windows takes
 // the taskbar out of the topmost band then, which restacks it (OnTaskbarRestacked):
 // the window in front is looked at again. Filling this monitor without being
-// maximized, it is a fullscreen app; maximized, it is one only when Direct3D
-// holds the screen (exclusive fullscreen). The idle island, topmost while the
+// maximized or framed (IsWindowedFill), it is a fullscreen app; otherwise it is
+// one only when Direct3D holds the screen (exclusive fullscreen). The idle island, topmost while the
 // taskbar isn't, would otherwise stay over the game, and an exclusive one
 // minimizes when a window comes over it.
 void RecheckFullscreen(Island& g) {
@@ -13911,7 +14485,7 @@ void RecheckFullscreen(Island& g) {
     QUERY_USER_NOTIFICATION_STATE state{};
     bool d3d = SUCCEEDED(SHQueryUserNotificationState(&state)) &&
                state == QUNS_RUNNING_D3D_FULL_SCREEN;
-    if (!IsZoomed(front) || d3d) {
+    if (!IsWindowedFill(front) || d3d) {
         SetFullscreen(g, front, front, L"recheck", -1);
     }
 }
@@ -17130,10 +17704,122 @@ DWORD WINAPI JobThread(void* param) {
     FreeLibraryAndExitThread(module, 0);
 }
 
+// One thread takes the jobs while it is free: OLE is set up once, and between jobs it
+// pumps its messages, as a single-threaded apartment must. A job that comes while it
+// works gets a thread of its own (JobThread), as every job had before: a menu or a
+// dialog may hold the worker a long time. It holds a module reference, as each
+// JobThread does, and stops at unload (StopWorker).
+std::mutex g_workerLock;  // the worker's handles, queue and state
+HANDLE g_workerThread, g_workerWake, g_workerStop;
+std::list<Job*> g_workerQueue;
+bool g_workerBusy;      // a job is queued for it or running there
+bool g_workerStopping;  // unload: no more jobs go to it
+
+void RunJob(Job& job) {
+    // An exception leaving the thread would end explorer.
+    try {
+        job.work();
+    } catch (...) {
+        Wh_Log(L"Folder job failed: %08X", winrt::to_hresult());
+    }
+}
+
+DWORD WINAPI WorkerThread(void* param) {
+    HMODULE module = static_cast<HMODULE>(param);
+    HRESULT ole = OleInitialize(nullptr);  // COM plus drag and drop
+    HANDLE waits[2] = {g_workerStop, g_workerWake};
+    for (bool stopping = false;;) {
+        for (;;) {
+            std::unique_ptr<Job> job;
+            {
+                std::lock_guard guard(g_workerLock);
+                if (g_workerQueue.empty()) {
+                    g_workerBusy = false;
+                    break;
+                }
+                job.reset(g_workerQueue.front());
+                g_workerQueue.pop_front();
+            }
+            RunJob(*job);
+            job.reset();
+            g_jobs--;
+        }
+        if (stopping) {
+            break;
+        }
+        DWORD r = MsgWaitForMultipleObjectsEx(2, waits, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        if (r == WAIT_OBJECT_0 + 2) {
+            MSG msg;
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        } else if (r != WAIT_OBJECT_0 + 1) {
+            stopping = true;  // a job queued meanwhile still runs, then the thread ends
+        }
+    }
+    if (SUCCEEDED(ole)) OleUninitialize();
+    FreeLibraryAndExitThread(module, 0);
+}
+
+// False when the worker is busy, stopping or could not start: the job takes a thread.
+bool QueueOnWorker(Job* job) {
+    std::lock_guard guard(g_workerLock);
+    if (g_workerStopping || g_workerBusy) {
+        return false;
+    }
+    if (!g_workerThread) {
+        HMODULE module;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                                reinterpret_cast<LPCWSTR>(&WorkerThread), &module)) {
+            return false;
+        }
+        g_workerWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        g_workerStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        g_workerThread = g_workerWake && g_workerStop
+                             ? CreateThread(nullptr, 0, WorkerThread, module, 0, nullptr)
+                             : nullptr;
+        if (!g_workerThread) {
+            FreeLibrary(module);
+            for (HANDLE* h : {&g_workerWake, &g_workerStop}) {
+                if (*h) CloseHandle(std::exchange(*h, nullptr));
+            }
+            return false;
+        }
+    }
+    g_workerQueue.push_back(job);
+    g_workerBusy = true;
+    SetEvent(g_workerWake);
+    return true;
+}
+
+// Unload, once the jobs are done: the worker ends. One still in a job (past the wait)
+// ends by itself after it, with the module held; its handles stay for it.
+void StopWorker() {
+    HANDLE thread;
+    {
+        std::lock_guard guard(g_workerLock);
+        g_workerStopping = true;
+        thread = g_workerThread;
+        if (thread) {
+            SetEvent(g_workerStop);
+        }
+    }
+    if (thread && WaitForSingleObject(thread, 1000) == WAIT_OBJECT_0) {
+        std::lock_guard guard(g_workerLock);
+        for (HANDLE* h : {&g_workerThread, &g_workerWake, &g_workerStop}) {
+            CloseHandle(std::exchange(*h, nullptr));
+        }
+    }
+}
+
 // Shell and pin work runs off the taskbar thread, which must never block.
 void StartJob(std::function<void()> work) {
     auto* job = new Job{std::move(work), nullptr};
     g_jobs++;
+    if (QueueOnWorker(job)) {
+        return;
+    }
     if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
                            reinterpret_cast<LPCWSTR>(&JobThread), &job->module)) {
         if (HANDLE thread = CreateThread(nullptr, 0, JobThread, job, 0, nullptr)) {
@@ -20378,6 +21064,7 @@ void WaitForWork() {
     if (g_jobs > 0 || g_taskbarWork > 0)
         Wh_Log(L"%d jobs, %d taskbar calls still pending at unload", g_jobs.load(),
                g_taskbarWork.load());
+    StopWorker();
     // shortcut: the last counted callable may still be returning from its destructor;
     // a short grace covers that. A module reference held per call would close it for good.
     Sleep(100);
@@ -23848,7 +24535,8 @@ namespace t3_link {
 // this user's Bloom.exe in this Windows session (the pipe's owner is this
 // user, so a pipe someone else made first under the name is not taken, and
 // its server runs in this session), reads lines and writes the queued ones,
-// and tries again every few seconds while Bloom is not there. Each line read,
+// and tries again every few seconds while Bloom is not there and a chat that
+// talks through it is open (Want's hold), else when the next one opens. Each line read,
 // and the line coming up or going, reach the chat panel on the taskbar thread
 // (core::Post). The taskbar thread only queues lines: it never waits on the
 // pipe.
@@ -23862,6 +24550,7 @@ std::mutex g_lock;  // the thread, the queue and whether the line is up
 HANDLE g_thread = nullptr, g_stop = nullptr, g_wake = nullptr;
 std::vector<std::string> g_queue;  // lines to write, each with its newline
 bool g_up = false;
+std::atomic<int> g_wanted;  // the holds Want gave out that are still held
 
 std::wstring PipeName() {
     DWORD session = 0;
@@ -24036,18 +24725,32 @@ DWORD WINAPI Main(void*) {
             CloseHandle(pipe);
             Tell(false);
         }
-        if (WaitForSingleObject(g_stop, kRetryMs) != WAIT_TIMEOUT) break;
+        // With no chat holding the line, the next Want wakes the thread (g_wake)
+        // instead of a retry every kRetryMs for the rest of the session.
+        HANDLE wait[2] = {g_stop, g_wake};
+        DWORD r = WaitForMultipleObjects(2, wait, FALSE, g_wanted > 0 ? kRetryMs : INFINITE);
+        if (r != WAIT_TIMEOUT && r != WAIT_OBJECT_0 + 1) {
+            break;  // stopping
+        }
     }
     return 0;
 }
 
-// The thread, from the first time the panel needs Bloom.
-void Want() {
+// The thread, from the first time the panel needs Bloom. Held while that chat is
+// open (Chat::t3Hold): the thread tries again while Bloom is not there only then.
+std::shared_ptr<void> Want() {
     std::lock_guard hold(g_lock);
-    if (g_thread || core::g_unloading) return;
+    if (core::g_unloading) return nullptr;
+    g_wanted++;
+    std::shared_ptr<void> held(nullptr, [](void*) { g_wanted--; });
+    if (g_thread) {
+        SetEvent(g_wake);  // a retry now, if it waits for Bloom
+        return held;
+    }
     if (!g_stop) g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!g_wake) g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (g_stop && g_wake) g_thread = CreateThread(nullptr, 0, Main, nullptr, 0, nullptr);
+    return held;
 }
 
 bool Up() {
@@ -24262,6 +24965,7 @@ struct Chat {
     // `t3Sent` the words on their way since `t3SentAt` (ms; 0 with no send under
     // way, as a send of picks alone has no words), until Bloom's `said`.
     std::wstring t3Id, notHere;
+    std::shared_ptr<void> t3Hold;  // t3_link::Want's, while this chat is open
     bool t3 = false, t3Stop = false;
     std::wstring t3Sent;
     uint64_t t3SentAt = 0;
@@ -28194,7 +28898,7 @@ void OpenChat(ai_sessions::Row const* r) {
     o.chat = std::move(c);
     if (o.chat->codex) LoadCodexModels();
     if (!o.chat->t3Id.empty()) {
-        t3_link::Want();
+        o.chat->t3Hold = t3_link::Want();
         AskT3(L"can");  // or when the line comes up
     }
     core::DiagLine(L"Usage chat opens: %s", o.chat->fresh ? L"new" : o.chat->codex ? L"codex" : L"claude");
@@ -29005,15 +29709,18 @@ bool PlaceSide(int& x, int& y, int width, int height, bool nearTray) {
 struct Bar {
     HWND hwnd = nullptr;
     winrt::weak_ref<FrameworkElement> frame;
-    FrameworkElement::LayoutUpdated_revoker layoutUpdated;
+    core::TrayBeside tray;
     ULONG_PTR span = 0;  // set on the window, 0 if none
     bool side = false;   // a side taskbar's: the span is along y, in kTrayYProp
+    core::LayoutKey key;  // of the last Publish that went through, while `keyed`
+    bool keyed = false;
+    ~Bar() { core::Unfollow(this); }
 };
 
 std::list<Bar> g_bars;  // taskbar thread only
 
-// On every layout pass, as the pill grows or moves; the window property is written
-// only when the span changed.
+// After layout passes (once a turn, core::Follow), as the pill grows or moves; the
+// window property is written only when the span changed.
 void Publish(Bar& bar) {
     auto frame = bar.frame.get();
     auto root = frame ? frame.XamlRoot() : nullptr;
@@ -29022,17 +29729,23 @@ void Publish(Bar& bar) {
     if (!content || !GetWindowRect(bar.hwnd, &window)) {
         return;
     }
+    // DIPs to window pixels by the window DPI, as region::Update.
+    UINT dpi = GetDpiForWindow(bar.hwnd);
+    // Laid out as when the span last went through: it is the same.
+    auto tray = core::FindTrayBeside(frame, bar.tray);
+    auto key = core::KeyOf(frame, tray, root, window, dpi);
+    if (bar.keyed && key == bar.key) {
+        return;
+    }
+    bar.keyed = false;
     // A taskbar without a tray (a secondary monitor's) has its whole pill instead.
-    FrameworkElement piece =
-        core::ChildOfClass(core::Parent(frame), L"SystemTray.SystemTrayFrame");
+    FrameworkElement piece = tray;
     if (!piece || piece.Visibility() != Visibility::Visible || piece.ActualWidth() <= 0) {
         piece = frame;
     }
     if (piece.ActualWidth() <= 0 || piece.ActualHeight() <= 0) {
         return;  // not laid out yet
     }
-    // DIPs to window pixels by the window DPI, as region::Update.
-    UINT dpi = GetDpiForWindow(bar.hwnd);
     double scale = dpi ? dpi / 96.0 : root.RasterizationScale();
     auto r = piece.TransformToVisual(content).TransformBounds(
         {0, 0, (float)piece.ActualWidth(), (float)piece.ActualHeight()});
@@ -29044,6 +29757,10 @@ void Publish(Bar& bar) {
     ULONG_PTR span = end > start ? Pack(start, end) : 0;
     if (span && span != bar.span && SetProp(bar.hwnd, bar.side ? kTrayYProp : kTrayProp, (HANDLE)span)) {
         bar.span = span;
+    }
+    if (!span || span == bar.span) {  // a property that couldn't be set is tried again
+        bar.key = key;
+        bar.keyed = true;
     }
 }
 
@@ -29094,6 +29811,7 @@ void Apply(HWND hwnd) {
     });
     for (auto& bar : g_bars) {
         if (bar.hwnd == hwnd) {
+            bar.keyed = false;  // applied again: looked at in full
             Publish(bar);
             return;
         }
@@ -29102,10 +29820,8 @@ void Apply(HWND hwnd) {
     bar.hwnd = hwnd;
     bar.frame = frame;
     bar.side = side;
-    Bar* p = &bar;  // std::list keeps it in place
-    bar.layoutUpdated = frame.LayoutUpdated(
-        winrt::auto_revoke,
-        [p](auto&&, auto&&) { core::Guard(L"Tray span", [&] { Publish(*p); }); });
+    Bar* p = &bar;  // std::list keeps it in place; ~Bar ends the follow
+    core::Follow(frame, p, [p] { core::Guard(L"Tray span", [&] { Publish(*p); }); });
     Publish(bar);
 }
 
@@ -29180,6 +29896,24 @@ bool HasName(PCWSTR path, PCWSTR name) {
     return _wcsicmp(slash ? slash + 1 : path, name) == 0;
 }
 
+// What IsActionCenterWindow found for a window, by its handle and thread (a handle
+// taken again by another window has another thread). Every SetWindowPos of the
+// process asks (SetWindowPos_Hook): a window of another class, or one found to be the
+// notification center's, is known from then on; a CoreWindow that is not (yet) is
+// looked at again, as its thread's description may come after it. Any thread.
+std::mutex g_actionCenterLock;
+[[clang::no_destroy]] std::unordered_map<HWND, std::pair<DWORD, bool>> g_actionCenterKnown;
+size_t g_actionCenterPruneAt = 64;
+
+void NoteActionCenter(HWND hwnd, DWORD tid, bool center) {
+    std::lock_guard guard(g_actionCenterLock);
+    if (g_actionCenterKnown.size() >= g_actionCenterPruneAt) {
+        std::erase_if(g_actionCenterKnown, [](auto const& k) { return !IsWindow(k.first); });
+        g_actionCenterPruneAt = std::max<size_t>(64, g_actionCenterKnown.size() * 2);
+    }
+    g_actionCenterKnown[hwnd] = {tid, center};
+}
+
 // A CoreWindow on an "ActionCenter" thread of ShellExperienceHost (or ShellHost): the
 // notification center's or the notification banner's (toasts as they come), each on
 // its own thread.
@@ -29187,8 +29921,18 @@ bool IsActionCenterWindow(HWND hwnd) {
     WCHAR cls[32];
     DWORD pid = 0;
     DWORD tid = GetWindowThreadProcessId(hwnd, &pid);
-    if (!tid || !GetClassName(hwnd, cls, ARRAYSIZE(cls)) ||
-        wcscmp(cls, L"Windows.UI.Core.CoreWindow") != 0) {
+    if (!tid) {
+        return false;
+    }
+    {
+        std::lock_guard guard(g_actionCenterLock);
+        auto it = g_actionCenterKnown.find(hwnd);
+        if (it != g_actionCenterKnown.end() && it->second.first == tid) {
+            return it->second.second;
+        }
+    }
+    if (!GetClassName(hwnd, cls, ARRAYSIZE(cls)) || wcscmp(cls, L"Windows.UI.Core.CoreWindow") != 0) {
+        NoteActionCenter(hwnd, tid, false);
         return false;
     }
     bool center = false;
@@ -29211,6 +29955,9 @@ bool IsActionCenterWindow(HWND hwnd) {
                  (HasName(path, L"ShellExperienceHost.exe") || HasName(path, L"ShellHost.exe"));
         CloseHandle(process);
     }
+    if (center) {
+        NoteActionCenter(hwnd, tid, true);
+    }
     return center;
 }
 
@@ -29228,7 +29975,11 @@ bool IsBannerShape(HWND hwnd) {
 }
 
 bool IsNotificationCenter(HWND hwnd) {
-    return IsActionCenterWindow(hwnd) && !IsBannerShape(hwnd);
+    bool center = IsActionCenterWindow(hwnd) && !IsBannerShape(hwnd);
+    if (center) {
+        center::NoteShown();
+    }
+    return center;
 }
 
 bool IsToastBanner(HWND hwnd) {
@@ -29817,10 +30568,16 @@ constexpr std::wstring_view kSlides[][2] = {
     {L"-AnimationProps.Width * (1 - AnimationProps.VisibilityProgress)",
      L"-AnimationProps.Width * (0 * AnimationProps.VisibilityProgress)"},
 };
-constexpr DWORD kLookMs = 5000;  // while ShellExperienceHost or its module is not there
+// While ShellExperienceHost or its module is not there: looked for again after
+// kLookMs, then twice as long each time up to kLookMaxMs (each look snapshots the
+// processes), and at once when explorer sees the notification center (NoteShown).
+constexpr DWORD kLookMs = 5000;
+constexpr DWORD kLookMaxMs = 60000;
 
 std::atomic<bool> g_on;  // tray.centerStill
 HANDLE g_thread, g_stop, g_nudge;
+std::mutex g_nudgeLock;       // g_nudge for NoteShown, against Stop closing it
+std::atomic<bool> g_looking;  // the watch waits for a ShellExperienceHost to set
 
 // ShellExperienceHost as found, with the literals' addresses in it.
 struct Target {
@@ -29966,20 +30723,30 @@ bool OwnsTaskbar() {
 
 DWORD WINAPI WatchProc(void*) {
     Target t;
-    DWORD skip = 0;  // a process the literals could not be found or set in
+    DWORD skip = 0;            // a process the literals could not be found or set in
+    HANDLE skipped = nullptr;  // that process, waited on: a new one is looked for as it ends
+    auto giveUp = [&] {
+        skip = t.pid;
+        if (skipped) {
+            CloseHandle(skipped);
+        }
+        skipped = OpenProcess(SYNCHRONIZE, FALSE, t.pid);
+        t.Close();
+    };
     bool logged = false;
-    int state = -1;  // the text the literals have, as far as this load knows
+    int state = -1;        // the text the literals have, as far as this load knows
+    DWORD look = kLookMs;  // the wait before the next look while there is nothing to set
     for (;;) {
         bool on = g_on;
-        if (!t.process && OwnsTaskbar()) {
+        bool owns = t.process || OwnsTaskbar();
+        if (!t.process && owns) {
             t = Open(skip);
             BYTE* base = t.process ? ModuleBase(t.pid) : nullptr;
             if (t.process && !base) {
                 t.Close();  // its module comes with the first show
             } else if (t.process && !FindLiterals(t, base)) {
                 Wh_Log(L"Notification center slide not found in %u; left as it is", t.pid);
-                skip = t.pid;
-                t.Close();
+                giveUp();
             }
             state = -1;
         }
@@ -29992,28 +30759,65 @@ DWORD WINAPI WatchProc(void*) {
                 }
             } else {
                 Wh_Log(L"Notification center slide could not be set in %u (%u)", t.pid, GetLastError());
-                skip = t.pid;
-                t.Close();
+                giveUp();
             }
         }
-        HANDLE waits[3] = {g_stop, g_nudge, t.process};
-        DWORD r = WaitForMultipleObjects(t.process ? 3 : 2, waits, FALSE, t.process ? INFINITE : kLookMs);
+        // Nothing found to set. Turned off in the explorer with the taskbar, there is
+        // nothing to put back either (a module that loads later has Windows' text): a
+        // nudge (turned on) looks again. Else the look comes again later and later, at
+        // once when the notification center shows (its module loads with that) or the
+        // process given up on ends.
+        DWORD timeout = INFINITE;
+        if (!t.process && (on || !owns)) {
+            timeout = look;
+            look = std::min(look * 2, kLookMaxMs);
+        }
+        g_looking = !t.process && on && !skipped;
+        HANDLE waits[3] = {g_stop, g_nudge, t.process ? t.process : skipped};
+        DWORD r = WaitForMultipleObjects(waits[2] ? 3 : 2, waits, FALSE, timeout);
+        g_looking = false;
         if (r == WAIT_OBJECT_0) {
             break;
         }
-        if (r == WAIT_OBJECT_0 + 2) {
-            t.Close();  // it ended; a new one starts with Windows' text
+        if (r == WAIT_OBJECT_0 + 1) {
+            look = kLookMs;
+        } else if (r == WAIT_OBJECT_0 + 2) {
+            if (t.process) {
+                t.Close();  // it ended; a new one starts with Windows' text
+            } else {
+                CloseHandle(std::exchange(skipped, nullptr));
+                skip = 0;
+            }
+            look = kLookMs;
+        } else if (r != WAIT_TIMEOUT) {
+            break;
         }
     }
     if (t.process && state == 1 && !Set(t, false)) {
         Wh_Log(L"Notification center slide could not be put back in %u", t.pid);
     }
     t.Close();
+    if (skipped) {
+        CloseHandle(skipped);
+    }
     return 0;
+}
+
+// Explorer saw the notification center (its module is loaded by then): a watch that
+// waits for one looks now. Any thread and process (nothing where no watch runs).
+void NoteShown() {
+    if (!g_looking) {
+        return;
+    }
+    std::lock_guard guard(g_nudgeLock);
+    if (g_nudge) {
+        SetEvent(g_nudge);
+    }
 }
 
 void LoadSettings() {
     g_on = settings::g.tray.centerStill;
+    std::lock_guard guard(g_nudgeLock);
     if (g_nudge) {
         SetEvent(g_nudge);
     }
@@ -30037,6 +30841,7 @@ void Stop() {
         WaitForSingleObject(g_thread, INFINITE);
         CloseHandle(g_thread);
     }
+    std::lock_guard guard(g_nudgeLock);
     for (HANDLE* h : {&g_stop, &g_nudge}) {
         if (*h) {
             CloseHandle(*h);
@@ -31605,13 +32410,33 @@ bool PerTaskbar() {
            g_features.start || g_features.position;
 }
 
-[[clang::no_destroy]] std::list<FrameworkElement::Loaded_revoker> g_frameLoads;
+// An element's Loaded handler, kept until it loads. One that is gone before it
+// loaded is dropped as the list doubles (PruneLoads). Taskbar thread.
+struct PendingLoad {
+    winrt::weak_ref<FrameworkElement> element;
+    FrameworkElement::Loaded_revoker loaded;
+};
+
+std::list<PendingLoad>::iterator AddLoad(std::list<PendingLoad>& loads,
+                                         size_t& pruneAt,
+                                         FrameworkElement const& element) {
+    if (loads.size() >= pruneAt) {
+        std::erase_if(loads, [](auto& l) { return !l.element.get(); });
+        pruneAt = std::max<size_t>(64, loads.size() * 2);
+    }
+    auto it = loads.emplace(loads.end());
+    it->element = winrt::make_weak(element);
+    return it;
+}
+
+[[clang::no_destroy]] std::list<PendingLoad> g_frameLoads;
+size_t g_frameLoadsPruneAt = 64;
 
 // A new taskbar (a monitor came) gets those once its frame is in the tree,
 // when its window can find it.
 void OnFrameTemplate(FrameworkElement const& frame) {
-    auto it = g_frameLoads.emplace(g_frameLoads.end());
-    *it = frame.Loaded(winrt::auto_revoke, [it](auto&&, auto&&) {
+    auto it = AddLoad(g_frameLoads, g_frameLoadsPruneAt, frame);
+    it->loaded = frame.Loaded(winrt::auto_revoke, [it](auto&&, auto&&) {
         g_frameLoads.erase(it);  // destroys this handler; locals only below
         if (!core::g_unloading) {
             core::Post(entry::ApplyNew);
@@ -31689,7 +32514,8 @@ void WINAPI TaskListButton_UpdateVisualStates_Hook(void* pThis) {
 
 using IconView_IconView_t = void*(WINAPI*)(void* pThis);
 IconView_IconView_t IconView_IconView_Original;
-[[clang::no_destroy]] std::list<FrameworkElement::Loaded_revoker> g_iconLoads;
+[[clang::no_destroy]] std::list<PendingLoad> g_iconLoads;
+size_t g_iconLoadsPruneAt = 64;
 
 void* WINAPI IconView_IconView_Hook(void* pThis) {
     void* ret = IconView_IconView_Original(pThis);
@@ -31702,8 +32528,8 @@ void* WINAPI IconView_IconView_Hook(void* pThis) {
             return;
         }
         core::NoteUiThread();
-        auto it = g_iconLoads.emplace(g_iconLoads.end());
-        *it = icon.Loaded(winrt::auto_revoke, [it](auto&& sender, auto&&) {
+        auto it = AddLoad(g_iconLoads, g_iconLoadsPruneAt, icon);
+        it->loaded = icon.Loaded(winrt::auto_revoke, [it](auto&& sender, auto&&) {
             auto icon = sender.template try_as<FrameworkElement>();
             g_iconLoads.erase(it);  // destroys this handler; locals only below
             if (!icon || core::g_unloading) {
@@ -32160,6 +32986,57 @@ std::wstring FolderState(const std::wstring& folder) {
     return out + L"]}";
 }
 
+// What FolderState reads, as files: the folder's entries (its order and app ID lists
+// among them) and its pin's shortcut, each by name, attributes, size and time.
+std::wstring FolderFingerprint(const std::wstring& folder) {
+    auto stamp = [](DWORD attributes, DWORD sizeHigh, DWORD sizeLow, FILETIME written) {
+        return std::to_wstring(attributes) + L',' +
+               std::to_wstring((uint64_t)sizeHigh << 32 | sizeLow) + L',' +
+               std::to_wstring((uint64_t)written.dwHighDateTime << 32 | written.dwLowDateTime) +
+               L'\x1E';
+    };
+    std::wstring f;
+    WIN32_FIND_DATAW fd;
+    HANDLE find = FindFirstFileExW((folder + L"\\*").c_str(), FindExInfoBasic, &fd,
+                                   FindExSearchNameMatch, nullptr, 0);
+    if (find == INVALID_HANDLE_VALUE) return {};  // read in full each time
+    do {
+        f += fd.cFileName;
+        f += L'\x1F';
+        f += stamp(fd.dwFileAttributes, fd.nFileSizeHigh, fd.nFileSizeLow, fd.ftLastWriteTime);
+    } while (FindNextFileW(find, &fd));
+    FindClose(find);
+    WIN32_FILE_ATTRIBUTE_DATA pin;
+    if (!GetFileAttributesExW(folders::PinLnkPath(folder).c_str(), GetFileExInfoStandard, &pin)) {
+        return {};
+    }
+    return f + L'\x1D' + stamp(pin.dwFileAttributes, pin.nFileSizeHigh, pin.nFileSizeLow, pin.ftLastWriteTime);
+}
+
+// FolderState as it was the last time, while none of the files it reads changed:
+// a nudge for a window that came or went asks the shell nothing about the folders.
+// Jobs run one at a time.
+std::unordered_map<std::wstring, std::pair<std::wstring, std::wstring>> g_folderStates;
+
+std::wstring KeptFolderState(const std::wstring& folder) {
+    std::wstring fingerprint = FolderFingerprint(folder);
+    auto it = g_folderStates.find(folder);
+    if (!fingerprint.empty() && it != g_folderStates.end() && it->second.first == fingerprint) {
+        return it->second.second;
+    }
+    std::wstring state = FolderState(folder);
+    if (fingerprint.empty()) {
+        g_folderStates.erase(folder);
+    } else {
+        g_folderStates[folder] = {std::move(fingerprint), state};
+    }
+    return state;
+}
+
+// RunningApps' last apps and what it made of them: the same apps (by key, ID, path and
+// item) give the same names again without asking the shell. Jobs run one at a time.
+std::wstring g_runningKey, g_runningOut;
+
 // The loose folder's apps, once each, in the order they came.
 std::wstring RunningApps() {
     std::vector<folders::LooseWindow> apps;
@@ -32177,6 +33054,14 @@ std::wstring RunningApps() {
     std::sort(apps.begin(), apps.end(), [](const folders::LooseWindow& a, const folders::LooseWindow& b) {
         return a.order < b.order;
     });
+    std::wstring key;
+    for (const folders::LooseWindow& app : apps) {
+        key += app.key + L'\x1F' + app.appId + L'\x1F' + app.path + L'\x1F' +
+               std::to_wstring((uintptr_t)app.item.get()) + L'\x1E';
+    }
+    if (key == g_runningKey) {
+        return g_runningOut;
+    }
     std::wstring out;
     for (const folders::LooseWindow& app : apps) {
         ComPtr<IShellItem> shell = folders::LooseShellItem(app);
@@ -32184,6 +33069,8 @@ std::wstring RunningApps() {
         out += (out.empty() ? L"{" : L",{") +
                AppFields(name.empty() ? app.appId : name, app.path, app.appId) + L"}";
     }
+    g_runningKey = std::move(key);
+    g_runningOut = out;
     return out;
 }
 
@@ -32211,8 +33098,12 @@ std::wstring StateBody() {
         pinned += L"{\"kind\":\"folder\",\"name\":" + Quote(name) + L"}";
         if (std::find(seen.begin(), seen.end(), name) != seen.end()) continue;
         seen.push_back(name);
-        items += (items.empty() ? L"" : L",") + Quote(name) + L":" + FolderState(folder);
+        items += (items.empty() ? L"" : L",") + Quote(name) + L":" + KeptFolderState(folder);
     }
+    // Folders no longer pinned are forgotten.
+    std::erase_if(g_folderStates, [&](auto const& kept) {
+        return std::find(seen.begin(), seen.end(), folders::FolderName(kept.first)) == seen.end();
+    });
     if (looseOn) pinned += (pinned.empty() ? L"" : L",") + std::wstring(L"{\"kind\":\"running\"}");
     return L"\"folders\":{\"enabled\":" + std::wstring(root.empty() ? L"false" : L"true") +
            L",\"path\":" + Quote(root) + L"},\"pinned\":[" + pinned + L"],\"items\":{" + items +
@@ -32992,11 +33883,17 @@ BOOL Wh_ModInit() {
     Wh_Log(L">");
     settings::Load();
     g_shellHost = panels::InShellHost();
+    BOOL ok = FALSE;
     if (g_shellHost) {
-        return panels::InstallShellHost();
+        ok = panels::InstallShellHost();
+    } else {
+        core::g_onOrientationChanged = entry::OnOrientationChanged;
+        ok = hooks::Install();
     }
-    core::g_onOrientationChanged = entry::OnOrientationChanged;
-    return hooks::Install();
+    if (!ok) {
+        core::StopDiag();
+    }
+    return ok;
 }
 
 void Wh_ModAfterInit() {
@@ -33071,6 +33968,8 @@ void Wh_ModBeforeUninit() {
     }
     core::RunOn(core::PrimaryTaskbar(), [] {
         entry::RestoreAll();
+        usage::ClearColored();
+        core::g_tallSides.clear();
         hooks::g_iconLoads.clear();
         hooks::g_frameLoads.clear();
         if (hooks::g_features.position) {
@@ -33094,16 +33993,23 @@ void Wh_ModBeforeUninit() {
 
 void Wh_ModUninit() {
     Wh_Log(L">");
+    struct DiagStopGuard {
+        ~DiagStopGuard() { core::StopDiag(); }
+    } stopDiag;
     if (g_shellHost) {
+        std::lock_guard guard(panels::g_actionCenterLock);
+        panels::g_actionCenterKnown.clear();
         return;
     }
-    folders::WaitForWork();  // their workers run for the usage details too
-    size::WaitForHooks();
-    core::WaitForPosted();
-    pill::WaitForGlass();
-    island::WaitForDropTargets();
-    autohide::UnhookLeftover();
-    prefs::Close();  // a watch the taskbar thread couldn't stop
+    if (!g_shellHost) {
+        folders::WaitForWork();  // their workers run for the usage details too
+        size::WaitForHooks();
+        core::WaitForPosted();
+        pill::WaitForGlass();
+        island::WaitForDropTargets();
+        autohide::UnhookLeftover();
+        prefs::Close();  // a watch the taskbar thread couldn't stop
+    }
 }
 
 namespace changes {

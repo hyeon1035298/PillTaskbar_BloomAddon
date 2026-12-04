@@ -73,3 +73,13 @@ const PillAddonCallbacks kCallbacks = {
 extern "C" __declspec(dllexport) const PillAddonCallbacks* PillAddonGetCallbacks() {
     return &kCallbacks;
 }
+
+// The static C++ runtime's terminate handler names the type of an uncaught exception
+// through __cxa_demangle, and that one call links the whole Itanium demangler (some
+// 160 KB of the mod DLL). This definition takes its place: it reports "not a valid
+// mangled name" (-2), and the handler prints the mangled name as it is. Throwing,
+// catching and unwinding do not go through it.
+extern "C" char* __cxa_demangle(const char*, char*, size_t*, int* status) {
+    if (status) *status = -2;
+    return nullptr;
+}

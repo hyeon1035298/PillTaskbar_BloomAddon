@@ -20,8 +20,9 @@ REQUIRED = ["ADDON_ID", "ADDON_NAME", "ADDON_VERSION", "ADDON_MOD_SRC", "ADDON_W
             "ADDON_THIRD_PARTY"]
 # Set, but may be empty: an add-on that hooks no symbols names no modules.
 MAY_BE_EMPTY = {"ADDON_SYMBOL_MODULES"}
-# Keys an add-on may leave out, with the value it then gets.
-DEFAULTS = {"ADDON_TARGETS": "explorer.exe"}
+# Keys an add-on may leave out, with the value it then gets. ADDON_DISASM: 1 links
+# Zydis into the runtime for a mod that calls Wh_Disasm (tools/build-addon.sh).
+DEFAULTS = {"ADDON_TARGETS": "explorer.exe", "ADDON_DISASM": "0"}
 # The processes the host can put the runtime into, spelled as the host compares them.
 KNOWN_TARGETS = ["explorer.exe", "ShellHost.exe"]
 
@@ -48,6 +49,8 @@ def read_conf(path):
         raise SystemExit(f"{path}: ADDON_NAME: letters and digits (it names files and objects)")
     for key, value in DEFAULTS.items():
         conf.setdefault(key, value)
+    if conf["ADDON_DISASM"] not in ("0", "1"):
+        raise SystemExit(f"{path}: ADDON_DISASM: 0 or 1")
     conf["ADDON_TARGETS"] = " ".join(targets(conf, path))
     return conf
 

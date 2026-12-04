@@ -15,6 +15,7 @@
 | `ADDON_WINDHAWK_MODS` | 거절 검사에 쓰는 Windhawk 모드 id(3절 코드 12) |
 | `ADDON_SYMBOL_MODULES` | 호스트가 `symbols.txt`를 찾는 모듈. `:core`는 Client.Core 패키지 폴더(올라온 사본 우선), 나머지는 System32. 기호를 훅하지 않는 애드온은 빈 값(`""`)으로 둔다. 그러면 호스트는 기호 준비(모듈 확인, PDB 찾기와 받기)를 통째로 건너뛰고 바로 넣는다. `symbols.txt`에 이름이 하나도 없을 때도 같다 |
 | `ADDON_TARGETS` | 런타임을 넣는 프로세스(`kTargets`). `explorer.exe`는 늘 있어야 하고, `ShellHost.exe`를 적은 애드온만 ShellHost에도 넣는다(4절 "ShellHost"). 아는 이름은 이 둘뿐이며 다른 이름은 빌드가 거절한다. 빼면 `explorer.exe`만. PillTaskbar만 둘 다 적는다 |
+| `ADDON_DISASM` | `1`이면 런타임에 Zydis를 넣어 `Wh_Disasm`이 동작한다(약 450 KB). 빼거나 `0`이면 `PillRt_Disasm`은 늘 `FALSE`를 돌려주는 빈 함수이고(런타임 export 24개는 그대로), 모드 DLL이 `PillRt_Disasm`을 가져오면 빌드가 실패한다. `Wh_Disasm`을 부르는 PillTaskbar만 `1`이다 |
 | `ADDON_SCHEMA`, `ADDON_FILE_SETTINGS`, `ADDON_VALUES_DEFAULTS` | `settings.schema.json`을 싣는지, 거기에 파일에 두는 항목(6절)도 넣는지, 모드 YAML 기본값을 덮는 JSON |
 | `ADDON_EASY` | 스키마에 합칠 `settings.easy.json`(6절, conf 기준 경로, 비우면 없음) |
 | `ADDON_THIRD_PARTY`, `ADDON_NAME_KO/EN`, `ADDON_ABOUT_KO/EN`, `ADDON_LICENSE`, `ADDON_SOURCE`, `ADDON_MIN_BLOOM`, `ADDON_NEEDS` | 묶음의 고지 파일과 addon.json |
@@ -211,8 +212,8 @@ Bloom은 종료 코드 10–13과 15 뒤에는 스스로 다시 띄우지 않는
 
 ### 지키기
 
-- 호스트는 explorer 프로세스, Bloom 프로세스, `Stop` 이벤트, 창 메시지(`TaskbarCreated`, `WM_COPYDATA`)를 함께 기다린다.
-- 런타임이 들어 있는 동안 5초(`kWindhawkPollMs`)마다 코드 12의 규칙을 다시 본다. Windhawk가 나중에 시작했거나 서비스가 자동으로 바뀌어 충돌이 되면 내리기(아래)를 하고 12로 끝난다. 그 사이 몇 초는 두 사본이 같이 걸려 있을 수 있다.
+- 호스트는 explorer 프로세스, Bloom 프로세스, `Stop` 이벤트, 창 메시지(`TaskbarCreated`, `WM_COPYDATA`)를 함께 기다린다. 런타임이 들어 있는 동안에는 데이터 폴더의 변경 알림(`FindFirstChangeNotificationW`, 파일 이름과 마지막 쓰기)과 Windhawk 모드 키의 레지스트리 알림(`RegNotifyChangeKeyValue`)도 함께 기다린다. 그동안 스스로 깨는 주기는 없다.
+- 두 알림 가운데 하나가 오면(런타임을 넣은 직후에도 한 번) `runtime-state.json`을 다시 읽어 `degraded`를 맞추고 코드 12의 규칙을 다시 본다. 알림으로 한 번 본 뒤 1초(`kWatchQuietMs`) 동안은 두 알림을 기다리지 않아, 잇따른 변경은 그 뒤에 한 번만 더 본다. 레지스트리 알림은 `HKLM\SOFTWARE\Windhawk\Engine\Mods` 아래 전체(모드 키와 그 값)에 걸고, 그 키가 없으면 있는 가장 가까운 위 키(`Engine`, `Windhawk`, `SOFTWARE`)에 하위 키가 생기거나 없어지는 것만 본다. windhawk.exe가 뜨는 것과 서비스 시작 유형은 알림으로 알 수 없다. 그래서 레지스트리에 같은 모드가 켜져 있는데 Windhawk가 아직 올릴 수 없는 동안(windhawk.exe 없음, 서비스가 자동 아님)에만 5초(`kWindhawkPollMs`)마다 다시 본다. 알림을 걸지 못했을 때도 5초마다 본다. Windhawk에서 모드를 켰거나, Windhawk가 나중에 시작했거나, 서비스가 자동으로 바뀌어 충돌이 되면 내리기(아래)를 하고 12로 끝난다. 그 사이 몇 초는 두 사본이 같이 걸려 있을 수 있다.
 - explorer가 끝나면 종료 코드(상위 비트 `0xC…`)와 응용 프로그램 로그 이벤트 1000(그 pid)으로 충돌인지 본다. 이벤트의 오류 모듈이 애드온의 DLL(런타임, 모드, 다시 올리기 복사본 `<이름>.r<숫자>.dll`)이면 넣은 뒤 지난 시간과 상관없이 세고, 다른 모듈이거나 모듈을 모르면 넣은 뒤 5분 안의 충돌만 센다. 오류 모듈과 오프셋은 `host.log`에 남긴다. 이벤트가 아직 없으면 다음에 넣기 전에 한 번 더 찾는다. 10분 안에 2번이면 `safeMode`를 켜고 10으로 끝난다. 첫 충돌 뒤에는 새 작업표시줄이 뜨고 5초 뒤에 넣는다. 새 explorer에는 작업표시줄에 XAML 아일랜드 창(`Windows.UI.Composition.DesktopWindowContentBridge`)이 생기고 프로세스가 3초 넘게 지났을 때 넣는다. 아일랜드 창이 15초 안에 생기지 않으면 그때 넣고, 프로세스 나이를 못 읽으면 바로 넣는다. 기다리는 동안에도 250ms마다 다시 보며 다른 이벤트를 받는다.
 - Bloom 프로세스가 끝나면 10초 기다린다. 그 사이 새 Bloom이 `--serve`를 넘기면 그 pid로 바꿔 이어 간다. 10초가 지나면 내리고 0으로 끝난다.
 
@@ -235,11 +236,11 @@ Bloom은 종료 코드 10–13과 15 뒤에는 스스로 다시 띄우지 않는
 
 ShellHost에는 `ADDON_TARGETS`에 `ShellHost.exe`를 적은 애드온(PillTaskbar)만 넣는다. 그 안의 런타임은 모드 전체를 한 번 더 올리므로, 거기서 할 일이 없는 애드온이 들어가면 키보드 훅이나 장치 작업이 두 벌이 된다. 아래 단계는 그런 애드온에만 해당한다.
 
-1. explorer의 런타임이 `running`이 되면(그 뒤 5초마다, 아직 없으면) 호스트가 `System32\ShellHost.exe`의 최상위 창 하나를 찾는다. ShellHost는 보통 무결성(AppContainer 아님)이고 서명·확장 지점 완화가 꺼져 있어 explorer와 같은 길로 넣는다.
+1. explorer의 런타임이 `running`이 되면 호스트가 `System32\ShellHost.exe`의 최상위 창 하나를 찾는다. 아직 없으면 5초, 10초, 20초 뒤에 다시 찾고 그 뒤로는 60초마다 찾는다(ShellHost.exe가 없는 Windows 빌드에서는 1분에 한 번). 새 explorer에 런타임을 넣으면 5초부터 다시 센다. ShellHost는 보통 무결성(AppContainer 아님)이고 서명·확장 지점 완화가 꺼져 있어 explorer와 같은 길로 넣는다.
 2. 넣기 3–7과 같다. 이름은 ShellHost pid로 만든 `Config`, `Loaded`, `Unload`, `Unloaded`, 런타임 뮤텍스이고, `Config.flags`에 `kConfigPanel`(2)을 더한다. 훅은 그 창의 스레드에 걸고 `WM_NULL`도 그 창에 보낸다. 런타임은 이 표시를 보고 `runtime-panel-state.json`과 `runtime-panel.log`에 쓴다. Bloom은 이 둘을 읽지 않는다.
 3. 이미 `Loaded`가 켜져 있으면 `runtime-panel-state.json`의 버전이 같고 살아 있을 때 이어받고, 아니면 먼저 내린다.
 4. 15초 안에 `running`·`off`·`reloading`이 되지 않거나 `initFailed`·`refused`(예: Windhawk판 모드가 ShellHost에 있음)이면 내리고, 이 호스트 실행 동안 다시 넣지 않는다. 훅을 걸지 못해도 같다. 어느 경우든 explorer 쪽과 종료 코드는 그대로이고 `host.log`에만 남는다.
-5. ShellHost가 끝나면 다시 뜬 뒤 5초 안에 다시 넣는다. 충돌 종료 코드(`0xC…`)로 끝났으면 이 호스트 실행 동안 다시 넣지 않는다. 안전 모드 셈에는 넣지 않는다.
+5. ShellHost가 끝나면 바로 다시 찾고, 아직 없으면 1의 간격(5초, 10초, 20초, 그 뒤 60초마다)으로 찾아 다시 뜬 것을 보면 넣는다. 충돌 종료 코드(`0xC…`)로 끝났으면 이 호스트 실행 동안 다시 넣지 않는다. 안전 모드 셈에는 넣지 않는다.
 6. 호스트가 끝날 때(어느 길이든) ShellHost의 런타임도 내리기 1–3으로 내린다. 멈춤 요청, Bloom이 돌아오지 않음, Windhawk 충돌로 끝날 때는 explorer의 것과 함께 요청하고 한 10초 안에서 기다린다(내리기 4). explorer가 끝나도 ShellHost 쪽은 그대로 둔다(창 속성이 없으면 패널은 Windows 자리에 열린다).
 
 `--mod none`(런타임만 넣는 시험)이면 ShellHost에는 넣지 않는다. 설정을 꺼도 런타임과 훅은 남고, 훅은 아무것도 바꾸지 않는다(`Wh_ModSettingsChanged`가 다시 올리지 않고 값만 바꾼다).

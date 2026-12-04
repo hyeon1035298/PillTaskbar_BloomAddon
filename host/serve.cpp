@@ -30,9 +30,28 @@ constexpr DWORD kRuntimeStartMs = 60000;
 constexpr DWORD kTaskbarPollMs = 1000;
 // How often a new taskbar is looked at while it is not ready yet.
 constexpr DWORD kTaskbarReadyPollMs = 250;
-// While the runtime is in: how often the host looks whether Windhawk can now load the
-// same mod (windhawk.exe started, or its service set to start by itself).
+// While the runtime is in, the host waits for a change in the data folder or in
+// Windhawk's registry (Look) and nothing ticks. This is how often it looks by the
+// clock for what no wait can be put on: the same mod is on in Windhawk's registry and
+// windhawk.exe may start, or its service be set to start by itself, at any moment. Also
+// the pace of every look while one of the two waits could not be had.
 constexpr DWORD kWindhawkPollMs = 5000;
+// Host::lookAt_ when nothing is looked at by the clock.
+constexpr ULONGLONG kNoLook = ~0ull;
+// After a look one of the two waits asked for, how long both are left out of the main
+// wait: a state file replaced through a temporary one or a log being written is a
+// burst of changes, and it gets one more look when this is over, not one each.
+constexpr DWORD kWatchQuietMs = 1000;
+// ShellHost not there: looked for again 5, 10 and 20 seconds after a try that left no
+// runtime in it, then every 60. A Windows build without ShellHost.exe is so asked once
+// a minute, not every 5 seconds. The first is also the least time between any two tries.
+constexpr DWORD kPanelRetryMs[] = {5000, 10000, 20000, 60000};
+// From one try to the next after `misses` tries in a row that left no runtime in it.
+constexpr DWORD PanelRetryMs(size_t misses) {
+    return kPanelRetryMs[std::min<size_t>(misses ? misses - 1 : 0, ARRAYSIZE(kPanelRetryMs) - 1)];
+}
+static_assert(PanelRetryMs(0) == 5000 && PanelRetryMs(1) == 5000 && PanelRetryMs(2) == 10000 &&
+              PanelRetryMs(3) == 20000 && PanelRetryMs(4) == 60000 && PanelRetryMs(1000) == 60000);
 // Returned by steps that leave the main loop running.
 constexpr int kContinue = -100;
 // How long the runtime in ShellHost gets to bring the mod up.
@@ -71,6 +90,40 @@ std::wstring FullPath(const std::wstring& p) {
     DWORD n = GetFullPathNameW(p.c_str(), ARRAYSIZE(buf), buf, nullptr);
     return n && n < ARRAYSIZE(buf) ? std::wstring(buf, n) : p;
 }
+
+// A wait handle that is signaled when a file right in a folder is made, renamed, removed
+// or written. runtime-state.json is replaced through a temporary file (a rename); the
+// write filter is there for a file written in place.
+class FolderWatch {
+public:
+    FolderWatch() = default;
+    FolderWatch(const FolderWatch&) = delete;
+    FolderWatch& operator=(const FolderWatch&) = delete;
+    ~FolderWatch() { Close(); }
+    explicit operator bool() const { return h_ != nullptr; }
+    HANDLE get() const { return h_; }
+
+    bool Open(const std::wstring& dir) {
+        Close();
+        HANDLE h = FindFirstChangeNotificationW(dir.c_str(), FALSE,
+                                                FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE);
+        if (h != INVALID_HANDLE_VALUE) h_ = h;
+        return h_ != nullptr;
+    }
+    // After the handle was signaled: asks for the next change. One made since the signal
+    // counts, so nothing between two looks is lost. A folder that can no longer be
+    // watched (removed) is let go.
+    void Next() {
+        if (h_ && !FindNextChangeNotification(h_)) Close();
+    }
+    void Close() {
+        if (h_) FindCloseChangeNotification(h_);
+        h_ = nullptr;
+    }
+
+private:
+    HANDLE h_ = nullptr;
+};
 
 // Lets a progress callback act at most every ms milliseconds.
 struct Throttle {
@@ -128,6 +181,14 @@ private:
     int OnExplorerExit();
     int RecheckPendingCrash();
     bool FaultInAddon(const AppCrash& c) const;
+    // With a runtime in: reads its state and Windhawk's registry again. kContinue, or the
+    // exit code when the runtime had to come out.
+    int Look();
+    // An add-on for ShellHost too whose runtime is not in it yet and may still go in.
+    bool PanelWanted() {
+        return addon::kInShellHost && !havePanel_ && !panelOff_ && haveExplorer_ && ex_.runtimeIn &&
+               !args_.mod.empty() && state_.state().phase == L"running";
+    }
     void StartPanel();
     void OnPanelExit();
     void StopPanel(DWORD timeoutMs = addon::kUnloadWaitMs);
@@ -161,7 +222,12 @@ private:
     ULONGLONG injectNotBefore_ = 0;
     DWORD settlingPid_ = 0;           // the explorer whose new taskbar is not ready yet
     ULONGLONG graceStart_ = 0;        // Bloom went away at this tick; 0 when Bloom runs
-    ULONGLONG windhawkCheckedAt_ = 0;  // the last Windhawk look while the runtime is in
+    // With a runtime in: the tick of the next Look by the clock (0: at once, after a
+    // runtime went in), kNoLook while only the two waits below ask for one.
+    ULONGLONG lookAt_ = 0;
+    FolderWatch dataWatch_;           // the data folder, for runtime-state.json
+    WindhawkWatch windhawkWatch_;     // Windhawk's mods in the registry
+    ULONGLONG watchQuietUntil_ = 0;   // both stay out of the main wait until this tick
     struct Pending {
         DWORD pid = 0;
         uint64_t created = 0, injectedAt = 0;
@@ -172,6 +238,7 @@ private:
     bool havePanel_ = false;          // panel_ holds a runtime and is watched
     bool panelOff_ = false;           // given up on for this host run
     ULONGLONG panelTriedAt_ = 0;
+    size_t panelMisses_ = 0;          // tries in a row that left no runtime in ShellHost
 };
 
 Host* g_host = nullptr;
@@ -352,8 +419,8 @@ int Host::Wait(const std::vector<HANDLE>& handles, DWORD ms, bool honorStop) {
         }
         if (r < WAIT_OBJECT_0 + all.size()) continue;  // the stop event: handled above
         if (r == WAIT_TIMEOUT) return kWaitTimeout;
-        Sleep(50);  // WAIT_FAILED; should not happen, but never spin
-        if (left == 0) return kWaitTimeout;
+        Sleep(50);  // WAIT_FAILED; let the main loop rebuild the handle list (e.g. TakeOverBloom closed bloom_)
+        return kWaitTimeout;
     }
 }
 
@@ -577,6 +644,7 @@ int Host::StartExplorer(const Taskbar& t) {
             if (rs.state == L"starting") return WaitRuntimeReady();
             ShowDegraded(rs);
             KeepAutoHideForIsland(dataDir_);
+            TrimMemory();
             return kContinue;
         }
         if (!known || rs.state != L"stopped") {
@@ -648,6 +716,8 @@ int Host::WaitRuntimeReady() {
                 ex_.mapping.Reset();
                 ShowDegraded(rs);
                 KeepAutoHideForIsland(dataDir_);
+                // Symbols, injection and the start are behind the host: from here it waits.
+                TrimMemory();
                 return kContinue;
             }
             // The host ends from here on: marked leaving before the unload pumps messages,
@@ -748,6 +818,29 @@ bool Host::FaultInAddon(const AppCrash& c) const {
     return in;
 }
 
+// What the host watches while a runtime is in: the runtime's state (a module the mod
+// hooks later, once explorer loads it, can come up short too) and whether Windhawk can
+// now load the same mod (it was switched on there, windhawk.exe started after the load,
+// or its service was set to start by itself). Then the runtime comes out before both
+// hook the same code.
+int Host::Look() {
+    // Both waits stand before anything is read, so a change that comes meanwhile ends
+    // the next wait.
+    if (!dataWatch_) dataWatch_.Open(dataDir_);
+    bool watched = windhawkWatch_.Arm() && dataWatch_;
+    RuntimeState rs;
+    if (state_.state().phase == L"running" && state_.ReadRuntime(rs) && rs.pid == ex_.taskbar.pid &&
+        rs.state == L"running")
+        ShowDegraded(rs);
+    WindhawkConflict wh = CheckWindhawkRegistry();
+    if (wh.any()) {
+        Log(L"Windhawk: %ls; unloading", wh.detail.c_str());
+        return Shutdown(addon::kExitWindhawk);
+    }
+    lookAt_ = wh.modOn || !watched ? GetTickCount64() + kWindhawkPollMs : kNoLook;
+    return kContinue;
+}
+
 // Puts the runtime into ShellHost once explorer's runs, for an add-on that lists
 // ShellHost.exe in ADDON_TARGETS. Quick Settings is all it places, so whatever goes
 // wrong here only turns this off for the host run (logged); explorer's runtime and the
@@ -818,6 +911,7 @@ void Host::StartPanel() {
                 panel_ = std::move(p);
                 havePanel_ = true;
                 Log(L"runtime in ShellHost %lu: %ls", t.pid, rs.state.c_str());
+                TrimMemory();  // the second injection is behind the host too
                 return;
             }
             Log(L"runtime in ShellHost %lu: %ls %ls; taking it out", t.pid, rs.state.c_str(), rs.reason.c_str());
@@ -964,20 +1058,26 @@ int Host::Run() {
                         return state_.state().phase == L"failed" ? r : Finish(r);
                     }
                     // On to the wait: it watches the new explorer, or polls again in a
-                    // second when explorer could not be opened.
+                    // second when explorer could not be opened. With a runtime in, the
+                    // first Look comes at once, and ShellHost, which a new shell starts
+                    // again, is looked for from the short wait.
+                    lookAt_ = 0;
+                    panelMisses_ = 0;
                 }
             }
         }
 
-        if (addon::kInShellHost && !havePanel_ && !panelOff_ && haveExplorer_ && ex_.runtimeIn &&
-            !args_.mod.empty() && state_.state().phase == L"running" &&
-            GetTickCount64() - panelTriedAt_ >= kWindhawkPollMs) {
+        if (PanelWanted() && GetTickCount64() - panelTriedAt_ >= PanelRetryMs(panelMisses_)) {
             panelTriedAt_ = GetTickCount64();
             StartPanel();
+            // Not in (ShellHost is not there, or went away meanwhile): each try in a row
+            // waits longer. In: a ShellHost that ends later is looked for from the short
+            // wait again.
+            panelMisses_ = havePanel_ ? 0 : std::min<size_t>(panelMisses_ + 1, ARRAYSIZE(kPanelRetryMs));
         }
 
         std::vector<HANDLE> hs;
-        int bloomIdx = -1, explorerIdx = -1, panelIdx = -1;
+        int bloomIdx = -1, explorerIdx = -1, panelIdx = -1, dataIdx = -1, windhawkIdx = -1;
         if (bloom_ && !graceStart_) {
             bloomIdx = (int)hs.size();
             hs.push_back(bloom_.get());
@@ -990,7 +1090,26 @@ int Host::Run() {
             panelIdx = (int)hs.size();
             hs.push_back(panel_.process.get());
         }
-        DWORD timeout = haveExplorer_ ? (ex_.runtimeIn ? kWindhawkPollMs : INFINITE) : kTaskbarPollMs;
+        DWORD timeout = haveExplorer_ ? INFINITE : kTaskbarPollMs;
+        if (haveExplorer_ && ex_.runtimeIn) {
+            // No tick of its own: the wait ends on a change in the data folder or in
+            // Windhawk's registry, at the time Look set for itself (if any), or when
+            // ShellHost is due to be looked for.
+            if (lookAt_ != kNoLook) timeout = MsUntil(lookAt_);
+            if (PanelWanted()) timeout = std::min<DWORD>(timeout, MsUntil(panelTriedAt_ + PanelRetryMs(panelMisses_)));
+            if (DWORD quiet = MsUntil(watchQuietUntil_)) {
+                timeout = std::min<DWORD>(timeout, quiet);
+            } else {
+                if (dataWatch_) {
+                    dataIdx = (int)hs.size();
+                    hs.push_back(dataWatch_.get());
+                }
+                if (windhawkWatch_.armed()) {
+                    windhawkIdx = (int)hs.size();
+                    hs.push_back(windhawkWatch_.event());
+                }
+            }
+        }
         if (graceStart_) timeout = std::min<DWORD>(timeout, (DWORD)(kBloomGraceMs - std::min<ULONGLONG>(now - graceStart_, kBloomGraceMs)));
         if (injectNotBefore_ > now) timeout = std::min<DWORD>(timeout, (DWORD)(injectNotBefore_ - now));
         if (settling) timeout = std::min<DWORD>(timeout, kTaskbarReadyPollMs);
@@ -1007,20 +1126,16 @@ int Host::Run() {
         } else if (r >= 0 && r == panelIdx) {
             OnPanelExit();
         }
-        // Windhawk started after the load (or its service was set to start by itself)
-        // with the same mod on: take the runtime out before both hook the same code.
-        if (haveExplorer_ && ex_.runtimeIn && GetTickCount64() - windhawkCheckedAt_ >= kWindhawkPollMs) {
-            windhawkCheckedAt_ = GetTickCount64();
-            // A module the mod hooks later (once explorer loads it) can come up short too.
-            RuntimeState rs;
-            if (state_.state().phase == L"running" && state_.ReadRuntime(rs) && rs.pid == ex_.taskbar.pid &&
-                rs.state == L"running")
-                ShowDegraded(rs);
-            WindhawkConflict wh = CheckWindhawkRegistry();
-            if (wh.any()) {
-                Log(L"Windhawk: %ls; unloading", wh.detail.c_str());
-                return Shutdown(addon::kExitWindhawk);
-            }
+        bool changed = r >= 0 && (r == dataIdx || r == windhawkIdx);
+        if (changed) {
+            // The folder's next change is asked for before the look reads anything (Look
+            // does the same for the registry), so one made during it ends a later wait.
+            if (r == dataIdx) dataWatch_.Next();
+            watchQuietUntil_ = GetTickCount64() + kWatchQuietMs;
+        }
+        if (haveExplorer_ && ex_.runtimeIn && (changed || (lookAt_ != kNoLook && GetTickCount64() >= lookAt_))) {
+            r = Look();
+            if (r != kContinue) return r;
         }
     }
 }
@@ -1086,7 +1201,8 @@ int Host::DryRun() {
                            L"runtime in it too once explorer's runs",
                            shellHost.pid, (void*)shellHost.tray, shellHost.tid,
                            RuntimeLoadedIn(shellHost.pid) ? L"set" : L"not set")
-                  : std::wstring(L"ShellHost: not running; a real start looks for it every 5 s"));
+                  : std::wstring(L"ShellHost: not running; a real start looks for it again after 5, 10 and "
+                                 L"20 s, then every 60 s"));
 
     ULONGLONG t0 = GetTickCount64();
     int r = Symbols(mods, true);

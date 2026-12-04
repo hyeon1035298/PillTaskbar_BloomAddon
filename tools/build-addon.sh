@@ -4,7 +4,8 @@
 # Builds a Bloom add-on with the compiler Windhawk ships and Windhawk's mod flags. The
 # add-on's names come from its addon.conf (ADDON_CONF, default addon/addon.conf, the
 # PillTaskbar one); <name> below is its ADDON_NAME:
-#   <name>Runtime.dll  the Windhawk API subset, MinHook, Zydis
+#   <name>Runtime.dll  the Windhawk API subset, MinHook, and Zydis for an add-on whose
+#                      mod calls Wh_Disasm (ADDON_DISASM=1 in its conf)
 #   <name>.dll         the mod source unchanged, plus addon/addon_entry.cpp
 #   <name>Host.exe     symbols (and porting them when a PDB is not published), injection,
 #                      explorer watch
@@ -26,6 +27,9 @@ mkdir -p "$out" "$obj" "$gen"
 conf="${ADDON_CONF:-$root/addon/addon.conf}"
 conf_dir="$(cd "$(dirname "$conf")" && pwd)"
 python -I "$root/tools/make-identity.py" "$conf" "$gen"
+# A key a conf may leave out that decides what is built, with the value it then gets
+# (make-identity.py's DEFAULTS); set here so nothing in the environment stands in.
+ADDON_DISASM=0
 # shellcheck disable=SC1090
 source "$conf"
 name="$ADDON_NAME"
@@ -60,17 +64,32 @@ build_runtime() {
     # A section per function and datum, as for the host, so the link drops what neither
     # an export nor DllMain reaches. The objects carry an rt_ prefix because c_obj goes
     # by date only and must not reuse ones built before without the sections.
-    local mh="$root/third_party/minhook" zy="$root/third_party/zydis" objs=()
+    local mh="$root/third_party/minhook" zy="$root/third_party/zydis" objs=() srcs=() zydis=() f
     local gc=(-ffunction-sections -fdata-sections)
     for f in buffer hook trampoline; do
         objs+=("$(c_obj "$mh/src/$f.c" "rt_mh_$f" -I"$mh/include" "${gc[@]}")")
     done
     objs+=("$(c_obj "$mh/src/hde/hde64.c" rt_mh_hde64 -I"$mh/include" "${gc[@]}")")
-    objs+=("$(c_obj "$zy/Zydis.c" rt_zydis -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD "${gc[@]}")")
+    # Wh_Disasm is Zydis with its formatter, some 450 KB that only a mod calling it
+    # needs. Every runtime exports PillRt_Disasm all the same: without ADDON_DISASM=1
+    # it is runtime/disasm_stub.cpp, which fails, and build_mod refuses a mod that
+    # imports it.
+    for f in "$root"/runtime/*.cpp; do
+        case "${f##*/}" in
+            disasm.cpp|disasm_stub.cpp) ;;
+            *) srcs+=("$f") ;;
+        esac
+    done
+    if [[ "$ADDON_DISASM" == 1 ]]; then
+        srcs+=("$root/runtime/disasm.cpp")
+        zydis=(-I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD)
+        objs+=("$(c_obj "$zy/Zydis.c" rt_zydis "${zydis[@]}" "${gc[@]}")")
+    else
+        srcs+=("$root/runtime/disasm_stub.cpp")
+    fi
     "$cxx" "${cxxflags[@]}" "${gc[@]}" -shared "${static[@]}" "${strip[@]}" \
-        -I"$root/runtime/include" -I"$root/common" -I"$gen" -I"$mh/include" -I"$zy" \
-        -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
-        "$root"/runtime/*.cpp "${objs[@]}" -Wl,--gc-sections \
+        -I"$root/runtime/include" -I"$root/common" -I"$gen" -I"$mh/include" "${zydis[@]}" \
+        "${srcs[@]}" "${objs[@]}" -Wl,--gc-sections \
         -Wl,--out-implib,"$obj/lib${name}Runtime.dll.a" \
         -o "$out/${name}Runtime.dll" -luser32 -ladvapi32 -lshlwapi
     echo "built $out/${name}Runtime.dll"
@@ -83,27 +102,90 @@ build_mod() {
     # The libraries Windhawk links, from the mod's @compilerOptions line.
     local libs
     libs=$(sed -n 's#^// @compilerOptions *##p' "$src")
+    # A section per function and datum, as for the runtime and the host: the link keeps
+    # what PillAddonGetCallbacks (the one export), DllMain and the static constructors
+    # reach, the mod's Wh_Mod* callbacks among them, and drops the rest of the static
+    # C++ runtime.
     # shellcheck disable=SC2086
-    "$cxx" "${cxxflags[@]}" -shared "${static[@]}" "${strip[@]}" -DWH_MOD \
+    "$cxx" "${cxxflags[@]}" -ffunction-sections -fdata-sections -shared "${static[@]}" "${strip[@]}" -DWH_MOD \
         -DWH_MOD_ID="L\"$ADDON_ID\"" -DWH_MOD_VERSION="L\"${ADDON_MOD_VERSION:-0.1}\"" \
         -I"$root/runtime/include" -I"$gen" -include "$root/runtime/include/windhawk_api.h" \
         -x c++ "$src" "$root/addon/addon_entry.cpp" \
-        -x none "$obj/lib${name}Runtime.dll.a" -o "$out/${name}.dll" $libs
+        -x none "$obj/lib${name}Runtime.dll.a" -Wl,--gc-sections -o "$out/${name}.dll" $libs
+    check_mod_imports
     echo "built $out/${name}.dll"
 }
 
+# The mod DLL's import table against what its runtime really has. A runtime built
+# without Zydis still exports PillRt_Disasm (the stub, which fails), so a mod calling
+# Wh_Disasm would link and then get nothing at run time: refused here instead.
+check_mod_imports() {
+    [[ "$ADDON_DISASM" == 1 ]] && return 0
+    python -I - "$out/${name}.dll" PillRt_Disasm <<'EOF2'
+import struct, sys
+
+path, banned = sys.argv[1], sys.argv[2]
+d = open(path, "rb").read()
+pe = struct.unpack_from("<I", d, 0x3C)[0]
+if d[pe:pe + 4] != b"PE\0\0" or struct.unpack_from("<H", d, pe + 24)[0] != 0x20B:
+    sys.exit(f"{path}: not a PE32+ file")
+sections = []
+first = pe + 24 + struct.unpack_from("<H", d, pe + 20)[0]
+for i in range(struct.unpack_from("<H", d, pe + 6)[0]):
+    vsize, va, rsize, raw = struct.unpack_from("<IIII", d, first + i * 40 + 8)
+    sections.append((va, max(vsize, rsize), raw))
+
+
+def offset(rva):
+    for va, size, raw in sections:
+        if va <= rva < va + size:
+            return rva - va + raw
+    sys.exit(f"{path}: RVA {rva:#x} is in no section")
+
+
+def text(at):
+    return d[at:d.index(b"\0", at)].decode("ascii", "replace")
+
+
+names = set()
+table = struct.unpack_from("<I", d, pe + 24 + 112 + 8)[0]  # the import directory's RVA
+at = offset(table) if table else None
+while at is not None:
+    lookup, _, _, dll, thunks = struct.unpack_from("<IIIII", d, at)
+    if not dll:
+        break
+    entry = offset(lookup or thunks)
+    while True:
+        value = struct.unpack_from("<Q", d, entry)[0]
+        if not value:
+            break
+        if not value >> 63:  # by name, not by ordinal
+            names.add(text(offset(value & 0x7FFFFFFF) + 2))
+        entry += 8
+    at += 20
+if banned in names:
+    sys.exit(f"{path} imports {banned}, which this add-on's runtime has only as a stub: "
+             'set ADDON_DISASM="1" in its addon.conf (the mod calls Wh_Disasm)')
+EOF2
+}
+
 build_host() {
-    # dbghelp is not linked: the host loads the System32 copy at run time. Zydis is for
-    # the symbol porter (host/port_engine.cpp), which needs only its decoder: the host's
-    # own object has a section per function, so the link drops the formatter (~370 KB).
-    # wintrust and bcrypt check the old builds the porter downloads.
+    # dbghelp, winhttp, wintrust, crypt32, bcrypt and wevtapi are not linked: the host
+    # loads the System32 copies at their first use (host/sysdll.h), which a host that
+    # only waits never reaches. A call that goes to one of them directly fails the link
+    # here. Zydis is for the symbol porter (host/port_engine.cpp), which needs only its
+    # decoder: the host's own object has a section per function, so the link drops the
+    # formatter (~370 KB).
+    # Built for size (-Os after the shared -O2): nothing in the host runs hot. The Zydis
+    # object has _os in its name because c_obj goes by date only and must not reuse one
+    # built at -O2.
     local zy="$root/third_party/zydis" zobj
-    zobj="$(c_obj "$zy/Zydis.c" zydis_host -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
-        -ffunction-sections -fdata-sections)"
-    "$cxx" "${cxxflags[@]}" -Wall -Wextra -municode -mwindows "${static[@]}" "${strip[@]}" \
+    zobj="$(c_obj "$zy/Zydis.c" zydis_host_os -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
+        -Os -ffunction-sections -fdata-sections)"
+    "$cxx" "${cxxflags[@]}" -Os -Wall -Wextra -municode -mwindows "${static[@]}" "${strip[@]}" \
         -I"$root/common" -I"$gen" -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
         "$root"/host/*.cpp -x none "$zobj" -Wl,--gc-sections -o "$out/${name}Host.exe" \
-        -lwinhttp -lwevtapi -lpsapi -ladvapi32 -lshell32 -luser32 -lwintrust -lcrypt32 -lbcrypt
+        -lpsapi -ladvapi32 -lshell32 -luser32
     echo "built $out/${name}Host.exe"
 }
 
@@ -136,14 +218,17 @@ build_bundle() {
 }
 
 # Test-only binaries, kept out of the bundle: the crash mod for the safe-mode test and
-# the offline Wh_Disasm check. Needs the runtime import library (target runtime).
+# the offline Wh_Disasm check (only for a runtime with Zydis, ADDON_DISASM=1). Needs the
+# runtime import library (target runtime).
 build_tests() {
     local t="$out/../test"
     mkdir -p "$t"
     "$cxx" "${cxxflags[@]}" -shared "${static[@]}" -I"$root/runtime/include" \
         "$root/tools/crash-test-mod.cpp" -o "$t/CrashTest.dll"
-    "$cxx" "${cxxflags[@]}" -municode "${static[@]}" -I"$root/runtime/include" \
-        "$root/tools/disasm-check.cpp" -x none "$obj/lib${name}Runtime.dll.a" -o "$t/disasm-check.exe"
+    if [[ "$ADDON_DISASM" == 1 ]]; then
+        "$cxx" "${cxxflags[@]}" -municode "${static[@]}" -I"$root/runtime/include" \
+            "$root/tools/disasm-check.cpp" -x none "$obj/lib${name}Runtime.dll.a" -o "$t/disasm-check.exe"
+    fi
     # The stand-in mod and the harness that plays host and explorer for it.
     mkdir -p "$t/gen"
     cat > "$t/gen/settings_defaults.h" <<'EOF2'

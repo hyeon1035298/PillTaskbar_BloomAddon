@@ -6,17 +6,42 @@
 
 #include <cwchar>
 
+#include "sysdll.h"
 #include "util.h"
 
 namespace host {
 
 namespace {
 
+// wevtapi.dll, wanted only when an explorer exit or a load that failed is looked up in
+// the event log (sysdll.h).
+struct EventLog {
+    decltype(&EvtQuery) query = nullptr;
+    decltype(&EvtNext) next = nullptr;
+    decltype(&EvtRender) render = nullptr;
+    decltype(&EvtCreateRenderContext) createRenderContext = nullptr;
+    decltype(&EvtClose) close = nullptr;
+    bool ok = false;  // loaded, with every function above
+
+    EventLog() {
+        SystemDll dll(L"wevtapi.dll");
+        ok = dll.Load() && dll.Get(query, "EvtQuery") && dll.Get(next, "EvtNext") && dll.Get(render, "EvtRender") &&
+             dll.Get(createRenderContext, "EvtCreateRenderContext") && dll.Get(close, "EvtClose");
+    }
+};
+
+// Loaded at the first query and kept from then on. Both queries below start by asking
+// for ok; everything else here runs only with a handle one of them gave.
+const EventLog& Api() {
+    static const EventLog api;
+    return api;
+}
+
 struct Evt {
     EVT_HANDLE h = nullptr;
     explicit Evt(EVT_HANDLE v = nullptr) : h(v) {}
     ~Evt() {
-        if (h) EvtClose(h);
+        if (h) Api().close(h);
     }
     Evt(const Evt&) = delete;
     Evt& operator=(const Evt&) = delete;
@@ -27,10 +52,11 @@ struct Evt {
 bool RenderValues(EVT_HANDLE context, EVT_HANDLE event, std::vector<BYTE>& buf, DWORD& count) {
     DWORD used = 0;
     count = 0;
-    if (EvtRender(context, event, EvtRenderEventValues, (DWORD)buf.size(), buf.data(), &used, &count)) return true;
+    const EventLog& api = Api();
+    if (api.render(context, event, EvtRenderEventValues, (DWORD)buf.size(), buf.data(), &used, &count)) return true;
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
     buf.resize(used);
-    return EvtRender(context, event, EvtRenderEventValues, (DWORD)buf.size(), buf.data(), &used, &count);
+    return api.render(context, event, EvtRenderEventValues, (DWORD)buf.size(), buf.data(), &used, &count);
 }
 
 // Application Error stores numbers as text such as "0x1a2b"; accept both forms. Its
@@ -52,11 +78,12 @@ bool VariantNumber(const EVT_VARIANT& v, uint64_t& out, int base = 0) {
 
 std::wstring RenderXml(EVT_HANDLE event) {
     DWORD used = 0, count = 0;
-    EvtRender(nullptr, event, EvtRenderEventXml, 0, nullptr, &used, &count);
+    const EventLog& api = Api();
+    api.render(nullptr, event, EvtRenderEventXml, 0, nullptr, &used, &count);
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || used == 0) return {};
     std::wstring xml(used / sizeof(wchar_t) + 1, L'\0');
-    if (!EvtRender(nullptr, event, EvtRenderEventXml, (DWORD)(xml.size() * sizeof(wchar_t)), xml.data(), &used,
-                   &count))
+    if (!api.render(nullptr, event, EvtRenderEventXml, (DWORD)(xml.size() * sizeof(wchar_t)), xml.data(), &used,
+                    &count))
         return {};
     xml.resize(wcslen(xml.c_str()));
     return xml;
@@ -65,15 +92,17 @@ std::wstring RenderXml(EVT_HANDLE event) {
 // Runs a query and calls fn for each event until it returns true.
 template <typename Fn>
 bool ForEachEvent(const wchar_t* channel, const std::wstring& query, Fn fn) {
-    Evt results(EvtQuery(nullptr, channel, query.c_str(), EvtQueryChannelPath | EvtQueryReverseDirection));
+    const EventLog& api = Api();
+    if (!api.ok) return false;
+    Evt results(api.query(nullptr, channel, query.c_str(), EvtQueryChannelPath | EvtQueryReverseDirection));
     if (!results) return false;
     EVT_HANDLE batch[16];
     DWORD got = 0;
-    while (EvtNext(results.h, ARRAYSIZE(batch), batch, 2000, 0, &got)) {
+    while (api.next(results.h, ARRAYSIZE(batch), batch, 2000, 0, &got)) {
         bool done = false;
         for (DWORD i = 0; i < got; i++) {
             if (!done) done = fn(batch[i]);
-            EvtClose(batch[i]);
+            api.close(batch[i]);
         }
         if (done) return true;
     }
@@ -87,8 +116,10 @@ bool FindAppCrashEvent(DWORD pid, uint64_t created, uint64_t from, uint64_t to, 
                          IsoTime(from, true) + L"' and @SystemTime<='" + IsoTime(to, true) + L"']]]";
     // Event data: 3 = faulting module name, 6 = exception code, 7 = fault offset,
     // 8 = process id, 9 = process creation time.
-    Evt user(EvtCreateRenderContext(0, nullptr, EvtRenderContextUser));
-    Evt system(EvtCreateRenderContext(0, nullptr, EvtRenderContextSystem));
+    const EventLog& api = Api();
+    if (!api.ok) return false;
+    Evt user(api.createRenderContext(0, nullptr, EvtRenderContextUser));
+    Evt system(api.createRenderContext(0, nullptr, EvtRenderContextSystem));
     if (!user || !system) return false;
     std::vector<BYTE> buf(4096), sysBuf(4096);
     return ForEachEvent(L"Application", query, [&](EVT_HANDLE ev) {

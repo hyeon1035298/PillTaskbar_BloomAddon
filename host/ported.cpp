@@ -18,6 +18,7 @@
 
 #include "addon_protocol.h"
 #include "json.h"
+#include "sysdll.h"
 
 namespace host {
 
@@ -704,34 +705,87 @@ void CleanStalePortTmp(const std::wstring& dataDir) {
 
 namespace {
 
+// wintrust.dll and the one crypt32.dll call that names a signer, wanted only to check
+// an old build the porter downloaded (sysdll.h).
+struct Trust {
+    decltype(&WinVerifyTrust) verify = nullptr;
+    decltype(&WTHelperProvDataFromStateData) provData = nullptr;
+    decltype(&WTHelperGetProvSignerFromChain) provSigner = nullptr;
+    decltype(&CryptCATAdminAcquireContext2) acquireContext = nullptr;
+    decltype(&CryptCATAdminCalcHashFromFileHandle2) calcHash = nullptr;
+    decltype(&CryptCATAdminEnumCatalogFromHash) enumCatalog = nullptr;
+    decltype(&CryptCATCatalogInfoFromContext) catalogInfo = nullptr;
+    decltype(&CryptCATAdminReleaseCatalogContext) releaseCatalog = nullptr;
+    decltype(&CryptCATAdminReleaseContext) releaseContext = nullptr;
+    decltype(&CertGetNameStringW) certName = nullptr;
+    bool ok = false;  // both loaded, with every function above
+
+    Trust() {
+        SystemDll wintrust(L"wintrust.dll"), crypt32(L"crypt32.dll");
+        ok = wintrust.Load() && crypt32.Load() && wintrust.Get(verify, "WinVerifyTrust") &&
+             wintrust.Get(provData, "WTHelperProvDataFromStateData") &&
+             wintrust.Get(provSigner, "WTHelperGetProvSignerFromChain") &&
+             wintrust.Get(acquireContext, "CryptCATAdminAcquireContext2") &&
+             wintrust.Get(calcHash, "CryptCATAdminCalcHashFromFileHandle2") &&
+             wintrust.Get(enumCatalog, "CryptCATAdminEnumCatalogFromHash") &&
+             wintrust.Get(catalogInfo, "CryptCATCatalogInfoFromContext") &&
+             wintrust.Get(releaseCatalog, "CryptCATAdminReleaseCatalogContext") &&
+             wintrust.Get(releaseContext, "CryptCATAdminReleaseContext") &&
+             crypt32.Get(certName, "CertGetNameStringW");
+    }
+};
+
+// Loaded at the first signature check and kept from then on. The checks run on the
+// porting worker; the static's guard makes the first use safe from any thread.
+const Trust& TrustApi() {
+    static const Trust trust;
+    return trust;
+}
+
+// bcrypt.dll's one-call hash, wanted only for a downloaded build with a listed SHA-256.
+decltype(&BCryptHash) BcryptHashFn() {
+    static const decltype(&BCryptHash) hash = [] {
+        decltype(&BCryptHash) fn = nullptr;
+        SystemDll dll(L"bcrypt.dll");
+        if (dll.Load()) dll.Get(fn, "BCryptHash");
+        return fn;
+    }();
+    return hash;
+}
+
 // After a WTD_STATEACTION_VERIFY: the leaf signer's display name.
-std::wstring SignerName(HANDLE state) {
-    CRYPT_PROVIDER_DATA* pd = WTHelperProvDataFromStateData(state);
-    CRYPT_PROVIDER_SGNR* sg = pd ? WTHelperGetProvSignerFromChain(pd, 0, FALSE, 0) : nullptr;
+std::wstring SignerName(const Trust& t, HANDLE state) {
+    CRYPT_PROVIDER_DATA* pd = t.provData(state);
+    CRYPT_PROVIDER_SGNR* sg = pd ? t.provSigner(pd, 0, FALSE, 0) : nullptr;
     if (!sg || !sg->pasCertChain || !sg->csCertChain || !sg->pasCertChain[0].pCert) return {};
     wchar_t name[256] = {};
-    CertGetNameStringW(sg->pasCertChain[0].pCert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr, name, ARRAYSIZE(name));
+    t.certName(sg->pasCertChain[0].pCert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr, name, ARRAYSIZE(name));
     return name;
 }
 
 // WinVerifyTrust with no UI and no network; true when trusted and signed by Microsoft.
-bool VerifyTrust(WINTRUST_DATA& wd, std::wstring& signer) {
+bool VerifyTrust(const Trust& t, WINTRUST_DATA& wd, std::wstring& signer) {
     GUID action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
     wd.cbStruct = sizeof(wd);
     wd.dwUIChoice = WTD_UI_NONE;
     wd.fdwRevocationChecks = WTD_REVOKE_NONE;
     wd.dwStateAction = WTD_STATEACTION_VERIFY;
     wd.dwProvFlags = WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_REVOCATION_CHECK_NONE;
-    LONG r = WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &wd);
-    if (r == ERROR_SUCCESS) signer = SignerName(wd.hWVTStateData);
+    LONG r = t.verify((HWND)INVALID_HANDLE_VALUE, &action, &wd);
+    if (r == ERROR_SUCCESS) signer = SignerName(t, wd.hWVTStateData);
     wd.dwStateAction = WTD_STATEACTION_CLOSE;
-    WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &wd);
+    t.verify((HWND)INVALID_HANDLE_VALUE, &action, &wd);
     return r == ERROR_SUCCESS && StartsWithNoCase(signer, L"Microsoft ");
 }
 
 }  // namespace
 
 bool SignatureValid(const std::wstring& path, std::wstring& how) {
+    const Trust& t = TrustApi();
+    if (!t.ok) {
+        how = L"a signature this PC cannot check (wintrust.dll or crypt32.dll from System32 did not load)";
+        return false;
+    }
     std::wstring signer;
     WINTRUST_FILE_INFO fi{};
     fi.cbStruct = sizeof(fi);
@@ -739,28 +793,28 @@ bool SignatureValid(const std::wstring& path, std::wstring& how) {
     WINTRUST_DATA wd{};
     wd.dwUnionChoice = WTD_CHOICE_FILE;
     wd.pFile = &fi;
-    if (VerifyTrust(wd, signer)) {
+    if (VerifyTrust(t, wd, signer)) {
         how = L"embedded signature, " + signer;
         return true;
     }
     // Most Windows files are catalog-signed; a catalog this PC still has counts.
     Handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
     HCATADMIN admin = nullptr;
-    if (!file || !CryptCATAdminAcquireContext2(&admin, nullptr, BCRYPT_SHA256_ALGORITHM, nullptr, 0)) {
+    if (!file || !t.acquireContext(&admin, nullptr, BCRYPT_SHA256_ALGORITHM, nullptr, 0)) {
         how = L"no signature";
         return false;
     }
     bool ok = false;
     BYTE hash[64];
     DWORD hashLen = sizeof(hash);
-    if (CryptCATAdminCalcHashFromFileHandle2(admin, file.get(), &hashLen, hash, 0)) {
+    if (t.calcHash(admin, file.get(), &hashLen, hash, 0)) {
         std::wstring tag;
         for (DWORD i = 0; i < hashLen; i++) tag += Format(L"%02X", hash[i]);
         HCATINFO cat = nullptr;
-        while (!ok && (cat = CryptCATAdminEnumCatalogFromHash(admin, hash, hashLen, 0, &cat)) != nullptr) {
+        while (!ok && (cat = t.enumCatalog(admin, hash, hashLen, 0, &cat)) != nullptr) {
             CATALOG_INFO ci{};
             ci.cbStruct = sizeof(ci);
-            if (!CryptCATCatalogInfoFromContext(cat, &ci, 0)) continue;
+            if (!t.catalogInfo(cat, &ci, 0)) continue;
             WINTRUST_CATALOG_INFO wc{};
             wc.cbStruct = sizeof(wc);
             wc.pcwszCatalogFilePath = ci.wszCatalogFile;
@@ -772,21 +826,22 @@ bool SignatureValid(const std::wstring& path, std::wstring& how) {
             WINTRUST_DATA cd{};
             cd.dwUnionChoice = WTD_CHOICE_CATALOG;
             cd.pCatalog = &wc;
-            ok = VerifyTrust(cd, signer);
+            ok = VerifyTrust(t, cd, signer);
         }
-        if (cat) CryptCATAdminReleaseCatalogContext(admin, cat, 0);
+        if (cat) t.releaseCatalog(admin, cat, 0);
     }
-    CryptCATAdminReleaseContext(admin, 0);
+    t.releaseContext(admin, 0);
     how = ok ? L"catalog signature, " + signer : L"no signature this PC can check";
     return ok;
 }
 
 bool FileSha256(const std::wstring& path, std::wstring& hex) {
     std::string bytes;
-    if (!ReadFileBytes(path, bytes)) return false;
+    auto hash = BcryptHashFn();
+    if (!hash || !ReadFileBytes(path, bytes)) return false;
     BYTE digest[32];
-    if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0, (PUCHAR)bytes.data(), (ULONG)bytes.size(), digest,
-                   sizeof(digest)) != 0)
+    if (hash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0, (PUCHAR)bytes.data(), (ULONG)bytes.size(), digest,
+             sizeof(digest)) != 0)
         return false;
     hex.clear();
     for (BYTE b : digest) hex += Format(L"%02x", b);

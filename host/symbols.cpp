@@ -13,6 +13,7 @@
 
 #include "addon_protocol.h"
 #include "ported.h"
+#include "sysdll.h"
 #include "util.h"
 
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
@@ -273,13 +274,24 @@ namespace {
 class DbgHelp {
 public:
     bool Load() {
-        if (mod_) return undecorate != nullptr;
-        mod_ = LoadLibraryExW(L"dbghelp.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-        if (!mod_) return false;
-        return Get(setOptions, "SymSetOptions") && Get(initialize, "SymInitializeW") &&
-               Get(loadModule, "SymLoadModuleExW") && Get(enumSymbols, "SymEnumSymbolsW") &&
-               Get(moduleInfo, "SymGetModuleInfoW64") && Get(unloadModule, "SymUnloadModule64") &&
-               Get(cleanup, "SymCleanup") && Get(undecorate, "UnDecorateSymbolNameW");
+        if (dll_.loaded()) return undecorate != nullptr;
+        if (!dll_.Load()) return false;
+        return dll_.Get(setOptions, "SymSetOptions") && dll_.Get(initialize, "SymInitializeW") &&
+               dll_.Get(loadModule, "SymLoadModuleExW") && dll_.Get(enumSymbols, "SymEnumSymbolsW") &&
+               dll_.Get(moduleInfo, "SymGetModuleInfoW64") && dll_.Get(unloadModule, "SymUnloadModule64") &&
+               dll_.Get(cleanup, "SymCleanup") && dll_.Get(undecorate, "UnDecorateSymbolNameW");
+    }
+    // Lets dbghelp.dll go while no PDB is being read; the next Load brings it back.
+    void Unload() {
+        dll_.Free();
+        setOptions = nullptr;
+        initialize = nullptr;
+        loadModule = nullptr;
+        enumSymbols = nullptr;
+        moduleInfo = nullptr;
+        unloadModule = nullptr;
+        cleanup = nullptr;
+        undecorate = nullptr;
     }
 
     decltype(&SymSetOptions) setOptions = nullptr;
@@ -292,12 +304,7 @@ public:
     decltype(&UnDecorateSymbolNameW) undecorate = nullptr;
 
 private:
-    template <typename T>
-    bool Get(T& fn, const char* name) {
-        fn = (T)(void*)GetProcAddress(mod_, name);
-        return fn != nullptr;
-    }
-    HMODULE mod_ = nullptr;
+    SystemDll dll_{L"dbghelp.dll"};
 };
 
 DbgHelp g_dbghelp;
@@ -395,11 +402,42 @@ bool Resolve(const SymbolModule& m, const CodeView& cv, const std::wstring& pdbP
     return true;
 }
 
+// winhttp.dll, wanted only while a file comes from the symbol server (sysdll.h).
+struct WinHttp {
+    decltype(&WinHttpOpen) open = nullptr;
+    decltype(&WinHttpCloseHandle) closeHandle = nullptr;
+    decltype(&WinHttpSetTimeouts) setTimeouts = nullptr;
+    decltype(&WinHttpSetOption) setOption = nullptr;
+    decltype(&WinHttpConnect) connect = nullptr;
+    decltype(&WinHttpOpenRequest) openRequest = nullptr;
+    decltype(&WinHttpSendRequest) sendRequest = nullptr;
+    decltype(&WinHttpReceiveResponse) receiveResponse = nullptr;
+    decltype(&WinHttpQueryHeaders) queryHeaders = nullptr;
+    decltype(&WinHttpReadData) readData = nullptr;
+    bool ok = false;  // loaded, with every function above
+
+    WinHttp() {
+        SystemDll dll(L"winhttp.dll");
+        ok = dll.Load() && dll.Get(open, "WinHttpOpen") && dll.Get(closeHandle, "WinHttpCloseHandle") &&
+             dll.Get(setTimeouts, "WinHttpSetTimeouts") && dll.Get(setOption, "WinHttpSetOption") &&
+             dll.Get(connect, "WinHttpConnect") && dll.Get(openRequest, "WinHttpOpenRequest") &&
+             dll.Get(sendRequest, "WinHttpSendRequest") && dll.Get(receiveResponse, "WinHttpReceiveResponse") &&
+             dll.Get(queryHeaders, "WinHttpQueryHeaders") && dll.Get(readData, "WinHttpReadData");
+    }
+};
+
+// Loaded at the first download and kept from then on.
+const WinHttp& Http() {
+    static const WinHttp http;
+    return http;
+}
+
+// A handle Http().open, connect or openRequest gave.
 struct Internet {
     HINTERNET h = nullptr;
     explicit Internet(HINTERNET v) : h(v) {}
     ~Internet() {
-        if (h) WinHttpCloseHandle(h);
+        if (h) Http().closeHandle(h);
     }
     explicit operator bool() const { return h != nullptr; }
 };
@@ -429,30 +467,35 @@ Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, c
                             uint64_t maxBytes, uint64_t doneBefore, const ProgressFn& progress, uint64_t& bytes) {
     bytes = 0;
     const ULONGLONG start = GetTickCount64();
+    const WinHttp& http = Http();
+    if (!http.ok) {
+        Log(L"%ls: winhttp.dll from System32 did not load", file.c_str());
+        return Download::Failed;
+    }
     std::wstring agent = std::wstring(ADDON_NAME L"Host/") + addon::kVersion;
-    Internet session(WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
-                                 WINHTTP_NO_PROXY_BYPASS, 0));
+    Internet session(http.open(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+                               WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session)  // Windows before 8.1 has no automatic proxy type
-        session.h = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
-                                WINHTTP_NO_PROXY_BYPASS, 0);
+        session.h = http.open(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+                              WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) return Download::Failed;
-    WinHttpSetTimeouts(session.h, 30000, 30000, 30000, 60000);
+    http.setTimeouts(session.h, 30000, 30000, 30000, 60000);
     DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
-    WinHttpSetOption(session.h, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy));
-    Internet conn(WinHttpConnect(session.h, L"msdl.microsoft.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
+    http.setOption(session.h, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy));
+    Internet conn(http.connect(session.h, L"msdl.microsoft.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
     if (!conn) return Download::Failed;
     std::wstring path = L"/download/symbols/" + file + L"/" + key + L"/" + file;
-    Internet req(WinHttpOpenRequest(conn.h, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                    WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
+    Internet req(http.openRequest(conn.h, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                  WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
     if (!req) return Download::Failed;
-    if (!WinHttpSendRequest(req.h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
-        !WinHttpReceiveResponse(req.h, nullptr)) {
+    if (!http.sendRequest(req.h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
+        !http.receiveResponse(req.h, nullptr)) {
         Log(L"%ls: request failed (%lu)", file.c_str(), GetLastError());
         return Download::Failed;
     }
     DWORD status = 0, len = sizeof(status);
-    WinHttpQueryHeaders(req.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
-                        &status, &len, WINHTTP_NO_HEADER_INDEX);
+    http.queryHeaders(req.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
+                      &status, &len, WINHTTP_NO_HEADER_INDEX);
     if (Download d = DownloadForStatus(status); d != Download::Ok) {
         Log(L"%ls/%ls: server answered %lu", file.c_str(), key.c_str(), status);
         return d;
@@ -460,8 +503,8 @@ Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, c
     uint64_t total = 0;
     wchar_t lenText[32];
     len = sizeof(lenText);
-    if (WinHttpQueryHeaders(req.h, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, lenText, &len,
-                            WINHTTP_NO_HEADER_INDEX))
+    if (http.queryHeaders(req.h, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, lenText, &len,
+                          WINHTTP_NO_HEADER_INDEX))
         total = wcstoull(lenText, nullptr, 10);
     if (total > maxBytes) {
         Log(L"%ls/%ls: %llu bytes is more than the %llu this file may be", file.c_str(), key.c_str(), total,
@@ -483,7 +526,7 @@ Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, c
         uint64_t windowBytes = 0;
         while (true) {
             DWORD got = 0;
-            if (!WinHttpReadData(req.h, buf.data(), (DWORD)buf.size(), &got)) {
+            if (!http.readData(req.h, buf.data(), (DWORD)buf.size(), &got)) {
                 Log(L"%ls: read failed after %llu bytes (%lu)", file.c_str(), bytes, GetLastError());
                 result = Download::Failed;
                 break;
@@ -836,6 +879,14 @@ int PrepareSymbols(const SymbolOptions& opt, SymbolReport* report) {
     SymbolReport local;
     SymbolReport& rep = report ? *report : local;
     rep = SymbolReport{};
+    // dbghelp.dll is wanted only while a PDB is read, which is over when this returns
+    // (often without it ever loading: the offsets are there already). A porting worker
+    // left running after a stop may still be inside it; then it stays.
+    struct DbgHelpDone {
+        ~DbgHelpDone() {
+            if (!PortWorkerLeftRunning()) g_dbghelp.Unload();
+        }
+    } dbgHelpDone;
     // An add-on that hooks no symbols names no modules or lists no names: nothing to
     // look up, download or write, and the report stays empty.
     if (opt.modules.empty()) {

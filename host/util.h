@@ -45,6 +45,13 @@ bool ParseIsoTime(const std::wstring& s, uint64_t& ticks);
 // Milliseconds from now to deadline (GetTickCount64), 0 once it has passed.
 DWORD MsUntil(ULONGLONG deadline);
 
+// --- memory ---
+// For a host that has done its work and now only waits: gives its pages back to
+// Windows (the few the wait needs come back as they are touched) and marks what it
+// keeps as the first to go when memory runs short. Its CPU priority and timers stay
+// as they are, so an unload that must finish within its budget runs as before.
+void TrimMemory();
+
 // --- output ---
 // Console output for the check modes. Uses the inherited stdout (a pipe or file)
 // when there is one, else the parent's console; never used by --serve, whose

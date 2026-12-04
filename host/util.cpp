@@ -147,6 +147,12 @@ DWORD MsUntil(ULONGLONG deadline) {
     return now >= deadline ? 0 : (DWORD)(deadline - now);
 }
 
+void TrimMemory() {
+    MEMORY_PRIORITY_INFORMATION priority{MEMORY_PRIORITY_LOW};
+    SetProcessInformation(GetCurrentProcess(), ProcessMemoryPriority, &priority, sizeof(priority));
+    SetProcessWorkingSetSizeEx(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1, 0);
+}
+
 std::wstring IsoTime(uint64_t ticks, bool millis) {
     FILETIME ft{(DWORD)ticks, (DWORD)(ticks >> 32)};
     SYSTEMTIME st{};
