@@ -7,7 +7,7 @@
 // @include         explorer.exe
 // @include         ShellHost.exe
 // @architecture    x86-64
-// @compilerOptions -lcomctl32 -ld2d1 -ld3d11 -ldwmapi -ldwrite -lgdi32 -lole32 -loleaut32 -lruntimeobject -lshcore -lshlwapi -luuid -lversion -lwindowscodecs
+// @compilerOptions -lcomctl32 -ld2d1 -ld3d11 -ldwmapi -ldwrite -lgdi32 -lole32 -loleaut32 -lruntimeobject -lshcore -lshell32 -lshlwapi -luuid -lversion -lwindowscodecs
 // ==/WindhawkMod==
 
 // SPDX-License-Identifier: GPL-3.0-only
@@ -439,6 +439,8 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 // 시작하는 주석에 기능 이름이 있다.
 
 #include <windhawk_utils.h>
+
+#include <bloom_accent.h>
 
 #include <algorithm>
 #include <atomic>
@@ -18771,7 +18773,7 @@ wux::Media::SolidColorBrush Brush(uint32_t argb) {
 // HeroUI v3's default theme (@heroui/styles): layers of fill rather than lines, large
 // corners. The surface is glass like the taskbar's, tinted with the theme's surface
 // (dark lifted to a middle gray), and fills on it are see-through layers. The one
-// accent is pink (#FF7A9E dark, #E04E78 light).
+// accent is Bloom's default, rose, whatever accent Bloom shows.
 struct Palette {
     uint32_t surface, border, hover, press, field, text, muted, accent;
     uint32_t running;  // the accent, soft: under a running app
@@ -18779,9 +18781,11 @@ struct Palette {
     uint32_t fill = 0;  // Dew: a menu row under the pointer, filled under dew::kOnFill words
 };
 constexpr Palette kDarkPalette{0xFF1A1A1D, 0x18FFFFFF, 0x14FFFFFF, 0x0CFFFFFF, 0x14FFFFFF,
-                               0xFFFCFCFC, 0xFFA1A1AA, 0xFFFF7A9E, 0x30FF7A9E, 0.55, 0.8};
+                               0xFFFCFCFC, 0xFFA1A1AA, bloom::kDefaultAccent.dark,
+                               0x30000000 | (bloom::kDefaultAccent.dark & 0xFFFFFF), 0.55, 0.8};
 constexpr Palette kLightPalette{0xFFFFFFFF, 0x14000000, 0x0F000000, 0x08000000, 0x0F000000,
-                                0xFF18181B, 0xFF71717A, 0xFFE04E78, 0x24E04E78, 0.55, 0.85};
+                                0xFF18181B, 0xFF71717A, bloom::kDefaultAccent.light,
+                                0x24000000 | (bloom::kDefaultAccent.light & 0xFFFFFF), 0.55, 0.85};
 constexpr double kCellRadius = 14, kFieldRadius = 12, kMenuItemRadius = 10;
 constexpr double kDewFieldRadius = 20;
 constexpr double kNamePadding = 10;  // between the name field and its bubble's edge
@@ -25478,15 +25482,14 @@ uint32_t FromHsl(BYTE a, double h, double s, double l) {
 // or "custom" with "accentCustom", the light theme's colour). Rose without one.
 // Only the two values are looked for, in the file's bytes, once per opening.
 std::pair<uint32_t, uint32_t> BloomAccent() {
-    std::pair<uint32_t, uint32_t> rose{0xFFFF7A9E, 0xFFE04E78};
-    WCHAR base[MAX_PATH];
-    DWORD n = GetEnvironmentVariableW(L"APPDATA", base, ARRAYSIZE(base));
-    if (!n || n >= ARRAYSIZE(base)) {
+    std::pair<uint32_t, uint32_t> rose{bloom::kDefaultAccent.dark, bloom::kDefaultAccent.light};
+    std::wstring path = bloom::SettingsPath();
+    if (path.empty()) {
         return rose;
     }
-    winrt::file_handle file{CreateFileW((std::wstring(base) + L"\\Bloom\\settings.json").c_str(),
-                                        GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    winrt::file_handle file{CreateFileW(path.c_str(), GENERIC_READ,
+                                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
     LARGE_INTEGER size;
     if (!file || !GetFileSizeEx(file.get(), &size) || size.QuadPart <= 0 ||
         size.QuadPart > 4 * 1024 * 1024) {
@@ -25498,36 +25501,19 @@ std::pair<uint32_t, uint32_t> BloomAccent() {
         return rose;
     }
     bytes.resize(got);
-    auto value = [&](std::string_view key) {
-        std::string needle = "\"" + std::string(key) + "\"";
+    // The keys and the values Bloom writes are ASCII, so each byte widens to one character.
+    auto value = [&](std::wstring_view key) {
+        std::string needle = "\"" + std::string(key.begin(), key.end()) + "\"";
         size_t at = bytes.find(needle);
-        if (at == std::string::npos) return std::string();
+        if (at == std::string::npos) return std::wstring();
         at = bytes.find_first_not_of(" \t\r\n:", at + needle.size());
-        if (at == std::string::npos || bytes[at] != '"') return std::string();
+        if (at == std::string::npos || bytes[at] != '"') return std::wstring();
         size_t end = bytes.find('"', at + 1);
-        return end == std::string::npos ? std::string() : bytes.substr(at + 1, end - at - 1);
+        if (end == std::string::npos) return std::wstring();
+        return std::wstring(bytes.begin() + at + 1, bytes.begin() + end);
     };
-    std::string key = value("accent");
-    static constexpr std::pair<const char*, std::pair<uint32_t, uint32_t>> kPresets[] = {
-        {"rose", {0xFFFF7A9E, 0xFFE04E78}},      {"lavender", {0xFFB49CFF, 0xFF7B5BDB}},
-        {"sky", {0xFF72B6FF, 0xFF2F72D6}},       {"mint", {0xFF5ED3AE, 0xFF168F6C}},
-        {"tangerine", {0xFFFF9B5E, 0xFFD9652A}}, {"lemon", {0xFFEDC94F, 0xFFA87C00}},
-        {"gray", {0xFFE4E4E4, 0xFF2E2E2E}},
-    };
-    for (auto const& [name, pair] : kPresets) {
-        if (key == name) return pair;
-    }
-    if (key == "custom") {
-        std::string t = value("accentCustom");
-        if (!t.empty() && t[0] == '#') t.erase(0, 1);
-        if (t.size() == 6 && t.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos) {
-            uint32_t light = 0xFF000000u | (uint32_t)strtoul(t.c_str(), nullptr, 16);
-            double h, s, l;
-            ToHsl(light, h, s, l);
-            return {FromHsl(0xFF, h, s, std::max(l, std::min(0.86, l + 0.18))), light};
-        }
-    }
-    return rose;
+    auto accent = bloom::ResolveAccent(value(bloom::kSettingsAccent), value(bloom::kSettingsAccentCustom));
+    return accent ? std::pair{accent->dark, accent->light} : rose;
 }
 
 // The palette with the accent and what Bloom makes of it (Palette.Recolor).
