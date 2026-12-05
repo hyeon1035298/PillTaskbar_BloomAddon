@@ -934,42 +934,58 @@ bool On() {
     return settings::g.pill.uiStyle == settings::UiStyle::kDew;
 }
 
-// A soft shadow: its opacity, how far down it lies and its blur (composition's radius).
+// A soft shadow: its opacity, and how far down it lies and its blur (composition's
+// radius, one and a half of a CSS blur) in DIPs of the screen.
 struct Shadow {
     float opacity, offsetY, blur;
 };
 
 struct Look {
     Color tint;     // the frost: the glass's fill, at this alpha over what is behind
+    Color menu;     // a menu's frost, with more of the fill so its rows read over anything
     Color edge;     // the dark line round a piece
     Color rim[3];   // the line just inside it: top, kRimMidAt down, bottom
     Color shade;    // the shadows' colour
     Shadow lift, contact;  // a popup's shadows: the wide one under it, the short one at its foot
+    Color rowTop, rowFoot;  // a filled row's lines: lit along its top, shaded along its foot
 };
 constexpr float kRimMidAt = 0.35f;
 constexpr Look kDark{{184, 32, 32, 37},
+                     {219, 34, 34, 39},
                      {140, 4, 4, 8},
                      {{61, 255, 255, 255}, {18, 255, 255, 255}, {10, 255, 255, 255}},
                      {255, 6, 4, 20},
-                     {0.50f, 6, 18},
-                     {0.30f, 2, 12}};
+                     {0.50f, 18, 66},
+                     {0.30f, 2, 12},
+                     {46, 255, 255, 255},
+                     {31, 4, 4, 8}};
 constexpr Look kLight{{189, 242, 242, 246},
+                      {224, 246, 246, 249},
                       {33, 17, 17, 17},
                       {{240, 248, 248, 248}, {128, 248, 248, 248}, {77, 248, 248, 248}},
                       {255, 40, 24, 60},
-                      {0.22f, 6, 18},
-                      {0.12f, 2, 12}};
+                      {0.22f, 18, 66},
+                      {0.12f, 2, 12},
+                      {51, 250, 250, 250},
+                      {26, 4, 4, 8}};
 
 const Look& For(bool dark) {
     return dark ? kDark : kLight;
 }
 
-// What is behind the frost: blurred this much and a little richer than it is.
-constexpr float kBlur = 36;
+// What is behind the frost: blurred this much and a little richer than it is. A piece
+// of a two-piece pill blurs less, as much as the default style does: each piece blurs
+// only what is behind itself, and a wider blur shows the two sides of their joint in
+// different colours whenever something lies near it.
+constexpr float kBlur = 36, kJoinedBlur = 12;
 constexpr float kSaturation = 1.6f;
-// Corners by role, in the popup's own DIPs: a menu, a row in it, and the light under a
-// task button (a circle on the icon, as far as the button's size lets it be one).
-constexpr double kMenuRadius = 12, kRowRadius = 7, kTaskButtonRadius = 20;
+// A menu's corner in the popup's own DIPs, so it grows with the popup as its rows do
+// (12 on the screen at the popup's default 70%), and the light under a task button (a
+// circle on the icon, as far as the button's size lets it be one).
+constexpr double kMenuRadius = 17, kTaskButtonRadius = 20;
+// The clear room a popup keeps for its shadows, in DIPs of the screen: at its sides,
+// above it, and below it, where the shadows lie.
+constexpr double kRoomSide = 44, kRoomTop = 26, kRoomBottom = 62;
 // Words on a filled row, and the least contrast they keep with it (WCAG's for text).
 constexpr uint32_t kOnFill = 0xFFFAFAFA;
 constexpr double kFillContrast = 4.5;
@@ -2770,18 +2786,35 @@ std::mutex g_glassFactoriesLock;
     g_glassFactories;
 constexpr size_t kGlassFactoriesKept = 16;
 
+// What of a pill a brush fills: all of it, or the first or the last piece of a pill of
+// two (the apps, then the tray: left and right, or on a side taskbar upper and lower).
+enum class Part { kWhole, kFirst, kLast };
+
+Part PartOf(Thickness const& border) {
+    return border.Right == 0 || border.Bottom == 0   ? Part::kFirst
+           : border.Left == 0 || border.Top == 0 ? Part::kLast
+                                                 : Part::kWhole;
+}
+
 class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
    public:
     // With `host` the owner sits in a window of its own (a popup), which has
     // nothing behind it in its tree: the glass shows the desktop through DWM.
     // `side`: a piece of a side taskbar's pill, whose sheen is turned (Sheen).
-    explicit GlassBrush(FrameworkElement const& owner, bool host = false, bool side = false)
+    // `part`: the piece of the pill it fills. `menu`: a menu's body, which Dew frosts more.
+    explicit GlassBrush(FrameworkElement const& owner,
+                        bool host = false,
+                        bool side = false,
+                        Part part = Part::kWhole,
+                        bool menu = false)
         : m_compositor(
               Hosting::ElementCompositionPreview::GetElementVisual(owner)
                   .Compositor()),
           m_owner(owner),
           m_host(host),
-          m_side(side) {
+          m_side(side),
+          m_part(part),
+          m_menu(menu) {
         g_glassBrushes++;
         static int counter;
         m_key = L"PillTaskbarTint" + std::to_wstring(++counter);
@@ -2810,7 +2843,7 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
                 m_dewEdge = Media::SolidColorBrush();
                 m_dewRim = m_compositor.CreateLinearGradientBrush();
                 m_dewRim.StartPoint({0, 0});
-                m_dewRim.EndPoint(side ? wf::Numerics::float2{1, 0} : wf::Numerics::float2{0, 1});
+                m_dewRim.EndPoint({0, 1});  // lit from above, on a side taskbar too
                 for (float offset : {0.0f, dew::kRimMidAt, 1.0f}) {
                     m_dewRim.ColorStops().Append(m_compositor.CreateColorGradientStop(offset, {}));
                 }
@@ -2922,9 +2955,23 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
             m_dewEdge.Color(look.edge);
         }
         if (m_dewRim) {
+            // A side taskbar's two pieces stand one over the other, and the rim runs down
+            // the pair as down one piece: the upper one ends in the middle colour, which
+            // the lower one starts from.
+            winrt::Windows::UI::Color rim[3] = {look.rim[0], look.rim[1], look.rim[2]};
+            if (m_side && m_part == Part::kFirst) {
+                rim[2] = rim[1];
+            } else if (m_side && m_part == Part::kLast) {
+                auto mix = [](uint8_t from, uint8_t to) {
+                    return (uint8_t)std::lround(from + (to - from) * dew::kRimMidAt);
+                };
+                rim[0] = look.rim[1];
+                rim[1] = {mix(rim[0].A, rim[2].A), mix(rim[0].R, rim[2].R), mix(rim[0].G, rim[2].G),
+                          mix(rim[0].B, rim[2].B)};
+            }
             auto stops = m_dewRim.ColorStops();
-            for (uint32_t i = 0; i < stops.Size() && i < std::size(look.rim); i++) {
-                stops.GetAt(i).Color(look.rim[i]);
+            for (uint32_t i = 0; i < stops.Size() && i < std::size(rim); i++) {
+                stops.GetAt(i).Color(rim[i]);
             }
         }
     }
@@ -2935,12 +2982,13 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
     void ConnectDew() {
         bool dark = OwnerDark();
         core::Guard(L"Dew lines", [&] { PaintDewLines(dark); });
-        auto tint = dew::For(dark).tint;
+        auto tint = m_menu ? dew::For(dark).menu : dew::For(dark).tint;
         if (!settings::g.pill.glass) {
             tint.A = 255;
         } else {
+            float blur = m_part == Part::kWhole ? dew::kBlur : dew::kJoinedBlur;
             core::Guard(L"Dew glass", [&] {
-                CompositionBrush(CreateBlur(tint, false, dew::kBlur, dew::kSaturation));
+                CompositionBrush(CreateBlur(tint, false, blur, dew::kSaturation));
             });
         }
         if (!CompositionBrush()) {
@@ -3029,6 +3077,8 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
     winrt::weak_ref<FrameworkElement> m_owner;
     bool m_host;
     bool m_side;
+    Part m_part;
+    bool m_menu;
     Media::SolidColorBrush m_tint{nullptr};
     int64_t m_tintWatch = 0;  // the tint's callback
     Media::SolidColorBrush m_edge{nullptr};
@@ -3215,7 +3265,7 @@ void StylePiece(FrameworkElement const& piece,
                 bool side = false) {
     core::Set(piece, FrameworkElement::MarginProperty(), box_value(margin),
               L"Margin");
-    auto glass = winrt::make_self<GlassBrush>(piece, false, side);
+    auto glass = winrt::make_self<GlassBrush>(piece, false, side, PartOf(border));
     auto brush = glass.as<Media::Brush>();
     Media::Brush edge{nullptr};
     bool dewed = dew::On();
@@ -18734,6 +18784,7 @@ constexpr Palette kLightPalette{0xFFFFFFFF, 0x14000000, 0x0F000000, 0x08000000, 
                                 0xFF18181B, 0xFF71717A, 0xFFE04E78, 0x24E04E78, 0.55, 0.85};
 constexpr double kCellRadius = 14, kFieldRadius = 12, kMenuItemRadius = 10;
 constexpr double kDewFieldRadius = 20;
+constexpr double kNamePadding = 10;  // between the name field and its bubble's edge
 
 }  // namespace folders
 
@@ -18743,15 +18794,21 @@ std::pair<uint32_t, uint32_t> BloomAccent();
 
 namespace folders {
 
-// Dew's colours for the popup: its frost for the surface, see-through fills on it, and
-// the accent Bloom shows where the default style keeps its own pink.
-Palette DewPalette(bool dark) {
+// Dew's colours for the popup: its frost for the surface (a menu's with `menu`),
+// see-through fills on it, and the accent Bloom shows where the default style keeps its
+// own pink.
+Palette DewPalette(bool dark, bool menu) {
     auto [darkAccent, lightAccent] = usage_detail::BloomAccent();
     uint32_t accent = (dark ? darkAccent : lightAccent) & 0xFFFFFF;
     Palette c = dark ? Palette{0xFF202025, 0x17FFFFFF, 0x1FFFFFFF, 0x12FFFFFF, 0x20FFFFFF,
                                0xFFECEDEE, 0xFFCDCDD5, 0, 0, 0.72, 0.8}
                      : Palette{0xFFF2F2F6, 0x14111111, 0x11111111, 0x0A111111, 0xEBFAFAFA,
                                0xFF11181C, 0xFF3F3F46, 0, 0, 0.74, 0.85};
+    if (menu) {
+        auto frost = dew::For(dark).menu;
+        c.surface = 0xFF000000 | frost.R << 16 | frost.G << 8 | frost.B;
+        c.tintOpacity = frost.A / 255.0;
+    }
     c.accent = 0xFF000000 | accent;
     c.running = (dark ? 0x30000000 : 0x24000000) | accent;
     c.fill = dew::SelectionShade(lightAccent, dark);
@@ -18819,9 +18876,11 @@ wux::Style BarePresenter() {
 struct Popup {
     PopupModel model;
     Look look;
-    const Palette* colors = &kDarkPalette;
     bool light = false;  // the theme it is drawn in
-    Palette dew{};       // what `colors` points to in the Dew style
+    bool dewed = false;  // drawn in the Dew style, in `dew`'s colours
+    bool menu = false;   // a menu, a question or the name field: not the folder's apps
+    Palette dew{};
+    double pixel = 1;  // a physical pixel of its screen, in that screen's DIPs
     wux::Controls::Primitives::FlyoutBase flyout{nullptr};
     wux::FrameworkElement content{nullptr};  // the bubble
     wux::Controls::Grid room{nullptr};        // the clear margin around it, for its shadow
@@ -18850,8 +18909,17 @@ struct Popup {
     // Every handler the popup attached, revoked as these go: XAML raises some events
     // (LostFocus) after the fact, and none may reach a closed popup or unloaded code.
     std::vector<std::shared_ptr<void>> handlers;
+
+    const Palette& Colors() const {
+        return dewed ? dew : light ? kLightPalette : kDarkPalette;
+    }
 };
 [[clang::no_destroy]] std::optional<Popup> g_popup;
+
+// A physical pixel in the bubble's own DIPs (it is drawn scaled).
+double Line(const Popup& p) {
+    return p.pixel / UiScale(p.look);
+}
 
 template <typename Revoker>
 void Keep(Popup& p, Revoker revoker) {
@@ -18904,7 +18972,7 @@ wux::Controls::Grid Plate(Popup& p, double w, double h, double radius,
     fill.Fill(Brush(rest));
     plate.Children().Append(fill);
     plate.Children().Append(content);
-    uint32_t hover = lit ? lit : p.colors->hover;
+    uint32_t hover = lit ? lit : p.Colors().hover;
     Keep(p, plate.PointerEntered(winrt::auto_revoke, [hover](const wf::IInspectable& sender, const auto&) {
         if (auto grid = sender.try_as<wux::Controls::Grid>()) SetPlateFill(grid, hover);
     }));
@@ -18916,6 +18984,15 @@ wux::Controls::Grid Plate(Popup& p, double w, double h, double radius,
 
 constexpr double kShadowRoom = 24;  // clear margin around the bubble for its shadow
 
+// That margin on each side, in the bubble's own DIPs. Dew's shadows reach further, the
+// same on the screen at any popup scale.
+wux::Thickness ShadowRoom(const Popup& p) {
+    if (!p.dewed) return {kShadowRoom, kShadowRoom, kShadowRoom, kShadowRoom};
+    double scale = UiScale(p.look);
+    return {dew::kRoomSide / scale, dew::kRoomTop / scale, dew::kRoomSide / scale,
+            dew::kRoomBottom / scale};
+}
+
 // The popup's body: glass in the smooth-cornered shape with a soft shadow, holding
 // `content` inset by `padding`. With the pill on it is the pill's glass, as set now.
 wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content,
@@ -18924,22 +19001,26 @@ wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content
     wux::Controls::Border shadowHost;
     wux::Shapes::Path body;
     bool pillGlass = settings::g.pill.enabled;
-    bool dewed = dew::On();
+    bool dewed = p.dewed;
     bool rim = !dewed && pillGlass && settings::g.pill.style == settings::Style::kGlass;
+    double radius = p.look.radius, smoothing = Smoothing(p.look), scale = UiScale(p.look);
     if (pillGlass) {
         // The tint resolves in the body's theme; the popup's own may not be the taskbar's.
         body.RequestedTheme(p.light ? wux::ElementTheme::Light : wux::ElementTheme::Dark);
-        body.Fill(winrt::make<pill::GlassBrush>(body, true));
+        body.Fill(winrt::make<pill::GlassBrush>(body, true, false, pill::Part::kWhole,
+                                                dewed && p.menu));
         if (rim) body.Stroke(pill::Rim());
         body.StrokeThickness(rim ? 1 : 0);  // the rim's pixel is known once the body has a root
     } else {
-        body.Fill(GlassBrush(*p.colors));
-        body.Stroke(Brush(p.colors->border));
+        body.Fill(GlassBrush(p.Colors()));
+        body.Stroke(Brush(p.Colors().border));
         body.StrokeThickness(1);
     }
     // Dew: the body's own line is the dark outer one, and the rim is a second shape
-    // just inside it.
-    wux::Shapes::Path dewRim{nullptr};
+    // just inside it. Its shadows are cast by a third, a twin of the body under it with
+    // a plain fill: the alpha mask of a shape filled by a composition brush, as the
+    // body's glass is, comes out empty but for its line.
+    wux::Shapes::Path dewRim{nullptr}, caster{nullptr};
     auto const& look = dew::For(!p.light);
     if (dewed) {
         body.Stroke(wux::Media::SolidColorBrush(look.edge));
@@ -18948,10 +19029,14 @@ wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content
         dewRim.Stroke(pill::DewRimBrush(!p.light));
         dewRim.StrokeThickness(1);
         dewRim.IsHitTestVisible(false);
+        caster = wux::Shapes::Path();
+        caster.Fill(Brush(p.Colors().surface));
+        caster.IsHitTestVisible(false);
     }
     p.body = body;
     content.Margin({padding, padding, padding, padding});
     shell.Children().Append(shadowHost);
+    if (caster) shell.Children().Append(caster);
     shell.Children().Append(body);
     if (dewRim) shell.Children().Append(dewRim);
     shell.Children().Append(content);
@@ -18961,7 +19046,7 @@ wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content
     auto cast = [&](float blur, float offsetY, float opacity) {
         auto sprite = compositor.CreateSpriteVisual();
         auto shadow = compositor.CreateDropShadow();
-        shadow.Mask(body.GetAlphaMask());
+        shadow.Mask((caster ? caster : body).GetAlphaMask());
         shadow.BlurRadius(blur);
         shadow.Offset({0, offsetY, 0});
         shadow.Opacity(opacity);
@@ -18969,16 +19054,18 @@ wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content
         sprite.Shadow(shadow);
         return sprite;
     };
-    auto sprite = dewed ? cast(look.lift.blur, look.lift.offsetY, look.lift.opacity)
-                        : cast(20, 6, p.light ? 0.18f : 0.45f);
+    // Dew's are as deep on the screen at any popup scale.
+    auto dewCast = [&](dew::Shadow const& s) {
+        return cast(float(s.blur / scale), float(s.offsetY / scale), s.opacity);
+    };
+    auto sprite = dewed ? dewCast(look.lift) : cast(20, 6, p.light ? 0.18f : 0.45f);
     if (dewed) {  // the short one at its foot, as large as the first
-        auto contact = cast(look.contact.blur, look.contact.offsetY, look.contact.opacity);
+        auto contact = dewCast(look.contact);
         contact.RelativeSizeAdjustment({1, 1});
         sprite.Children().InsertAtTop(contact);
     }
     wux::Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, sprite);
-    double radius = p.look.radius, smoothing = Smoothing(p.look), scale = UiScale(p.look);
-    Keep(p, shell.SizeChanged(winrt::auto_revoke, [body, dewRim, sprite, radius, smoothing, rim, scale](
+    Keep(p, shell.SizeChanged(winrt::auto_revoke, [body, dewRim, caster, sprite, radius, smoothing, rim, scale](
                                                       const auto&, const wux::SizeChangedEventArgs& args) {
         wf::Size size = args.NewSize();
         // The bubble is drawn scaled, so a physical pixel is that much more of its DIPs.
@@ -18993,12 +19080,29 @@ wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content
             dewRim.Data(SmoothRect(in, in, size.Width - 2 * in, size.Height - 2 * in,
                                    std::max(0.0, radius - line), smoothing));
         }
+        if (caster) {  // a line in, so the body covers it
+            double in = body.StrokeThickness();
+            caster.Data(SmoothRect(in, in, size.Width - 2 * in, size.Height - 2 * in,
+                                   std::max(0.0, radius - in), smoothing));
+        }
         sprite.Size({size.Width, size.Height});
     }));
 
     wux::Controls::Grid room;
-    room.Padding({kShadowRoom, kShadowRoom, kShadowRoom, kShadowRoom});
+    room.Padding(ShadowRoom(p));
     room.Children().Append(shell);
+    if (dewed) {
+        // Dew's room is wide, and it is the popup's window too, where a press reaches no
+        // other: one there closes the popup, as a press outside does.
+        room.Background(Brush(0));
+        Keep(p, room.PointerPressed(winrt::auto_revoke, [shell](const auto&, const wux::Input::PointerRoutedEventArgs& args) {
+            auto at = args.GetCurrentPoint(shell).Position();
+            if (at.X >= 0 && at.Y >= 0 && at.X <= shell.ActualWidth() && at.Y <= shell.ActualHeight()) return;
+            RunOnTaskbar([] {
+                if (g_popup && g_popup->flyout && !g_popup->down) HideSelf(*g_popup);
+            });
+        }));
+    }
     p.content = shell;
     p.room = room;
     return room;
@@ -19105,7 +19209,7 @@ bool OutOfBubble(const Popup& p) {
 
 wux::Controls::Grid BuildCell(Popup& p, size_t index) {
     const PopupItem& item = p.model.items[index];
-    const Palette& colors = *p.colors;
+    const Palette& colors = p.Colors();
     CellSize size = CellOf(p.look);
 
     wux::Controls::StackPanel stack;
@@ -19210,14 +19314,16 @@ wux::Controls::Grid BuildCell(Popup& p, size_t index) {
 // The folder's name in a filled field whose focus shows as an accent ring, as HeroUI's
 // input. Enter or leaving it renames; Esc keeps the name.
 wux::Controls::TextBox BuildNameField(Popup& p) {
-    const Palette& colors = *p.colors;
+    const Palette& colors = p.Colors();
     wux::Controls::TextBox name;
     name.Text(FolderName(p.model.folder));
     name.Width(240);
     name.FontSize(15);
     name.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
-    // Dew: a field this low is a capsule (the radius is past half its height).
-    double fieldRadius = dew::On() ? kDewFieldRadius : kFieldRadius;
+    // Dew: a field this low is a capsule (the radius is past half its height), and its
+    // bubble's corner runs round the field's, the padding further out.
+    double fieldRadius = p.dewed ? kDewFieldRadius : kFieldRadius;
+    if (p.dewed) p.look.radius = (int)(kDewFieldRadius + kNamePadding);
     name.CornerRadius({fieldRadius, fieldRadius, fieldRadius, fieldRadius});
     name.BorderThickness({2, 2, 2, 2});
     name.Padding({10, 5, 10, 5});
@@ -19394,7 +19500,10 @@ void PresentBeside(Popup& p, const wux::FrameworkElement& anchor, bool left) {
     double room = std::min(kShadowRoom, p.look.gap / scale);
     if (p.room) {
         wux::Thickness padding = p.room.Padding();
-        (left ? padding.Left : padding.Right) = room;
+        double& toward = left ? padding.Left : padding.Right;
+        room = toward = std::min(toward, p.look.gap / scale);
+        // As much above as below, so the bubble's middle stays the window's.
+        padding.Top = padding.Bottom = std::max(padding.Top, padding.Bottom);
         p.room.Padding(padding);
     }
     float offset = float(toEdge + p.look.gap - room * scale);
@@ -19475,7 +19584,8 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
     double room = std::min(kShadowRoom, p.look.gap / scale);
     if (p.room) {  // not content's Parent(): out of the live tree it has none yet
         wux::Thickness padding = p.room.Padding();
-        (below ? padding.Top : padding.Bottom) = room;
+        double& toward = below ? padding.Top : padding.Bottom;
+        room = toward = std::min(toward, p.look.gap / scale);
         p.room.Padding(padding);
     }
     float offset = float(toEdge + p.look.gap - room * scale);
@@ -19488,30 +19598,27 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
     Wh_Log(L"popup shows, open: %d", p.flyout.IsOpen());
 }
 
-Popup& NewPopup(const std::wstring& folder, const wux::FrameworkElement& anchor) {
+Popup& NewPopup(const std::wstring& folder, const wux::FrameworkElement& anchor,
+                bool menu = false) {
     ClosePopup();
     Popup& p = g_popup.emplace();
     p.model.folder = folder;
     p.look = CurrentLook();
     p.light = anchor.ActualTheme() == wux::ElementTheme::Light;
-    p.colors = p.light ? &kLightPalette : &kDarkPalette;
+    p.pixel = pill::PhysicalPixel(anchor);
+    p.menu = menu;
     if (dew::On()) {
-        p.dew = DewPalette(!p.light);
-        p.colors = &p.dew;
+        p.dewed = true;
+        p.dew = DewPalette(!p.light, menu);
     }
     return p;
 }
 
-// Dew's corner of `radius` on the screen, in the bubble's own DIPs (it is drawn scaled).
-double DewRadius(const Look& look, double radius) {
-    return radius / UiScale(look);
-}
-
 // A popup that is a menu (rows, a question, the name field). Dew gives every one the
-// menu's corner, whatever the folder's own is set to.
+// menu's frost and corner, whatever the folder's own corner is set to.
 Popup& NewMenu(const std::wstring& folder, const wux::FrameworkElement& anchor) {
-    Popup& p = NewPopup(folder, anchor);
-    if (dew::On()) p.look.radius = (int)std::lround(DewRadius(p.look, dew::kMenuRadius));
+    Popup& p = NewPopup(folder, anchor, true);
+    if (p.dewed) p.look.radius = (int)dew::kMenuRadius;
     return p;
 }
 
@@ -19552,7 +19659,7 @@ void PresentBubble(Popup& p, const wux::FrameworkElement& body, double padding,
 void ShowRenamePopup(const std::wstring& folder, const wux::FrameworkElement& anchor,
                      bool taskbarOnTop) {
     Popup& p = NewMenu(folder, anchor);
-    PresentBubble(p, BuildNameField(p), 10, anchor, taskbarOnTop);
+    PresentBubble(p, BuildNameField(p), kNamePadding, anchor, taskbarOnTop);
 }
 
 constexpr double kMenuIconSize = 16;
@@ -19570,8 +19677,39 @@ wux::UIElement MenuIcon(const Popup& p, const wchar_t* glyph, const Pixels& pixe
     wux::Controls::FontIcon icon;
     icon.Glyph(glyph);
     icon.FontSize(kMenuIconSize);
-    icon.Foreground(Brush(p.colors->text));
+    icon.Foreground(Brush(p.Colors().text));
     return icon;
+}
+
+// The two lines of a Dew row while it is filled, a physical pixel each: one lit along
+// its top and one shaded along its foot, both fading out round the corners. Not shown
+// until the row is filled.
+wux::Shapes::Path RowLines(const Popup& p, double w, double h, double radius) {
+    auto const& look = dew::For(!p.light);
+    double line = Line(p), turn = std::clamp(radius / h, 0.0, 0.5);
+    wux::Media::LinearGradientBrush brush;
+    brush.StartPoint({0, 0});
+    brush.EndPoint({0, 1});
+    auto clear = [](winrt::Windows::UI::Color c) {
+        c.A = 0;
+        return c;
+    };
+    std::pair<double, winrt::Windows::UI::Color> stops[] = {
+        {0, look.rowTop}, {turn, clear(look.rowTop)}, {1 - turn, clear(look.rowFoot)}, {1, look.rowFoot}};
+    for (auto const& [offset, color] : stops) {
+        wux::Media::GradientStop stop;
+        stop.Offset(offset);
+        stop.Color(color);
+        brush.GradientStops().Append(stop);
+    }
+    wux::Shapes::Path lines;
+    lines.Data(SmoothRect(line / 2, line / 2, w - line, h - line, std::max(0.0, radius - line / 2),
+                          Smoothing(p.look)));
+    lines.Stroke(brush);
+    lines.StrokeThickness(line);
+    lines.IsHitTestVisible(false);
+    lines.Opacity(0);
+    return lines;
 }
 
 // A `width` wide menu row: `icon`, then `text`. A tap closes the menu, then runs `command`
@@ -19590,21 +19728,24 @@ void AddMenuRow(Popup& p, const wux::Controls::StackPanel& rows, double width,
     label.Margin({kInset, 0, 0, 0});
     label.MaxWidth(width - 3 * kInset - kMenuIconSize);
     label.TextTrimming(wux::TextTrimming::CharacterEllipsis);
-    label.Foreground(Brush(p.colors->text));
+    label.Foreground(Brush(p.Colors().text));
     line.Children().Append(icon);
     line.Children().Append(label);
-    // Dew: the row under the pointer is filled in the accent's shade and its words turn light.
-    uint32_t fill = p.colors->fill;
-    auto row = Plate(p, width, kRowHeight,
-                     fill ? DewRadius(p.look, dew::kRowRadius) : kMenuItemRadius, line, 0, fill);
+    // Dew: the row under the pointer is filled in the accent's shade, lit along its top
+    // and shaded along its foot, and its words turn light.
+    uint32_t fill = p.Colors().fill;
+    auto row = Plate(p, width, kRowHeight, kMenuItemRadius, line, 0, fill);
     if (fill) {
-        auto ink = [label, glyph = icon.try_as<wux::Controls::FontIcon>()](uint32_t argb) {
+        auto lines = RowLines(p, width, kRowHeight, kMenuItemRadius);
+        row.Children().Append(lines);
+        auto ink = [label, lines, glyph = icon.try_as<wux::Controls::FontIcon>()](uint32_t argb, bool filled) {
             label.Foreground(Brush(argb));
             if (glyph) glyph.Foreground(Brush(argb));
+            lines.Opacity(filled ? 1 : 0);
         };
-        uint32_t rest = p.colors->text;
-        Keep(p, row.PointerEntered(winrt::auto_revoke, [ink](const auto&, const auto&) { ink(dew::kOnFill); }));
-        Keep(p, row.PointerExited(winrt::auto_revoke, [ink, rest](const auto&, const auto&) { ink(rest); }));
+        uint32_t rest = p.Colors().text;
+        Keep(p, row.PointerEntered(winrt::auto_revoke, [ink](const auto&, const auto&) { ink(dew::kOnFill, true); }));
+        Keep(p, row.PointerExited(winrt::auto_revoke, [ink, rest](const auto&, const auto&) { ink(rest, false); }));
     }
     wux::Automation::AutomationProperties::SetName(row, text);
     Keep(p, row.Tapped(winrt::auto_revoke, [command](const auto&, const auto&) {
@@ -19620,7 +19761,7 @@ void AddMenuSeparator(const Popup& p, const wux::Controls::StackPanel& rows) {
     wux::Controls::Border separator;
     separator.Height(1);
     separator.Margin({10, 4, 10, 4});
-    separator.Background(Brush(p.colors->border));
+    separator.Background(Brush(p.Colors().border));
     rows.Children().Append(separator);
 }
 
@@ -19641,9 +19782,9 @@ void ShowDissolvePrompt(const std::wstring& folder, const wux::FrameworkElement&
         block.Foreground(Brush(color));
         rows.Children().Append(block);
     };
-    text(L"정말 해제하시겠습니까?", 14, p.colors->text, 8);
+    text(L"정말 해제하시겠습니까?", 14, p.Colors().text, 8);
     text(L"'" + FolderName(folder) + L"' 안의 앱은 작업 표시줄로 돌아가고, 폴더는 휴지통으로 갑니다.",
-         12, p.colors->muted, 4);
+         12, p.Colors().muted, 4);
     AddMenuSeparator(p, rows);
     AddMenuRow(p, rows, kRowWidth, L"해제하기", MenuIcon(p, L"\xE8B7"), [](const std::wstring& folder) {
         StartJob([folder] { DissolveFolder(folder); });
@@ -19700,7 +19841,7 @@ void ShowAppMenu(const AppMenuModel& model, const wux::FrameworkElement& anchor,
         header.Text(L"최근 항목");
         header.FontSize(12);
         header.Margin({12, 6, 12, 4});
-        header.Foreground(Brush(p.colors->muted));
+        header.Foreground(Brush(p.Colors().muted));
         rows.Children().Append(header);
         for (const Document& document : model.documents)
             AddMenuRow(p, rows, kRowWidth, document.label,
@@ -19785,7 +19926,7 @@ void ShowFolderPopup(PopupModel model, const wux::FrameworkElement& anchor, bool
     scroll.HorizontalScrollBarVisibility(wux::Controls::ScrollBarVisibility::Auto);
     scroll.VerticalScrollMode(wux::Controls::ScrollMode::Disabled);
     scroll.VerticalScrollBarVisibility(wux::Controls::ScrollBarVisibility::Disabled);
-    scroll.MaxWidth(WorkWidth(anchor) / UiScale(p.look) - 2 * kShadowRoom - 48);
+    scroll.MaxWidth(WorkWidth(anchor) / UiScale(p.look) - 2 * ShadowRoom(p).Left - 48);
     PresentBubble(p, scroll, 6, anchor, taskbarOnTop);
 }
 
