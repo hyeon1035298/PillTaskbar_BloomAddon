@@ -72,6 +72,7 @@ JSON은 모두 UTF-8이고, 쓰는 쪽이 임시 파일에 쓴 뒤 이름을 바
 |---|---|---|
 | `pill.theme` | `dark`, `light` | Bloom이 보이는 라이트·다크. 모드 기본은 `system`(Windows 작업표시줄 테마) |
 | `pill.glass` | `true`, `false` | Bloom의 설정 › 유리 효과(`Settings.Transparency`가 `off`가 아님). 기본 `true`라 켜져 있으면 파일에서 빠진다. 키가 없거나 파일이 없으면 유리 그대로(이전 동작) |
+| `pill.uiStyle` | `default`, `dew` | Bloom의 설정 › 스타일(`Settings.UiStyle`). `dew`(이슬)면 알약, 폴더 창과 그 메뉴를 이슬 모양으로 그린다. 기본 `default`. 키가 없거나 모르는 값이면 기본 모양(이전 동작). Bloom은 애드온의 `settings.schema.json`에 이 키가 있을 때만 쓴다 |
 
 #### 숨은 작업표시줄을 붙잡는 창
 
@@ -82,6 +83,8 @@ JSON은 모두 UTF-8이고, 쓰는 쪽이 임시 파일에 쓴 뒤 이름을 바
 모드는 explorer에서 작업표시줄 창(`Shell_TrayWnd`, `Shell_SecondaryTrayWnd`)마다 창 속성 `PillTaskbar.TraySpan`에 알약 트레이의 화면 x 범위를 둔다. 값은 포인터 크기 정수 하나로, 아래 32비트가 왼쪽, 위 32비트가 오른쪽(둘 다 부호 있는 화면 픽셀)이다. 트레이가 없는 작업표시줄(보조 모니터)은 알약 전체의 범위다. 옆쪽(왼쪽·오른쪽) 작업표시줄은 이 속성 대신 `PillTaskbar.TraySpanY`에 화면 y 범위를 같은 꼴(아래 32비트가 위, 위 32비트가 아래)로 둔다. 레이아웃이 바뀔 때마다 고치고, 기능을 끄거나 모드를 내리면 지운다. 빠른 설정과 알림 센터를 놓을 때(`tray.panelsNearTray`) ShellHost 안의 모드와 explorer 안의 모드가 읽는다. 파일이나 공유 메모리를 쓰지 않으므로 explorer가 끝나면 함께 없어진다.
 
 `pill.glass`가 거짓이면 모드는 알약 조각, 숨김 아일랜드가 알약으로 바뀌는 색, 폴더 창 바탕을 블러·백드롭 없이 테마 틴트 색(`SystemChromeMediumColor`, 폴더 창은 팔레트의 surface)으로 불투명하게 칠한다. 윤곽선(Bloom 모양의 옅은 선, 글래스모피즘의 가장자리 빛)은 그대로다. `Wh_ModSettingsChanged`가 알약과 아일랜드를 다시 그리므로 explorer를 다시 시작하지 않고 양쪽으로 바뀐다. 폴더 창은 다음에 열 때 반영된다.
+
+`pill.uiStyle`가 `dew`이면 모드는 알약의 틴트·블러·모양 설정(`pill.tintOpacity`, `pill.blur`, `pill.style`) 대신 이슬의 젖빛 유리(다크 `#202025` 72%, 라이트 `#F2F2F6` 74%, 블러 36, 채도 1.6)를 쓰고, 조각 테두리에 어두운 바깥 선을, 그 바로 안쪽에 위가 밝은 반사선을 실제 화소 한 줄씩 그린다. 폴더 창과 그 메뉴도 같은 유리와 두 선, 이슬의 그림자를 쓰고, 메뉴는 모서리 12에 줄 모서리 7이며 포인터 아래 줄을 Bloom 강조색의 선택 색(강조색을 OKLCH 밝기만 낮춰 `#FAFAFA` 글자와 4.5:1이 되는 색)으로 채운다. 알약의 모양·배치·모서리 설정은 그대로다. 작업표시줄 창은 알약 조각 모양으로 잘려 있어 알약 자체의 바깥 그림자는 그리지 않는다. `pill.glass`가 거짓이면 이슬 색으로 불투명하게 칠한다. `Wh_ModSettingsChanged`가 알약을 다시 그리므로 explorer를 다시 시작하지 않고 바뀌고, 폴더 창과 메뉴는 다음에 열 때 반영된다.
 
 #### 메모리 정리 애드온의 수치
 

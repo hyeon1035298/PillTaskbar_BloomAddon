@@ -24,6 +24,10 @@ pill.theme=dark	Dark
 pill.theme=light	Light
 pill.glass	Glass Effect
 pill.glass#about	When turned off, the pill, hidden island transition, and folder popup use solid theme colors without blur. Follows Bloom's glass effect when used as a Bloom add-on
+pill.uiStyle	Style
+pill.uiStyle#about	Follows Bloom's style when used as a Bloom add-on
+pill.uiStyle=default	Default
+pill.uiStyle=dew	Dew
 pill.cornerRadius	Corner radius (px)
 pill.blur	Background blur
 pill.tintOpacity	Background tint opacity (%)
