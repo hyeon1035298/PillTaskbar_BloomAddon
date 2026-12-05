@@ -11926,6 +11926,7 @@ struct Text {
     // each line on it, so a line stays on the column's middle whatever its
     // digits and their side bearings.
     float ink = 0;
+    float inkY = 0;
 };
 
 // An account of the usage meter: its icon or letter, its tag and its number.
@@ -12095,7 +12096,11 @@ struct Island {
     // MakeText's formats and texts by what they are made from, so a Sync that
     // changes no text makes no DirectWrite objects (each is the same whenever made).
     // Dropped as they pass kTextsKept, on device loss and with the island.
-    std::unordered_map<std::wstring, com_ptr<IDWriteTextFormat>> formats;
+    struct Format {
+        com_ptr<IDWriteTextFormat> format;
+        float inkY = 0;
+    };
+    std::unordered_map<std::wstring, Format> formats;
     std::unordered_map<std::wstring, Text> texts;
 };
 
@@ -12712,6 +12717,7 @@ void DrawContent(Island& g,
             dc->DrawTextLayout({left, top}, t.layout.get(), brush,
                                D2D1_DRAW_TEXT_OPTIONS_NONE);
         };
+        auto midY = [&](Text const& t) { return h / 2 - t.inkY; };
         // A set width narrower than the content cuts it at the body.
         D2D1_RECT_F bodyRect{shape.flushLeft ? 0 : shape.flare, 0,
                              shape.width - (shape.flushRight ? 0 : shape.flare), h};
@@ -12719,7 +12725,7 @@ void DrawContent(Island& g,
 
         float x = std::round(bodyRect.left + (bodyRect.right - bodyRect.left - c.width) / 2);
         if (c.clock.layout) {
-            put(c.clock, x, (h - c.clock.height) / 2, text.get());
+            put(c.clock, x, midY(c.clock), text.get());
             x += c.clock.width + gap;
         }
         if (c.media) {
@@ -12727,7 +12733,7 @@ void DrawContent(Island& g,
             x += c.art;
             if (c.title.layout) {
                 x += std::round((float)theme::kIslandArtGap * s);
-                put(c.title, x, (h - c.title.height) / 2, text.get());
+                put(c.title, x, midY(c.title), text.get());
                 x += c.title.width;
             }
             x += gap;
@@ -12761,20 +12767,20 @@ void DrawContent(Island& g,
                 fill.A = theme::kUsageTileAlpha;
                 dc->FillRoundedRectangle(&tile, Brush(dc, fill, opacity).get());
                 put(m.initial, x + (m.logoSize - m.initial.width) / 2,
-                    top + (m.logoSize - m.initial.height) / 2, ink.get());
+                    top + m.logoSize / 2 - m.initial.inkY, ink.get());
                 x += m.logoSize;
             } else {
-                put(m.initial, x, (h - m.initial.height) / 2, ink.get());
+                put(m.initial, x, midY(m.initial), ink.get());
                 x += m.initial.width;
             }
             x += logoGap;
             if (m.tag.layout) {
-                put(m.tag, x, (h - m.tag.height) / 2, ink.get());
+                put(m.tag, x, m.percent.layout ? midY(m.percent) : midY(m.tag), ink.get());
                 x += m.tag.width + logoGap;
             }
-            put(m.percent, x, (h - m.percent.height) / 2, figure.get());
+            put(m.percent, x, midY(m.percent), figure.get());
             if (m.unit.layout) {
-                put(m.unit, x + m.percent.width, (h - m.unit.height) / 2, figure.get());
+                put(m.unit, x + m.percent.width, midY(m.percent), figure.get());
             }
             x = left + m.width + gap;
         }
@@ -12814,28 +12820,44 @@ Text MakeText(Island& g,
     if (auto it = g.texts.find(textKey); it != g.texts.end()) {
         return it->second;
     }
-    com_ptr<IDWriteTextFormat> format;
+    typename Island::Format fmt;
     if (auto it = g.formats.find(formatKey); it != g.formats.end()) {
-        format = it->second;
+        fmt = it->second;
     } else {
         check_hresult(g.dwrite->CreateTextFormat(
             font.c_str(), nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL, size, L"", format.put()));
-        format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+            DWRITE_FONT_STRETCH_NORMAL, size, L"", fmt.format.put()));
+        fmt.format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         if (maxWidth > 0) {
             com_ptr<IDWriteInlineObject> ellipsis;
-            check_hresult(g.dwrite->CreateEllipsisTrimmingSign(format.get(), ellipsis.put()));
+            check_hresult(g.dwrite->CreateEllipsisTrimmingSign(fmt.format.get(), ellipsis.put()));
             DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
-            format->SetTrimming(&trimming, ellipsis.get());
+            fmt.format->SetTrimming(&trimming, ellipsis.get());
+        }
+        // Optical vertical midpoint of cap/digit ink so numbers sit level with usage icons.
+        com_ptr<IDWriteTextLayout> sample;
+        if (SUCCEEDED(g.dwrite->CreateTextLayout(L"0", 1, fmt.format.get(), 4096.0f, size * 4,
+                                                 sample.put()))) {
+            DWRITE_TEXT_METRICS sm{};
+            DWRITE_OVERHANG_METRICS so{};
+            if (SUCCEEDED(sample->GetMetrics(&sm))) {
+                fmt.inkY = sm.height / 2;
+                if (SUCCEEDED(sample->GetOverhangMetrics(&so))) {
+                    float top = -so.top, bottom = sample->GetMaxHeight() + so.bottom;
+                    if (bottom > top && top >= -size && bottom <= sm.height + size) {
+                        fmt.inkY = (top + bottom) / 2;
+                    }
+                }
+            }
         }
         if (g.formats.size() >= kTextsKept) {
             g.formats.clear();
         }
-        g.formats.emplace(std::move(formatKey), format);
+        g.formats.emplace(std::move(formatKey), fmt);
     }
     Text t;
     check_hresult(g.dwrite->CreateTextLayout(
-        text.c_str(), (UINT32)text.size(), format.get(),
+        text.c_str(), (UINT32)text.size(), fmt.format.get(),
         maxWidth > 0 ? maxWidth : 4096.0f, size * 4, t.layout.put()));
     if (tabular) {
         com_ptr<IDWriteTypography> typography;
@@ -12848,6 +12870,7 @@ Text MakeText(Island& g,
     check_hresult(t.layout->GetMetrics(&metrics));
     t.width = std::ceil(metrics.widthIncludingTrailingWhitespace);
     t.height = metrics.height;
+    t.inkY = fmt.inkY > 0 ? fmt.inkY : t.height / 2;
     // The overhangs count from the layout box: the left one in from its left,
     // the right one out past its far side.
     t.ink = metrics.widthIncludingTrailingWhitespace / 2;
