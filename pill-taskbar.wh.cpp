@@ -1634,13 +1634,15 @@ void PutBack(Saved const& s) {
 }
 
 // The value `prop` had before Set first changed it, back on `obj`, the record kept for
-// RestoreAll; nothing when the mod didn't set it.
-void Reset(DependencyObject const& obj, DependencyProperty const& prop) {
+// RestoreAll; nothing when the mod didn't set it (false).
+bool Reset(DependencyObject const& obj, DependencyProperty const& prop) {
     auto at = g_savedAt.find({winrt::get_abi(obj), winrt::get_abi(prop)});
     if (at != g_savedAt.end() && at->second < g_saved.size() &&
         g_saved[at->second].prop == prop && g_saved[at->second].obj.get() == obj) {
         PutBack(g_saved[at->second]);
+        return true;
     }
+    return false;
 }
 
 void RestoreAll() {
@@ -5013,15 +5015,93 @@ void MainIcon(FrameworkElement const& iconView) {
 }
 
 // ---- language bar ---------------------------------------------------------------
+// A view is hidden by what it holds: the input indicator (hideLanguageBar), or the
+// input mode and the other input icons (hideLanguageExtras). Windows shows and hides
+// these by adding and removing their views and leaves their visibility alone, so a
+// view the mod doesn't hide keeps the visibility it had, and only one the mod can tell
+// is hidden. A view gets what it holds when it's first laid out, which can be well
+// after it's loaded (while its taskbar isn't laid out), and the input method can swap
+// it; one that holds nothing the mod can tell yet is looked at again after every
+// layout pass until it can be told.
+constexpr int kLanguageWaits = 8;  // looks at content of an unknown kind, at most
+struct LanguageWait {
+    winrt::weak_ref<FrameworkElement> view;
+    FrameworkElement::LayoutUpdated_revoker layoutUpdated;
+    int looks = 0;    // since the wait began, for the log
+    int unknown = 0;  // looks that found content of an unknown kind
+};
+std::list<LanguageWait> g_languageWaits;
+
+void LanguageIcon(FrameworkElement const& iconView);
+
+std::list<LanguageWait>::iterator LanguageWaitOf(FrameworkElement const& view) {
+    std::erase_if(g_languageWaits, [](auto& w) { return !w.view.get(); });
+    return std::find_if(g_languageWaits.begin(), g_languageWaits.end(), [&](auto& w) { return w.view.get() == view; });
+}
+
+// Ends a view's wait once it's told: the looks it took, -1 when it had no wait.
+int EndLanguageWait(FrameworkElement const& view) {
+    auto it = LanguageWaitOf(view);
+    if (it == g_languageWaits.end()) {
+        return -1;
+    }
+    int looks = it->looks;
+    g_languageWaits.erase(it);
+    return looks;
+}
+
+// One wait per view, however many paths look at it. `unknown`: the view holds content
+// of a kind the mod doesn't hide; after kLanguageWaits such looks it's left as it is.
+// A view with no content yet is waited for as long as it's in the tree (Restore ends
+// every wait).
+void WaitForLanguageIcon(FrameworkElement const& view, bool unknown) {
+    auto it = LanguageWaitOf(view);
+    if (it == g_languageWaits.end()) {
+        it = g_languageWaits.emplace(g_languageWaits.end());
+        it->view = winrt::make_weak(view);
+        it->layoutUpdated = view.LayoutUpdated(winrt::auto_revoke, [weak = winrt::make_weak(view)](auto&&, auto&&) {
+            auto view = weak.get();
+            // Both may end this wait, which destroys this handler; locals only
+            // from here. A view out of the tree is looked at again when it's back
+            // (NoteReturn).
+            if (view && !core::g_unloading) {
+                core::Guard(L"Language icon", [&] {
+                    if (view.IsLoaded()) {
+                        LanguageIcon(view);
+                    } else {
+                        EndLanguageWait(view);
+                    }
+                });
+            }
+        });
+        return;
+    }
+    it->looks++;
+    if (unknown && ++it->unknown >= kLanguageWaits) {
+        Wh_Log(L"Language icon %p: content of an unknown kind, left as it is", winrt::get_abi(view));
+        g_languageWaits.erase(it);  // may be this handler's own wait; locals only after
+    }
+}
+
+// A view the mod hid gets back the visibility it had before (the record stays for
+// RestoreAll); true when it was hidden by the mod.
+bool Unhide(FrameworkElement const& view) {
+    auto prop = UIElement::VisibilityProperty();
+    auto local = view.ReadLocalValue(prop);
+    return winrt::unbox_value_or<Visibility>(local, Visibility::Visible) == Visibility::Collapsed &&
+           core::Reset(view, prop);
+}
 
 void LanguageIcon(FrameworkElement const& iconView) {
     auto grid =
         Path(iconView, {L"ContainerGrid", L"ContentPresenter", L"ContentGrid"});
     std::optional<bool> hide;
+    bool unknown = false;  // content of a kind not listed below
     // A view left empty, or whose content isn't there yet, has no content grid;
     // the visual tree can't count the children of nothing (E_INVALIDARG).
     if (grid) {
         core::FindChild(grid, [&](auto& child) {
+            unknown = true;
             auto cls = winrt::get_class_name(child);
             if (cls == L"SystemTray.LanguageTextIconContent" ||
                 cls == L"SystemTray.LanguageImageIconContent") {
@@ -5036,12 +5116,23 @@ void LanguageIcon(FrameworkElement const& iconView) {
         });
     }
     if (hide) {
-        Show(iconView, !*hide);
-    } else if (!Media::VisualTreeHelper::GetChildrenCount(iconView)) {
-        // A hidden view left empty when the input method switches between
-        // text and image icons stays empty for good unless it's shown.
-        Show(iconView, true);
+        if (int looks = EndLanguageWait(iconView); looks >= 0) {
+            Wh_Log(L"Language icon %p: told after %d looks, hide %d", winrt::get_abi(iconView), looks, (int)*hide);
+        }
+        if (*hide) {
+            Show(iconView, false);
+        } else {
+            Unhide(iconView);
+        }
+        return;
     }
+    // A view the mod hid that is left empty when the input method switches between
+    // text and image icons gets its own visibility back: a hidden view is never laid
+    // out, so its new content would never come.
+    if (!Media::VisualTreeHelper::GetChildrenCount(iconView) && Unhide(iconView)) {
+        Wh_Log(L"Language icon %p: empty, shown for its content", winrt::get_abi(iconView));
+    }
+    WaitForLanguageIcon(iconView, unknown);
 }
 
 // ---- control center: volume, network, battery ---------------------------------
@@ -5645,6 +5736,7 @@ void Restore() {
     g_panels.clear();
     g_bellWaits.clear();
     g_controlCenterWaits.clear();
+    g_languageWaits.clear();
     PlainSecondsClocks();
     StopSeconds();
 }
