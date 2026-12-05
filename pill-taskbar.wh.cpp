@@ -950,6 +950,7 @@ struct Look {
     Color shade;    // the shadows' colour
     Shadow lift, contact;  // a popup's shadows: the wide one under it, the short one at its foot
     Color rowTop, rowFoot;  // a filled row's lines: lit along its top, shaded along its foot
+    Color muted, faint;     // the quieter words, a step and two below the text
 };
 constexpr float kRimMidAt = 0.35f;
 constexpr Look kDark{{184, 32, 32, 37},
@@ -960,7 +961,9 @@ constexpr Look kDark{{184, 32, 32, 37},
                      {0.50f, 18, 66},
                      {0.30f, 2, 12},
                      {46, 255, 255, 255},
-                     {31, 4, 4, 8}};
+                     {31, 4, 4, 8},
+                     {255, 0xCD, 0xCD, 0xD5},
+                     {255, 0xBD, 0xBD, 0xC7}};
 constexpr Look kLight{{189, 242, 242, 246},
                       {224, 246, 246, 249},
                       {33, 17, 17, 17},
@@ -969,7 +972,9 @@ constexpr Look kLight{{189, 242, 242, 246},
                       {0.22f, 18, 66},
                       {0.12f, 2, 12},
                       {51, 250, 250, 250},
-                      {26, 4, 4, 8}};
+                      {26, 4, 4, 8},
+                      {255, 0x3F, 0x3F, 0x46},
+                      {255, 0x4C, 0x4C, 0x55}};
 
 const Look& For(bool dark) {
     return dark ? kDark : kLight;
@@ -981,6 +986,13 @@ const Look& For(bool dark) {
 // different colours whenever something lies near it.
 constexpr float kBlur = 36, kJoinedBlur = 12;
 constexpr float kSaturation = 1.6f;
+// How far the pill's frost brings the hardest backdrop behind it, a white window under
+// the dark frost and a black one under the light (its luminosity layer, as
+// pill::LuminosityFor sizes it): only as far as the faintest words (Look::faint) need to
+// keep kTextContrast on it, with a little to spare. The light and the colours behind
+// then come through about as in Bloom's own Dew windows; the default style's floor
+// (theme::kGroundDark, kGroundLight) lets next to nothing through Dew's tint.
+constexpr float kGroundDark = 75, kGroundLight = 192;
 // A menu's corner in the popup's own DIPs, so it grows with the popup as its rows do
 // (12 on the screen at the popup's default 70%), and the light under a task button (a
 // circle on the icon, as far as the button's size lets it be one).
@@ -988,9 +1000,11 @@ constexpr double kMenuRadius = 17, kTaskButtonRadius = 20;
 // The clear room a popup keeps for its shadows, in DIPs of the screen: at its sides,
 // above it, and below it, where the shadows lie.
 constexpr double kRoomSide = 44, kRoomTop = 26, kRoomBottom = 62;
-// Words on a filled row, and the least contrast they keep with it (WCAG's for text).
+// The least contrast words keep with what is behind them (WCAG's for text).
+constexpr double kTextContrast = 4.5;
+// Words on a filled row, and the least contrast they keep with it.
 constexpr uint32_t kOnFill = 0xFFFAFAFA;
-constexpr double kFillContrast = 4.5;
+constexpr double kFillContrast = kTextContrast;
 // The least contrast a filled row keeps with the dark glass, to read as a row at all.
 constexpr double kFillStandOut = 1.4;
 constexpr double kShadeStep = 0.01;  // of OKLCH lightness
@@ -1103,6 +1117,52 @@ uint32_t SelectionShade(uint32_t accent, bool dark) {
         best = lighter;
     }
     return best;
+}
+
+// `ink` stepped along its own hue, lighter on the dark frost (`dark`) and darker on the
+// light one, until it keeps kTextContrast with `ground`; one that does stays as it is.
+Color Readable(Color ink, uint32_t ground, bool dark) {
+    uint32_t c = 0xFF000000 | ink.R << 16 | ink.G << 8 | ink.B;
+    Lch v = ToLch(c);
+    for (int k = 1; Contrast(c, ground) < kTextContrast; k++) {
+        double l = v.l + (dark ? k : -k) * kShadeStep;
+        if (l <= 0 || l >= 1) {
+            break;
+        }
+        c = FromLch({l, v.c, v.h});
+    }
+    return {ink.A, (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c};
+}
+
+// The pill's frost over the hardest backdrop: its tint over the grey its luminosity
+// layer brings that backdrop to, so that the two come to kGroundDark (or kGroundLight)
+// as pill::LuminosityFor works it out.
+uint32_t GroundColor(bool dark) {
+    Color t = For(dark).tint;
+    double alpha = t.A / 255.0, tone = 0.3 * t.R + 0.59 * t.G + 0.11 * t.B;
+    double under = ((dark ? kGroundDark : kGroundLight) - alpha * tone) / (1 - alpha);
+    auto mix = [&](uint8_t c) { return (uint32_t)std::lround(alpha * c + (1 - alpha) * under); };
+    return 0xFF000000 | mix(t.R) << 16 | mix(t.G) << 8 | mix(t.B);
+}
+
+// The pill's words in Dew, as the usage meter and a side clock's seconds draw them: the
+// default style's, with the quieter steps of Look, each kept at kTextContrast on the
+// frost over the hardest backdrop (GroundColor). That takes the meter's red lighter in
+// the dark theme and darker in the light; the bars, which are no words, keep their
+// colours.
+settings::theme::UsagePalette MakeWords(bool dark) {
+    auto p = dark ? settings::theme::kUsageDark : settings::theme::kUsageLight;
+    p.muted = For(dark).muted;
+    p.faint = For(dark).faint;
+    for (Color* ink : {&p.text, &p.muted, &p.faint, &p.warn, &p.dangerText}) {
+        *ink = Readable(*ink, GroundColor(dark), dark);
+    }
+    return p;
+}
+
+settings::theme::UsagePalette const& Words(bool dark) {
+    static const auto kDarkWords = MakeWords(true), kLightWords = MakeWords(false);
+    return dark ? kDarkWords : kLightWords;
 }
 
 }  // namespace dew
@@ -1552,6 +1612,37 @@ void Keep(DependencyObject const& obj,
     });
 }
 
+// A value Set saved, back on its object (gone: nothing to do).
+void PutBack(Saved const& s) {
+    auto obj = s.obj.get();
+    if (!obj) {
+        return;
+    }
+    try {
+        if (s.value == DependencyProperty::UnsetValue()) {
+            obj.ClearValue(s.prop);
+            return;
+        }
+        auto e = obj.try_as<FrameworkElement>();
+        if (s.templateBound && s.bindName && e && Rebind(e, s)) {
+            return;
+        }
+        obj.SetValue(s.prop, s.value);
+    } catch (...) {
+        Wh_Log(L"Restore failed: %08X", winrt::to_hresult());
+    }
+}
+
+// The value `prop` had before Set first changed it, back on `obj`, the record kept for
+// RestoreAll; nothing when the mod didn't set it.
+void Reset(DependencyObject const& obj, DependencyProperty const& prop) {
+    auto at = g_savedAt.find({winrt::get_abi(obj), winrt::get_abi(prop)});
+    if (at != g_savedAt.end() && at->second < g_saved.size() &&
+        g_saved[at->second].prop == prop && g_saved[at->second].obj.get() == obj) {
+        PutBack(g_saved[at->second]);
+    }
+}
+
 void RestoreAll() {
     for (auto& w : g_watched) {
         if (auto obj = w.obj.get()) {
@@ -1563,23 +1654,7 @@ void RestoreAll() {
     g_watchPruneAt = 64;
 
     for (auto it = g_saved.rbegin(); it != g_saved.rend(); ++it) {
-        auto obj = it->obj.get();
-        if (!obj) {
-            continue;
-        }
-        try {
-            if (it->value == DependencyProperty::UnsetValue()) {
-                obj.ClearValue(it->prop);
-                continue;
-            }
-            auto e = obj.try_as<FrameworkElement>();
-            if (it->templateBound && it->bindName && e && Rebind(e, *it)) {
-                continue;
-            }
-            obj.SetValue(it->prop, it->value);
-        } catch (...) {
-            Wh_Log(L"Restore failed: %08X", winrt::to_hresult());
-        }
+        PutBack(*it);
     }
     g_saved.clear();
     g_savedAt.clear();
@@ -2650,18 +2725,24 @@ struct Luminosity {
     float amount;  // 0..1
 };
 
+// What the luminosity layer brings the backdrop that is hardest to read on to under
+// the tint: a white one under a dark tint, a black one under a light tint.
+struct Ground {
+    float dark, light;
+};
+constexpr Ground kGlassGround{theme::kGroundDark, theme::kGroundLight};
+
 // The layer for `tint` at its alpha: the theme's grey (dark when the tint is),
-// and the amount that brings a white backdrop to kGroundDark under a dark tint and
-// a black one to kGroundLight under a light tint.
-Luminosity LuminosityFor(winrt::Windows::UI::Color tint) {
+// and the amount that brings a white backdrop to ground.dark under a dark tint and
+// a black one to ground.light under a light tint.
+Luminosity LuminosityFor(winrt::Windows::UI::Color tint, Ground ground = kGlassGround) {
     float tone = 0.3f * tint.R + 0.59f * tint.G + 0.11f * tint.B;
     bool dark = tone < 128;
     float grey = dark ? theme::kLuminosityGreyDark : theme::kLuminosityGreyLight;
     float bare = dark ? 255.0f : 0.0f;  // the backdrop that is hardest to read on
     float alpha = tint.A / 255.0f;      // below 1: GlassEffect has a backdrop only then
     // Ground = alpha * tone + (1 - alpha) * (bare + amount * (grey - bare)).
-    float under = ((dark ? theme::kGroundDark : theme::kGroundLight) - alpha * tone) /
-                  (1.0f - alpha);
+    float under = ((dark ? ground.dark : ground.light) - alpha * tone) / (1.0f - alpha);
     float amount = (bare - under) / (bare - grey);
     return {(uint8_t)grey, std::clamp(amount, 0.0f, 1.0f)};
 }
@@ -2775,7 +2856,7 @@ struct GlassRecipe {
     uint32_t tint;  // A, R, G, B
     bool sheen;
     float saturation;
-    bool luminosity;  // LuminosityFor(tint), which follows from the tint
+    float luminosity;  // the layer's amount (LuminosityFor), below 0 without one
     bool operator==(GlassRecipe const&) const = default;
 };
 
@@ -2980,7 +3061,8 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
 
     // Dew's frost in the owner's theme, whatever the pill's own tint, blur and outline
     // are set to: its colour over the backdrop blurred and saturated, or with the glass
-    // off that colour alone.
+    // off that colour alone. The pill's lets the backdrop through as far as its words
+    // allow (dew::kGroundDark); a popup's keeps the default floor.
     void ConnectDew() {
         bool dark = OwnerDark();
         core::Guard(L"Dew lines", [&] { PaintDewLines(dark); });
@@ -2989,8 +3071,9 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
             tint.A = 255;
         } else {
             float blur = m_part == Part::kWhole ? dew::kBlur : dew::kJoinedBlur;
+            Ground ground = m_host ? kGlassGround : Ground{dew::kGroundDark, dew::kGroundLight};
             core::Guard(L"Dew glass", [&] {
-                CompositionBrush(CreateBlur(tint, false, blur, dew::kSaturation));
+                CompositionBrush(CreateBlur(tint, false, blur, dew::kSaturation, ground));
             });
         }
         if (!CompositionBrush()) {
@@ -3007,7 +3090,8 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
     wuc::CompositionBrush CreateBlur(winrt::Windows::UI::Color tint,
                                      bool sheen,
                                      float amount,
-                                     float saturation) {
+                                     float saturation,
+                                     Ground ground = kGlassGround) {
         // A blur of 0 is no blur: the pass is left out, not run at radius 0.
         auto blur = amount > 0 ? std::optional<float>(amount) : std::nullopt;
         auto factory = [&](std::optional<Luminosity> luminosity) {
@@ -3018,7 +3102,7 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
                                    (uint32_t)tint.G << 8 | tint.B,
                                sheen,
                                saturation,
-                               luminosity.has_value()};
+                               luminosity ? luminosity->amount : -1.0f};
             {
                 std::lock_guard guard(g_glassFactoriesLock);
                 for (auto& [kept, made] : g_glassFactories) {
@@ -3042,7 +3126,7 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
         if (tint.A < 255) {
             // Without the luminosity layer the glass is as before it had one.
             try {
-                made = factory(LuminosityFor(tint));
+                made = factory(LuminosityFor(tint, ground));
                 auto status = made.LoadStatus();
                 if (status != wuc::CompositionEffectFactoryLoadStatus::Success &&
                     status != wuc::CompositionEffectFactoryLoadStatus::Pending) {
@@ -3256,6 +3340,16 @@ Media::LinearGradientBrush DewRimBrush(bool dark) {
     return gradient;
 }
 
+// The pieces styled and what with, for a change of the style alone to draw them again
+// where they are (Restyle).
+struct Piece {
+    winrt::weak_ref<FrameworkElement> element;
+    Thickness margin, padding, border;
+    CornerRadius corners;
+    bool side;
+};
+[[clang::no_destroy]] std::vector<Piece> g_pieces;
+
 // Margin, padding, border, corners and background of a pill piece: a Grid
 // (RootGrid, older tray) or a StackPanel (newer tray).
 // `side`: a side taskbar's piece, the values given already turned.
@@ -3265,6 +3359,11 @@ void StylePiece(FrameworkElement const& piece,
                 Thickness border,
                 CornerRadius corners,
                 bool side = false) {
+    std::erase_if(g_pieces, [&](Piece const& p) {
+        auto kept = p.element.get();
+        return !kept || kept == piece;
+    });
+    g_pieces.push_back({winrt::make_weak(piece), margin, padding, border, corners, side});
     core::Set(piece, FrameworkElement::MarginProperty(), box_value(margin),
               L"Margin");
     auto glass = winrt::make_self<GlassBrush>(piece, false, side, PartOf(border));
@@ -3596,17 +3695,22 @@ void StyleSideLine(FrameworkElement const& button) {
     PlaceSideLine(*it);
 }
 
+// The light under a task button: its corners, round on the icon in Dew.
+void RoundTaskButton(Controls::Control const& control) {
+    double radius = dew::On() ? dew::kTaskButtonRadius : theme::kTaskButtonRadius;
+    CornerRadius r{radius, radius, radius, radius};
+    if (control.CornerRadius() != r) {
+        core::Set(control, Controls::Control::CornerRadiusProperty(),
+                  box_value(r));
+    }
+}
+
 void StyleTaskButton(FrameworkElement const& button) {
     bool side = core::IsSide(button.XamlRoot());
     auto control = button.try_as<Controls::Control>();
     if (control) {
         Unlight(control);
-    }
-    double radius = dew::On() ? dew::kTaskButtonRadius : theme::kTaskButtonRadius;
-    CornerRadius r{radius, radius, radius, radius};
-    if (control && control.CornerRadius() != r) {
-        core::Set(control, Controls::Control::CornerRadiusProperty(),
-                  box_value(r));
+        RoundTaskButton(control);
     }
     if (side) {
         StyleSideLine(button);
@@ -4215,7 +4319,43 @@ void Apply(HWND hwnd) {
     StyleRoot(core::TaskbarRoot(hwnd), hwnd);  // a side taskbar gets its column
 }
 
+// Taskbar thread, when only the style changed: the pieces and the task buttons are
+// drawn in it where they are, the rest of the pill left as it is.
+void Restyle() {
+    RemoveRims();
+    for (auto const& p : std::vector<Piece>(g_pieces)) {  // StylePiece notes them again
+        auto piece = p.element.get();
+        if (!piece) {
+            continue;
+        }
+        core::Guard(L"Piece restyle", [&] {
+            // A style without an outline sets none: the piece's own comes back first.
+            if (piece.try_as<Controls::Grid>()) {
+                core::Reset(piece, Controls::Grid::BorderBrushProperty());
+            } else if (piece.try_as<Controls::StackPanel>()) {
+                core::Reset(piece, Controls::StackPanel::BorderBrushProperty());
+            }
+            StylePiece(piece, p.margin, p.padding, p.border, p.corners, p.side);
+        });
+    }
+    for (HWND hwnd : core::Taskbars()) {
+        auto root = core::TaskbarRoot(hwnd);
+        core::FindDescendant(
+            root ? root.Content().try_as<FrameworkElement>() : nullptr,
+            [](auto& e) {
+                if (winrt::get_class_name(e) == L"Taskbar.TaskListButton") {
+                    if (auto control = e.template try_as<Controls::Control>()) {
+                        core::Guard(L"Task button restyle", [&] { RoundTaskButton(control); });
+                    }
+                }
+                return false;
+            },
+            40);
+    }
+}
+
 void Restore() {
+    g_pieces.clear();
     g_pendingLoads.clear();
     g_containers.clear();
     g_sideContainers.clear();
@@ -5240,8 +5380,10 @@ void SideClock(Controls::TextBlock const& time, HWND taskbar, bool seconds) {
         if (seconds) {
             auto rest = line(second);
             bool dark = time.ActualTheme() == ElementTheme::Dark;
-            rest.Foreground(Media::SolidColorBrush(dark ? settings::theme::kUsageDark.muted
-                                                        : settings::theme::kUsageLight.muted));
+            auto const& words = dew::On() ? dew::Words(dark)
+                                : dark    ? settings::theme::kUsageDark
+                                          : settings::theme::kUsageLight;
+            rest.Foreground(Media::SolidColorBrush(words.muted));
         }
     });
     g_writingClock = false;
@@ -10724,31 +10866,35 @@ void ReadHidden();
 // The island (F8) draws the same model; set between its Apply and Restore.
 void (*g_onModel)() = nullptr;
 
-theme::UsagePalette const& Palette(bool dark) {
-    return dark ? theme::kUsageDark : theme::kUsageLight;
+// `dewed`: on the pill in Dew, whose frost lets more light through (dew::Words).
+theme::UsagePalette const& Palette(bool dark, bool dewed = false) {
+    return dewed ? dew::Words(dark) : dark ? theme::kUsageDark : theme::kUsageLight;
 }
 
 // Amber past the warning line, red past the danger line; none below it or
 // without a number.
-std::optional<winrt::Windows::UI::Color> AlertColor(Value const& v, bool dark, bool text) {
+std::optional<winrt::Windows::UI::Color> AlertColor(Value const& v,
+                                                    bool dark,
+                                                    bool text,
+                                                    bool dewed = false) {
     if (v.kind != Value::kNumber || v.percent < theme::kUsageWarnPercent) {
         return std::nullopt;
     }
-    auto const& p = Palette(dark);
+    auto const& p = Palette(dark, dewed);
     if (v.percent < theme::kUsageDangerPercent) {
         return p.warn;
     }
     return text ? p.dangerText : p.danger;
 }
 
-winrt::Windows::UI::Color FigureColor(Value const& v, bool dark) {
-    auto const& p = Palette(dark);
-    return v.kind == Value::kNone ? p.faint : AlertColor(v, dark, true).value_or(p.text);
+winrt::Windows::UI::Color FigureColor(Value const& v, bool dark, bool dewed = false) {
+    auto const& p = Palette(dark, dewed);
+    return v.kind == Value::kNone ? p.faint : AlertColor(v, dark, true, dewed).value_or(p.text);
 }
 
 // The one color of an icon when the logo color is mono.
-winrt::Windows::UI::Color MonoTint(bool dark) {
-    return Palette(dark).muted;
+winrt::Windows::UI::Color MonoTint(bool dark, bool dewed = false) {
+    return Palette(dark, dewed).muted;
 }
 
 // Every pixel more than half there of one grey (black, grey or white, one of
@@ -10777,8 +10923,8 @@ bool OneGrey(IconPixels const& icon) {
 
 // The one color an icon is drawn in when it is drawn in one: mono's, or the
 // text's for a one-color mark under the brand colors.
-winrt::Windows::UI::Color IconTint(bool mono, bool dark) {
-    return mono ? MonoTint(dark) : Palette(dark).text;
+winrt::Windows::UI::Color IconTint(bool mono, bool dark, bool dewed = false) {
+    return mono ? MonoTint(dark, dewed) : Palette(dark, dewed).text;
 }
 
 // The icon as the logo color draws it: in `tint` when mono or a one-color
@@ -11004,11 +11150,12 @@ void Refresh(View& v,
     Value value = Evaluate(m, a, BarLimit(a), now);
     // The bar fills with the number: growing as it is used, or shrinking with what is left.
     double fraction = value.kind == Value::kNumber ? value.Shown() / 100.0 : 0;
-    auto const& p = Palette(dark);
+    bool dewed = dew::On();
+    auto const& p = Palette(dark, dewed);
     if (v.icon) {
         // Its own colors, or one color.
         bool mono = settings::g.usage.logoColor != settings::LogoColor::kBrand;
-        auto color = IconTint(mono, dark);
+        auto color = IconTint(mono, dark, dewed);
         std::wstring key = a.icon + L"|" + std::to_wstring(g_iconsRead) + L"|" +
                            std::to_wstring(iconPx) + L"|" + (mono ? L"m" : L"b") +
                            std::to_wstring(color.R << 16 | color.G << 8 | color.B);
@@ -11033,7 +11180,7 @@ void Refresh(View& v,
     v.tag.Visibility(label.tag.empty() || v.upright ? Visibility::Collapsed : Visibility::Visible);
     Paint(v.tag, Controls::TextBlock::ForegroundProperty(), p.text);
     v.percent.Text(value.Figure());
-    auto figure = FigureColor(value, dark);
+    auto figure = FigureColor(value, dark, dewed);
     Paint(v.percent, Controls::TextBlock::ForegroundProperty(), figure);
     v.unit.Visibility(value.kind == Value::kNumber ? Visibility::Visible
                                                    : Visibility::Collapsed);
@@ -11049,7 +11196,8 @@ void Refresh(View& v,
     columns.GetAt(1).Width({1 - fraction, GridUnitType::Star});
     auto fill = p.text;
     fill.A = theme::kUsageFillAlpha;
-    Paint(v.fill, Controls::Border::BackgroundProperty(), AlertColor(value, dark, false).value_or(fill));
+    Paint(v.fill, Controls::Border::BackgroundProperty(),
+          AlertColor(value, dark, false, dewed).value_or(fill));
     v.root.Opacity(Dim(m, a, now) ? theme::kUsageDimOpacity : 1.0);
     if (auto tooltip = Tooltip(m, a, label, now); tooltip != v.tooltip ||
         !Controls::ToolTipService::GetToolTip(v.root)) {
@@ -11060,6 +11208,13 @@ void Refresh(View& v,
 
 // Redraws every block with the current time, without rebuilding anything.
 void RefreshAll(Ui& ui);
+
+// Taskbar thread, when only the style changed: every block drawn again in its colours.
+void Restyle() {
+    for (auto& ui : g_uis) {
+        core::Guard(L"Usage restyle", [&] { RefreshAll(ui); });
+    }
+}
 
 // A right-click on the meter: the numbers count the other way, on every
 // taskbar and the island.
@@ -34448,6 +34603,21 @@ void RestoreAll() {
     core::RestoreAll();
 }
 
+// Taskbar thread, when only the style changed (pill.uiStyle): what it draws is drawn
+// again where it is. Nothing comes off the taskbars, so a hidden taskbar stays hidden
+// and the islands stay up; the folder popups take it as they open.
+void Restyle() {
+    if (hooks::g_features.pill) {
+        pill::Restyle();
+    }
+    if (hooks::g_features.usage) {
+        usage::Restyle();
+    }
+    if (hooks::g_features.island) {
+        island::Restyle();
+    }
+}
+
 // Once per change: the posted pass applies each feature anew, where each steps
 // back on the taskbars at a side.
 std::atomic<bool> g_orientationPending;
@@ -34695,6 +34865,13 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
         if (hooks::g_features.island) {
             core::Post(island::Restyle);
         }
+        return TRUE;
+    }
+    // The style (with or without the islands' settings): drawn again in place. Taking
+    // every feature off and putting it back, as below, brings a hidden taskbar out and
+    // the islands down for most of a second.
+    rest.pill.uiStyle = was.pill.uiStyle;
+    if (rest == was && core::Post(entry::Restyle)) {
         return TRUE;
     }
     changes::Schedule();
