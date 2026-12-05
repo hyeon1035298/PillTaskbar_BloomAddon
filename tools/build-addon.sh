@@ -109,7 +109,7 @@ build_mod() {
     # shellcheck disable=SC2086
     "$cxx" "${cxxflags[@]}" -ffunction-sections -fdata-sections -shared "${static[@]}" "${strip[@]}" -DWH_MOD \
         -DWH_MOD_ID="L\"$ADDON_ID\"" -DWH_MOD_VERSION="L\"${ADDON_MOD_VERSION:-0.1}\"" \
-        -I"$root/runtime/include" -I"$gen" -include "$root/runtime/include/windhawk_api.h" \
+        -I"$root/runtime/include" -I"$root/common" -I"$gen" -include "$root/runtime/include/windhawk_api.h" \
         -x c++ "$src" "$root/addon/addon_entry.cpp" \
         -x none "$obj/lib${name}Runtime.dll.a" -Wl,--gc-sections -o "$out/${name}.dll" $libs
     check_mod_imports
