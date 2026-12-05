@@ -49,27 +49,30 @@ inline constexpr wchar_t kSettingsAccent[] = L"accent";
 inline constexpr wchar_t kSettingsAccentCustom[] = L"accentCustom";
 inline constexpr wchar_t kCustomAccentKey[] = L"custom";
 
-// HSL, as Bloom lifts a typed colour for the dark theme.
+// HSL in the same steps as Bloom's Hsl.From and Hsl.To (Palette.cs), so a lifted colour matches Bloom's to the byte.
 inline void ToHsl(uint32_t argb, double& h, double& s, double& l) {
     double r = ((argb >> 16) & 0xFF) / 255.0, g = ((argb >> 8) & 0xFF) / 255.0, b = (argb & 0xFF) / 255.0;
     double hi = std::max({r, g, b}), lo = std::min({r, g, b}), d = hi - lo;
     l = (hi + lo) / 2;
-    s = d == 0 ? 0 : d / (1 - std::fabs(2 * l - 1));
-    h = d == 0 ? 0 : hi == r ? 60 * std::fmod((g - b) / d + 6, 6) : hi == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    if (d < 1e-9) {
+        h = s = 0;
+        return;
+    }
+    s = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
+    h = (hi == r ? (g - b) / d + (g < b ? 6 : 0) : hi == g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
 }
 
 inline uint32_t FromHsl(double h, double s, double l) {
-    double c = (1 - std::fabs(2 * l - 1)) * s, x = c * (1 - std::fabs(std::fmod(h / 60, 2) - 1)), m = l - c / 2;
-    double r = 0, g = 0, b = 0;
-    int k = int(h / 60) % 6;
-    if (k == 0) r = c, g = x;
-    else if (k == 1) r = x, g = c;
-    else if (k == 2) g = c, b = x;
-    else if (k == 3) g = x, b = c;
-    else if (k == 4) r = x, b = c;
-    else r = c, b = x;
-    auto byte = [&](double v) { return uint32_t(std::lround(std::clamp(v + m, 0.0, 1.0) * 255)); };
-    return 0xFF000000u | byte(r) << 16 | byte(g) << 8 | byte(b);
+    double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, hk = h / 360;
+    auto ch = [&](double t) {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        return t < 1.0 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - t) * 6 : p;
+    };
+    // C#'s Math.Round sends halves to the even number; std::nearbyint does too in the default rounding mode.
+    auto byte = [](double v) { return uint32_t(std::nearbyint(std::clamp(v, 0.0, 1.0) * 255)); };
+    if (s < 1e-9) return 0xFF000000u | byte(l) * 0x010101u;
+    return 0xFF000000u | byte(ch(hk + 1.0 / 3)) << 16 | byte(ch(hk)) << 8 | byte(ch(hk - 1.0 / 3));
 }
 
 // A typed colour is the light theme's accent; the dark one is the same hue, 0.18 lighter, up to 0.86.
@@ -79,11 +82,12 @@ inline AccentPair CustomAccent(uint32_t light) {
     return AccentPair{FromHsl(h, s, std::max(l, std::min(0.86, l + 0.18))), 0xFF000000u | light};
 }
 
-// The accent Bloom's settings name: a preset key, or "custom" with "#RRGGBB" (the # may be left out).
-// nullopt when the key is unknown or the custom colour does not parse.
+// The accent Bloom's settings name: a preset key, or "custom" with "#RRGGBB" (spaces around it and the # may be
+// left out, as Bloom's Accents.TryParse allows). nullopt when the key is unknown or the custom colour does not parse.
 inline std::optional<AccentPair> ResolveAccent(const std::wstring& key, const std::wstring& custom) {
     if (key == kCustomAccentKey) {
-        std::wstring t = custom;
+        size_t from = custom.find_first_not_of(L" \t\r\n"), to = custom.find_last_not_of(L" \t\r\n");
+        std::wstring t = from == std::wstring::npos ? L"" : custom.substr(from, to - from + 1);
         if (!t.empty() && t[0] == L'#') t.erase(0, 1);
         if (t.size() != 6 || t.find_first_not_of(L"0123456789abcdefABCDEF") != std::wstring::npos) return std::nullopt;
         return CustomAccent(uint32_t(wcstoul(t.c_str(), nullptr, 16)));
