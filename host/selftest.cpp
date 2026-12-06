@@ -4,6 +4,7 @@
 // number of failed checks. The symbol tests write only under %TEMP%.
 
 #include "addon_protocol.h"
+#include "autohide_rules.h"
 #include "args.h"
 #include "autohide.h"
 #include "commands.h"
@@ -281,6 +282,76 @@ void TestIslandWanted() {
     json::Parse("{\"autohide.enabled\": 0}", values);
     Check(!IslandWanted(values, schema), L"island: needs the auto-hide part too");
     Check(!IslandWanted(json::Value{}, json::Value{}), L"island: no default known is off");
+}
+
+// The auto-hide rules the mod applies on both ways a taskbar comes out (the
+// view coordinator, and the trays that move a top or side taskbar's window).
+// A top taskbar 2560 wide: hidden, its window is at 0,-54..2560,2.
+void TestAutohideRules() {
+    using namespace autohide_rules;
+    constexpr int kLeft = 0, kRight = 2560;
+    // reveal zone along the top edge: 40% around the middle is 768..1792
+    Check(!OutsideZone(10, kLeft, kRight, 100, From::kMiddle), L"autohide: zone 100 is the whole edge");
+    Check(OutsideZone(243, kLeft, kRight, 40, From::kMiddle), L"autohide: zone 40 drops the edge's left end");
+    Check(OutsideZone(2400, kLeft, kRight, 40, From::kMiddle), L"autohide: zone 40 drops the edge's right end");
+    Check(!OutsideZone(768, kLeft, kRight, 40, From::kMiddle) && !OutsideZone(1791, kLeft, kRight, 40, From::kMiddle),
+          L"autohide: zone 40 keeps 768..1791");
+    Check(OutsideZone(767, kLeft, kRight, 40, From::kMiddle) && OutsideZone(1792, kLeft, kRight, 40, From::kMiddle),
+          L"autohide: zone 40 ends at 768 and 1792");
+    Check(!OutsideZone(100, kLeft, kRight, 25, From::kStart) && OutsideZone(640, kLeft, kRight, 25, From::kStart),
+          L"autohide: a left pill's zone runs from the left end");
+    Check(!OutsideZone(2500, kLeft, kRight, 25, From::kEnd) && OutsideZone(1919, kLeft, kRight, 25, From::kEnd),
+          L"autohide: a right pill's zone runs from the right end");
+    // a side taskbar's edge runs down: the same rule along y
+    Check(OutsideZone(50, 0, 1440, 50, From::kMiddle) && !OutsideZone(720, 0, 1440, 50, From::kMiddle),
+          L"autohide: a side edge's zone runs along y");
+
+    // the trays' timers: 3 brings the taskbar out (50 ms), 2 looks whether to take it in (500 ms)
+    Check(TrayTimerElapse(kTrayUnhideTimer, 50, -1, -1) == 50 && TrayTimerElapse(kTrayHideTimer, 500, -1, -1) == 500,
+          L"autohide: -1 keeps the trays' own waits");
+    Check(TrayTimerElapse(kTrayUnhideTimer, 50, 800, -1) == 800,
+          L"autohide: the show delay is the unhide timer's wait");
+    Check(TrayTimerElapse(kTrayUnhideTimer, 50, 0, -1) == USER_TIMER_MINIMUM,
+          L"autohide: show delay 0 is the shortest timer");
+    Check(TrayTimerElapse(kTrayHideTimer, 500, -1, 1500) == 1500, L"autohide: the hide delay is the hide check's wait");
+    Check(TrayTimerElapse(kTrayHideTimer, 500, -1, 0) == kMinHideCheckMs,
+          L"autohide: the hide check never runs faster");
+    Check(TrayTimerElapse(29, 100, 800, 800) == 100, L"autohide: other timers keep their wait");
+
+    // the trays' slide (a top taskbar's window moving in and out)
+    Check(TraySlideMs(true, true, 0) == kStockSlideShowMs && TraySlideMs(false, true, 0) == kStockSlideHideMs,
+          L"autohide: the slide keeps its own length without one set");
+    Check(TraySlideMs(true, true, 600) == 600 && TraySlideMs(false, true, 600) == 600,
+          L"autohide: the slide takes the set length");
+    Check(TraySlideMs(true, false, 600) == 0 && TraySlideMs(false, false, 0) == 0,
+          L"autohide: the slide off jumps both ways");
+    // a 400 ms slide in asked to take 800 ms: its clock runs at half speed
+    Check(SlideClock(1000, 1400, 400, 800) == 1200 && SlideClock(1000, 1800, 400, 800) == 1400,
+          L"autohide: a longer slide reads a slower clock and ends at the set length");
+    Check(SlideClock(1000, 1100, 200, 100) == 1200, L"autohide: a shorter slide reads a faster clock");
+    Check(SlideClock(1000, 1100, 200, 200) == 1100 && SlideClock(1000, 1100, 200, 0) == 1100,
+          L"autohide: the stock length reads the real clock");
+    Check(SlideClock(0xFFFFFF00u, 0x00000100u, 400, 800) == 0xFFFFFF00u + 0x100u,
+          L"autohide: the clock survives a wrap");
+
+    // the XAML taskbar's slide and the island's morph (280 ms)
+    constexpr int kMorph = 280;
+    Check(XamlSlideMs(false, false, 0, false, true, true, kMorph) == 0,
+          L"autohide: no island, no length set, Windows' own");
+    Check(XamlSlideMs(false, false, 0, true, true, true, kMorph) == kMorph,
+          L"autohide: with the island the slide keeps the morph's time");
+    Check(XamlSlideMs(false, false, 0, true, false, true, kMorph) == 0,
+          L"autohide: the morph off leaves the slide its own");
+    Check(XamlSlideMs(true, true, 500, true, true, true, kMorph) == 1,
+          L"autohide: the expand under the island is in place at once");
+    Check(XamlSlideMs(false, false, 500, true, true, false, kMorph) == 1 &&
+              XamlSlideMs(true, false, 0, false, true, false, kMorph) == 1,
+          L"autohide: the slide off is in place at once");
+    Check(MorphMs(0, true, kMorph) == kMorph && MorphMs(450, true, kMorph) == 450,
+          L"autohide: the morph takes the set length");
+    Check(MorphMs(450, false, kMorph) == 1, L"autohide: the morph off shows its end at once");
+    Check(TextScale(0.43, 100) == 0.43 && TextScale(0.43, 130) > 0.43 && TextScale(0.43, 70) < 0.43,
+          L"autohide: the island's text size follows its percent, 100 exactly its own");
 }
 
 void TestWindhawkRule() {
@@ -971,6 +1042,7 @@ int RunSelfTest() {
     TestPtr64();
     TestWindhawkRule();
     TestIslandWanted();
+    TestAutohideRules();
     TestDownloadMapping();
     TestSymbolsMeta();
     TestPortSources();

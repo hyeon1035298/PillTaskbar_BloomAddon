@@ -58,6 +58,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 */
 // ==/WindhawkModReadme==
 
+// clang-format off
 // ==WindhawkModSettings==
 /*
 - pill:
@@ -194,6 +195,9 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
   - animation: 0
     $name: 애니메이션 길이 (ms)
     $description: 0이면 Windows 기본값
+  - slide: true
+    $name: 작업표시줄 움직임
+    $description: 끄면 숨은 작업표시줄이 미끄러지지 않고 바로 나오고 들어갑니다
   - keepHiddenForBloom: false
     $name: Bloom 런처가 열려도 숨긴 채로
     $description: 끄면 Bloom 키나 Win 키로 Bloom 런처를 열 때 숨은 작업표시줄도 그 모니터에서 함께 나오고, 런처가 앞에 있는 동안 들어가지 않습니다
@@ -301,6 +305,18 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
   - hoverTransparency: 100
     $name: 포인터를 올렸을 때 투명도 (%)
     $description: 아일랜드 위에 포인터가 있는 동안 아일랜드를 이만큼 투명하게 해 아래가 비쳐 보이게 합니다. 0이면 그대로, 100이면 보이지 않습니다. 클릭은 그대로 아일랜드가 받습니다
+  - transparency: 0
+    $name: 투명도 (%)
+    $description: 아일랜드를 늘 이만큼 투명하게 해 아래가 비쳐 보이게 합니다. 0이면 그대로입니다
+  - font: ''
+    $name: 글꼴
+    $description: 비워 두면 기본 글꼴을 씁니다. 설치된 글꼴의 이름을 적습니다
+  - textSize: 100
+    $name: 글자 크기 (%)
+    $description: 아일랜드 높이에 맞춘 기본 크기를 100으로 봅니다. 70에서 130까지
+  - morph: true
+    $name: 아일랜드 움직임
+    $description: 끄면 아일랜드가 작업표시줄로 늘어나고 줄어드는 움직임 없이 바로 바뀝니다
   $name: 숨김 아일랜드
 - folders:
   - enabled: true
@@ -342,6 +358,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
   $name: 폴더
 */
 // ==/WindhawkModSettings==
+// clang-format on
 
 // Settings Bloom keeps in a file of the add-on's data folder, which the mod
 // writes too, appended to their group on Bloom's page (tools/make-schema.py).
@@ -440,6 +457,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 
 #include <windhawk_utils.h>
 
+#include <autohide_rules.h>
 #include <bloom_accent.h>
 
 #include <algorithm>
@@ -573,6 +591,7 @@ struct Settings {
             int showDelay;   // ms, -1 = Windows
             int hideDelay;   // ms, -1 = Windows
             int animation;   // ms, 0 = Windows
+            bool slide;      // else the taskbar comes out and goes in at once
             bool keepHiddenForBloom;  // else Bloom's launcher brings it out
             bool keepHiddenOnFlash;   // else a flashing button brings it out
             bool operator==(const Autohide&) const = default;
@@ -601,6 +620,10 @@ struct Settings {
             int width;   // body, px at 100% scale; 0 = fits the content
             bool clickToReveal;     // else the pointer entering it brings the taskbar out
             int hoverTransparency;  // %, while the pointer rests on it
+            int transparency;       // %, all the time
+            std::wstring font;      // a family for all its text; empty = its own
+            int textSize;           // %, of the size that goes with its height
+            bool morph;             // else it turns into the pill and back at once
             bool operator==(const Island&) const = default;
         } island;
     struct Folders {
@@ -685,6 +708,7 @@ void Load() {
     g.autohide.showDelay = Clamped(L"autohide.showDelay", -1, 5000);
     g.autohide.hideDelay = Clamped(L"autohide.hideDelay", -1, 5000);
     g.autohide.animation = Clamped(L"autohide.animation", 0, 2000);
+    g.autohide.slide = Wh_GetIntSetting(L"autohide.slide");
     g.autohide.keepHiddenForBloom = Wh_GetIntSetting(L"autohide.keepHiddenForBloom");
     g.autohide.keepHiddenOnFlash = Wh_GetIntSetting(L"autohide.keepHiddenOnFlash");
 
@@ -715,6 +739,10 @@ void Load() {
     g.island.width = Clamped(L"island.width", 0, 1200);
     g.island.clickToReveal = Choice(L"island.reveal", {L"hover", L"click"}) == 1;
     g.island.hoverTransparency = Clamped(L"island.hoverTransparency", 0, 100);
+    g.island.transparency = Clamped(L"island.transparency", 0, 90);
+    g.island.font = Text(L"island.font");
+    g.island.textSize = Clamped(L"island.textSize", 70, 130);
+    g.island.morph = Wh_GetIntSetting(L"island.morph");
 
     auto& f = g.folders;
     f.enabled = Wh_GetIntSetting(L"folders.enabled");
@@ -8009,12 +8037,28 @@ bool HeldByWindow(void* coordinator, HWND hwnd, int reason) {
            !ViewCoordinator_IsExpanded_Original(coordinator, hwnd) && PointerOnHolder();
 }
 
-// True if the pointer asking to show the taskbar is beside the reveal zone:
-// the island while it shows, else the set part of the edge, around the middle
-// or from the end the pill is set against (pill.align left and right read as
-// top and bottom on a side taskbar).
+// True if the pointer at `pt` on the taskbar `hwnd` (its window at `rc`) is
+// beside the reveal zone: the island while it shows, else the set part of the
+// edge, around the middle or from the end the pill is set against (pill.align
+// left and right read as top and bottom on a side taskbar).
+bool OutsideZoneAt(HWND hwnd, POINT pt, RECT const& rc) {
+    bool side = core::IsSide(hwnd);
+    // Along the edge, from its start (the left end, or the top on a side taskbar).
+    int along = side ? pt.y : pt.x;
+    bool reveals;
+    if (g_revealsAt && g_revealsAt(hwnd, along, reveals)) {
+        return !reveals;
+    }
+    auto from = settings::PillAlign() == settings::Align::kLeft    ? autohide_rules::From::kStart
+                : settings::PillAlign() == settings::Align::kRight ? autohide_rules::From::kEnd
+                                                                   : autohide_rules::From::kMiddle;
+    return autohide_rules::OutsideZone(along, side ? rc.top : rc.left, side ? rc.bottom : rc.right,
+                                       settings::g.autohide.revealZone, from);
+}
+
+// True if the pointer asking the view coordinator to show the taskbar is beside
+// the reveal zone (OutsideZoneAt).
 bool OutsideZone(HWND hwnd, int reason) {
-    int zone = settings::g.autohide.revealZone;
     RECT rc;
     if (!IsPointerReason(reason) || !GetWindowRect(hwnd, &rc)) {
         return false;
@@ -8025,28 +8069,7 @@ bool OutsideZone(HWND hwnd, int reason) {
     if (reason == kReasonPointerOver && !PtInRect(&rc, pt)) {
         return false;
     }
-    bool side = core::IsSide(hwnd);
-    bool reveals;
-    if (g_revealsAt && g_revealsAt(hwnd, side ? pt.y : pt.x, reveals)) {
-        return !reveals;
-    }
-    if (zone >= 100) {
-        return false;
-    }
-    // Along the edge, from its start (the left end, or the top on a side taskbar).
-    int along = side ? pt.y : pt.x;
-    int start = side ? rc.top : rc.left, end = side ? rc.bottom : rc.right;
-    int length = end - start;
-    switch (settings::PillAlign()) {
-        case settings::Align::kLeft:
-            return along >= end - MulDiv(length, 100 - zone, 100);
-        case settings::Align::kRight:
-            return along < start + MulDiv(length, 100 - zone, 100);
-        default: {
-            int margin = MulDiv(length, 100 - zone, 200);
-            return along < start + margin || along >= end - margin;
-        }
-    }
+    return OutsideZoneAt(hwnd, pt, rc);
 }
 
 void Cancel(HWND hwnd) {
@@ -8237,8 +8260,8 @@ constexpr int kUnhideInPlace = 1;
 constexpr UINT kAutoHideOn = 1;
 constexpr UINT kAutoHideHidden = 2;
 // TrayUI's own hide check, as TrayUI::_SetAutoHideTimer sets it.
-constexpr UINT_PTR kTrayHideTimer = 2;
-constexpr UINT kTrayHideMs = 500;
+using autohide_rules::kTrayHideMs;
+using autohide_rules::kTrayHideTimer;
 
 using TrayUnhide_t = void(WINAPI*)(void* pThis, int flags, int request);
 TrayUnhide_t TrayUI_Unhide_Original;
@@ -8931,6 +8954,29 @@ bool HeldHover(int tray, void* pThis, int request) {
            g_holdsHover(hwnd);
 }
 
+// A tray's hover timer asking to bring a hidden taskbar out with the pointer
+// beside the reveal zone, or beside the island while that shows (a top or side
+// taskbar comes out this way, past the view coordinator's OutsideZone). A held
+// button is a drag, which still brings it out to drop on. While the island
+// decides, only if it can ask the tray itself, as in HeldHover.
+bool OutsideZoneOnTray(int tray, void* pThis, int request) {
+    if (request != kUnhideHover || ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000)) {
+        return false;
+    }
+    HWND hwnd = TrayTaskbar(tray, pThis);
+    RECT rc;
+    POINT pt;
+    if (!hwnd || !Collapsed(hwnd) || !GetWindowRect(hwnd, &rc) || !GetCursorPos(&pt) ||
+        (g_revealsAt && tray == 1 && !TrayUIInterface())) {
+        return false;
+    }
+    bool outside = OutsideZoneAt(hwnd, pt, rc);
+    if (outside) {
+        core::DiagLine(L"Unhide %d %p outside the zone at %d,%d", tray, hwnd, pt.x, pt.y);
+    }
+    return outside;
+}
+
 // UnhideRequest of an app flashing its taskbar button. Explorer asks again
 // while the button flashes and keeps the taskbar out until the app is
 // activated; dropping every one of them leaves auto-hide as it was.
@@ -8977,7 +9023,8 @@ bool OnUnhide(int tray, void* pThis, int flags, int request, void* caller) {
         return true;
     }
     bool held = false;
-    core::Guard(L"Unhide hold", [&] { held = HeldHover(tray, pThis, request); });
+    core::Guard(L"Unhide hold",
+                [&] { held = HeldHover(tray, pThis, request) || OutsideZoneOnTray(tray, pThis, request); });
     return held;
 }
 
@@ -9021,6 +9068,85 @@ int WINAPI CTaskBtnGroup_IsFlashing_Hook(void* pThis) {
     return g_inPermitAutoHide ? 0 : CTaskBtnGroup_IsFlashing_Original(pThis);
 }
 
+// The trays wait on their own timers, not the view coordinator's hover delay:
+// the show delay is the wait of the one they arm as the pointer rests on the
+// edge strip, the hide delay that of their check whether it has left
+// (autohide_rules::TrayTimerElapse). Only a taskbar window's two timers on the
+// taskbar thread are touched.
+using SetTimer_t = decltype(&SetTimer);
+SetTimer_t SetTimer_Original;
+UINT_PTR WINAPI SetTimer_Hook(HWND hwnd, UINT_PTR id, UINT elapse, TIMERPROC proc) {
+    if (hwnd && !proc && (id == autohide_rules::kTrayHideTimer || id == autohide_rules::kTrayUnhideTimer) && Active() &&
+        GetCurrentThreadId() == g_trayThread && core::IsTaskbarWindow(hwnd)) {
+        auto const& s = settings::g.autohide;
+        elapse = autohide_rules::TrayTimerElapse(id, elapse, s.showDelay, s.hideDelay);
+    }
+    return SetTimer_Original(hwnd, id, elapse, proc);
+}
+
+// ---- Taskbar.dll: the trays' slide ------------------------------------------------
+// TrayUI::SlideWindow moves a top or side taskbar's window in steps, by
+// GetTickCount, for its own length (autohide_rules::kStockSlide*Ms) when
+// Windows' taskbar animations are on. With the slide off it is asked to jump;
+// with an animation length set its clock runs faster or slower to match.
+
+using SlideWindow_t =
+    void(WINAPI*)(void* pThis, HWND hwnd, RECT const* rect, HMONITOR monitor, bool show, bool animate);
+SlideWindow_t TrayUI_SlideWindow_Original;
+using GetTickCount_t = decltype(&GetTickCount);
+GetTickCount_t GetTickCount_Original;
+
+// The thread a slide with its own clock plays on (0 for none), and that clock.
+std::atomic<DWORD> g_slideThread;
+DWORD g_slideStart;
+int g_slideStockMs, g_slideTargetMs;
+
+DWORD WINAPI GetTickCount_Hook() {
+    DWORD now = GetTickCount_Original();
+    if (g_slideThread.load(std::memory_order_relaxed) != GetCurrentThreadId()) {
+        return now;
+    }
+    return autohide_rules::SlideClock(g_slideStart, now, g_slideStockMs, g_slideTargetMs);
+}
+
+void WINAPI
+TrayUI_SlideWindow_Hook(void* pThis, HWND hwnd, RECT const* rect, HMONITOR monitor, bool show, bool animate) {
+    InFlight counted;
+    if (!Active() || !animate) {
+        TrayUI_SlideWindow_Original(pThis, hwnd, rect, monitor, show, animate);
+        return;
+    }
+    auto const& s = settings::g.autohide;
+    int ms = autohide_rules::TraySlideMs(show, s.slide, s.animation);
+    int stock = show ? autohide_rules::kStockSlideShowMs : autohide_rules::kStockSlideHideMs;
+    core::DiagLine(L"Slide %p show %d %d ms", hwnd, show, ms);
+    if (ms == 0) {
+        TrayUI_SlideWindow_Original(pThis, hwnd, rect, monitor, show, false);
+        return;
+    }
+    if (ms == stock || !GetTickCount_Original) {
+        TrayUI_SlideWindow_Original(pThis, hwnd, rect, monitor, show, true);
+        return;
+    }
+    g_slideStockMs = stock;
+    g_slideTargetMs = ms;
+    g_slideStart = GetTickCount_Original();
+    g_slideThread = GetCurrentThreadId();
+    TrayUI_SlideWindow_Original(pThis, hwnd, rect, monitor, show, true);
+    g_slideThread = 0;
+}
+
+// The Win32 functions the trays' timing goes through, hooked once with the
+// auto-hide feature (Install, in Wh_ModInit).
+void InstallWin32() {
+    WindhawkUtils::SetFunctionHook(SetTimer, SetTimer_Hook, &SetTimer_Original);
+    auto getTickCount = (GetTickCount_t)GetProcAddress(GetModuleHandle(L"kernelbase.dll"), "GetTickCount");
+    if (!getTickCount || !WindhawkUtils::SetFunctionHook(getTickCount, GetTickCount_Hook, &GetTickCount_Original)) {
+        GetTickCount_Original = nullptr;
+        Wh_Log(L"Auto-hide: slide length hook failed");
+    }
+}
+
 // ---- Taskbar.View.dll: slide animations -------------------------------------------
 // The taskbar reuses one animation object per direction; its duration is set
 // when it's first seen and on each apply.
@@ -9037,16 +9163,12 @@ void SetDuration(Animation& a, bool stock) {
     if (!a.animation) {
         return;
     }
-    int ms = settings::g.autohide.animation;
-    // With the island the slide keeps time with its morph.
-    if (ms == 0 && settings::g.island.enabled) {
-        ms = settings::theme::kIslandMorphMs;
-    }
-    // The taskbar's content is hidden while the island grows; it is in place
-    // at once, for the island to fade onto.
-    if (&a == &g_expand && g_expandUnderIsland) {
-        ms = 1;
-    }
+    // With the island the slide keeps time with its morph. The taskbar's content
+    // is hidden while the island grows; it is in place at once, for the island
+    // to fade onto. With the slide off it is in place at once both ways.
+    auto const& s = settings::g;
+    int ms = autohide_rules::XamlSlideMs(&a == &g_expand, g_expandUnderIsland, s.autohide.animation, s.island.enabled,
+                                         s.island.morph, s.autohide.slide, settings::theme::kIslandMorphMs);
     wf::TimeSpan duration = a.original;
     if (!stock && ms > 0) {
         duration = std::chrono::milliseconds(ms);
@@ -9107,6 +9229,12 @@ void CollectTaskbarDll(std::vector<SH>& list) {
                     &CTaskBtnGroup_IsFlashing_Original, CTaskBtnGroup_IsFlashing_Hook, true});
     list.push_back({{LR"(public: virtual unsigned int __cdecl TrayUI::GetAutoHideFlags(void))"},
                     &TrayUI_GetAutoHideFlags, nullptr, true});
+    // Every tray's slide: the secondaries ask TrayUI for theirs.
+    list.push_back(
+        {{LR"(public: virtual void __cdecl TrayUI::SlideWindow(struct HWND__ *,struct tagRECT const *,struct HMONITOR__ *,bool,bool))"},
+         &TrayUI_SlideWindow_Original,
+         TrayUI_SlideWindow_Hook,
+         true});
     list.push_back({{LR"(const TrayUI::`vftable'{for `IInspectable'})"},
                     &TrayUI_IInspectable_vftable, nullptr, true});
     list.push_back({{LR"(const TrayUI::`vftable'{for `ITrayComponentHost'})"},
@@ -9178,6 +9306,14 @@ void LogSide(HWND taskbar) {
            core::IsSecondary(taskbar) ? SecondaryTrayOf(taskbar) != nullptr : -1);
 }
 
+// The XAML slides' lengths as the settings are now. Taskbar thread.
+void SetDurations() {
+    if (Active()) {
+        SetDuration(g_expand, false);
+        SetDuration(g_collapse, false);
+    }
+}
+
 void Apply(HWND taskbar) {
     core::Guard(L"Auto-hide side log", [&] { LogSide(taskbar); });
     static bool logged;
@@ -9212,8 +9348,7 @@ void Apply(HWND taskbar) {
     core::g_onTaskbarMoved = NoteWindowPos;
     WatchLauncher();
     NoteWindowPos(taskbar);
-    SetDuration(g_expand, false);
-    SetDuration(g_collapse, false);
+    SetDurations();
     if (!LooksHidden(taskbar)) {
         g_outAtApply.push_back(taskbar);
         core::DiagLine(L"Out at apply %p", taskbar);
@@ -12949,6 +13084,21 @@ void SetPlace(Island const& g, RECT const& monitor, int left) {
                  : kPlaceMiddle;
 }
 
+std::wstring PickFont(IDWriteFactory* dwrite, std::initializer_list<PCWSTR> names);
+
+// The island's fonts: the family set (island.font) for all its text while it is
+// installed, else its own for the numbers, the words and the usage.
+void PickFonts(Island& g) {
+    std::wstring const& set = settings::g.island.font;
+    if (!set.empty() && PickFont(g.dwrite.get(), {set.c_str()}) == set) {
+        g.numberFont = g.textFont = g.usageFont = set;
+        return;
+    }
+    g.numberFont = PickFont(g.dwrite.get(), {theme::kClockFont, theme::kIslandFallbackFont});
+    g.textFont = PickFont(g.dwrite.get(), {theme::kIslandFallbackFont});
+    g.usageFont = PickFont(g.dwrite.get(), {theme::kUsageFont, theme::kIslandFallbackFont});
+}
+
 // The first of `names` that is installed.
 std::wstring PickFont(IDWriteFactory* dwrite, std::initializer_list<PCWSTR> names) {
     com_ptr<IDWriteFontCollection> fonts;
@@ -12964,10 +13114,15 @@ std::wstring PickFont(IDWriteFactory* dwrite, std::initializer_list<PCWSTR> name
     return L"Segoe UI";
 }
 
-// The island's morph, and the taskbar's slide with it.
+// The island's morph, and the taskbar's slide with it; at once with the morph
+// off (island.morph).
 int MorphMs() {
-    int ms = settings::g.autohide.animation;
-    return ms > 0 ? ms : theme::kIslandMorphMs;
+    return autohide_rules::MorphMs(settings::g.autohide.animation, settings::g.island.morph, theme::kIslandMorphMs);
+}
+
+// The island's text size, times its height (island.textSize of its own).
+float TextScale() {
+    return (float)autohide_rules::TextScale(theme::kIslandTextSize, settings::g.island.textSize);
 }
 
 // The island's colors: black with white text (its default), or white with the
@@ -13564,7 +13719,7 @@ Content MeasureColumn(Island& g, float thickness, settings::Slot slot) {
     auto add = [&](float length) { c.width += (c.width > 0 ? gap : 0) + length; };
 
     if (here(set.showClock, set.clockAt) && !g_clock.empty()) {
-        float size = std::round(thickness * (float)theme::kIslandTextSize);
+        float size = std::round(thickness * TextScale());
         auto parts = tray::ClockParts(g_clock, c.clockSeconds);
         float length = 0;
         for (size_t i = 0; i < parts.size(); i++) {
@@ -13663,7 +13818,7 @@ Content Measure(Island& g, float height, float room, settings::Slot slot) {
     auto const& set = settings::g.island;
     auto here = [&](bool show, settings::Slot at) { return show && at == slot; };
     float s = g.dpi / 96.0f;
-    float size = std::round(height * (float)theme::kIslandTextSize);
+    float size = std::round(height * TextScale());
     float gap = std::round((float)theme::kIslandGap * s);
     float artGap = std::round((float)theme::kIslandArtGap * s);
     constexpr WCHAR kSeparator = L'\x1F';
@@ -13969,12 +14124,14 @@ void Place(Island& g) {
 // the second half, fades onto the glass pill arriving under it; the content
 // is gone early on the way out and comes back late on the way in.
 // The hover transparency multiplies both fades: `Hover` runs 0 to 1 as the
-// pointer comes to rest on the island, toward `HoverOpacity`.
+// pointer comes to rest on the island, toward `HoverOpacity`. So does the
+// island's own transparency, `Solid` (1 with none).
 void Bind(Island& g) {
     auto& m = g.morphState;
     m.InsertScalar(L"Progress", 0);
     m.InsertScalar(L"Hover", 0);
     m.InsertScalar(L"HoverOpacity", 1 - settings::g.island.hoverTransparency / 100.0f);
+    m.InsertScalar(L"Solid", 1 - settings::g.island.transparency / 100.0f);
     m.InsertColor(L"Black", IslandFill());
     m.InsertColor(L"Pill", PillColor());
     Place(g);
@@ -13995,7 +14152,7 @@ void Bind(Island& g) {
         bind(g.fillets[i], L"Scale",
              L"Lerp(Vector3(1, 1, 1), Vector3(0, 0, 1), m.Progress)");
     }
-    std::wstring hover = L" * Lerp(1, m.HoverOpacity, m.Hover)";
+    std::wstring hover = L" * m.Solid * Lerp(1, m.HoverOpacity, m.Hover)";
     bind(g.shapes, L"Opacity",
          L"Clamp((1 - m.Progress) / " + std::to_wstring(1 - theme::kIslandShapeFade) +
              L", 0, 1)" + hover);
@@ -15508,9 +15665,7 @@ void Build(Island& g, HWND taskbar) {
     check_hresult(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                       (IUnknown**)g.dwrite.put_void()));
     g.wic = winrt::create_instance<IWICImagingFactory>(CLSID_WICImagingFactory);
-    g.numberFont = PickFont(g.dwrite.get(), {theme::kClockFont, theme::kIslandFallbackFont});
-    g.textFont = PickFont(g.dwrite.get(), {theme::kIslandFallbackFont});
-    g.usageFont = PickFont(g.dwrite.get(), {theme::kUsageFont, theme::kIslandFallbackFont});
+    PickFonts(g);
     CreateDevice(g);
 
     RECT monitor;
@@ -15762,9 +15917,10 @@ void RetryBuild(HWND taskbar) {
 }
 
 // Taskbar thread, when only the islands' own settings changed: the islands stay
-// and take them where they are. The see-through on hover and the fill go to the
-// morph's values, the fillets and the content are drawn again, and the layout
-// follows the height, width and items.
+// and take them where they are. The see-through (on hover and always) and the
+// fill go to the morph's values, the fonts are picked again, the fillets and the
+// content are drawn again, and the layout follows the height, width, text size
+// and items.
 void Restyle() {
     for (auto& g : g_islands) {
         if (!g.ready) {
@@ -15773,7 +15929,9 @@ void Restyle() {
         core::Guard(L"Island restyle", [&] {
             auto& m = g.morphState;
             m.InsertScalar(L"HoverOpacity", 1 - settings::g.island.hoverTransparency / 100.0f);
+            m.InsertScalar(L"Solid", 1 - settings::g.island.transparency / 100.0f);
             m.InsertColor(L"Black", IslandFill());
+            PickFonts(g);
             m.InsertColor(L"Pill", PillColor());
             g.filletSize = 0;
             g.shape = {};
@@ -33579,6 +33737,9 @@ bool Install() {
     if (g_features.size) {
         size::InstallWin32();
     }
+    if (g_features.autohide) {
+        autohide::InstallWin32();
+    }
     if (g_features.panels) {
         panels::HookExplorer();
     }
@@ -34955,7 +35116,11 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     rest.island = was.island;
     if (rest == was) {
         if (hooks::g_features.island) {
-            core::Post(island::Restyle);
+            core::Post([] {
+                island::Restyle();
+                // The morph switch decides the XAML slide's length too.
+                autohide::SetDurations();
+            });
         }
         return TRUE;
     }
