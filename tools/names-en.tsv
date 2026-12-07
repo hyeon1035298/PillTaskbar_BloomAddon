@@ -85,7 +85,7 @@ autohide.hideDelay#about	Delay before hiding after the pointer leaves. -1 uses t
 autohide.animation	Animation duration (ms)
 autohide.animation#about	0 uses the Windows default
 autohide.slide	Taskbar motion
-autohide.slide#about	When turned off, the hidden taskbar appears and disappears at once instead of sliding
+autohide.slide#about	When off, the hidden taskbar appears and hides right away instead of sliding
 autohide.keepHiddenForBloom	Keep hidden when Bloom launcher opens
 autohide.keepHiddenForBloom#about	When turned off, opening the Bloom launcher with the Bloom or Win key also reveals the hidden taskbar on that monitor and keeps it visible while the launcher is in front
 autohide.keepHiddenOnFlash	Keep hidden when apps flash
@@ -157,13 +157,13 @@ island.reveal=click	On island click
 island.hoverTransparency	Hover transparency (%)
 island.hoverTransparency#about	Makes the island transparent while hovered so content underneath shows through. 0 is opaque, 100 is invisible. The island still receives clicks
 island.transparency	Transparency (%)
-island.transparency#about	Always makes the island this transparent so content underneath shows through. 0 is opaque
+island.transparency#about	Keeps the island this transparent so what's underneath shows through. 0 is opaque
 island.font	Font
-island.font#about	Leave empty to use the default fonts. Enter the name of an installed font
+island.font#about	Leave blank to use the default fonts. Enter the name of an installed font
 island.textSize	Text size (%)
-island.textSize#about	100 is the default size for the island's height. From 70 to 130
+island.textSize#about	100 is the default size for the island's height. Choose from 70 to 130
 island.morph	Island motion
-island.morph#about	When turned off, the island turns into the taskbar and back at once instead of stretching and shrinking
+island.morph#about	When off, the island switches to the taskbar and back right away instead of stretching and shrinking
 group:folders	Folder
 folders.enabled	Taskbar Folders
 folders.enabled#about	Drag a pinned app onto another to group them into a folder. Disable the Taskbar Folders mod while this is enabled
