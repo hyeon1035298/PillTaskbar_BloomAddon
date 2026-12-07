@@ -34,6 +34,36 @@ struct ThreadBasicInformation {
     LONG basePriority;
 };
 using NtQueryInformationThread_t = LONG(NTAPI*)(HANDLE, int, PVOID, ULONG, PULONG);
+constexpr int kThreadQuerySetWin32StartAddress = 9;
+
+// What the last look found in a busy thread, for the log when the mod has to stay:
+// where the thread started, where it ran, and the address that kept it, with its
+// distance above RSP (0 with atRip: the thread was running in the ranges).
+struct Hit {
+    uintptr_t start = 0;
+    uintptr_t rip = 0;
+    uintptr_t address = 0;
+    SIZE_T depth = 0;
+    bool atRip = false;
+};
+
+// "Name.dll+0x1a2b", or the bare address outside any module (a trampoline, say).
+std::wstring Where(uintptr_t address) {
+    wchar_t text[MAX_PATH + 32];
+    HMODULE module = nullptr;
+    wchar_t path[MAX_PATH];
+    if (address &&
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(address), &module) &&
+        GetModuleFileNameW(module, path, MAX_PATH)) {
+        PCWSTR name = wcsrchr(path, L'\\');
+        swprintf(text, MAX_PATH + 32, L"%s+0x%llx", name ? name + 1 : path,
+                 (unsigned long long)(address - reinterpret_cast<uintptr_t>(module)));
+    } else {
+        swprintf(text, MAX_PATH + 32, L"0x%llx", (unsigned long long)address);
+    }
+    return text;
+}
 
 const CodeRange* Find(const std::vector<CodeRange>& ranges, uintptr_t address) {
     for (const CodeRange& r : ranges) {
@@ -92,9 +122,9 @@ class Scanner {
         return m_query && m_copy;
     }
 
-    // The id of a thread still in the ranges, 0 when there is none. *failed is set
-    // when the threads could not be listed.
-    DWORD FindBusy(const std::vector<CodeRange>& ranges, bool* failed) {
+    // The id of a thread still in the ranges, 0 when there is none; *hit then says
+    // what was found in it. *failed is set when the threads could not be listed.
+    DWORD FindBusy(const std::vector<CodeRange>& ranges, bool* failed, Hit* hit) {
         *failed = false;
         HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
         if (snapshot == INVALID_HANDLE_VALUE) {
@@ -106,7 +136,8 @@ class Scanner {
         entry.dwSize = sizeof(entry);
         DWORD pid = GetCurrentProcessId(), self = GetCurrentThreadId();
         for (BOOL more = Thread32First(snapshot, &entry); more && !busy; more = Thread32Next(snapshot, &entry)) {
-            if (entry.th32OwnerProcessID == pid && entry.th32ThreadID != self && InRanges(entry.th32ThreadID, ranges)) {
+            if (entry.th32OwnerProcessID == pid && entry.th32ThreadID != self &&
+                InRanges(entry.th32ThreadID, ranges, hit)) {
                 busy = entry.th32ThreadID;
             }
         }
@@ -118,7 +149,7 @@ class Scanner {
     NtQueryInformationThread_t m_query = nullptr;
     BYTE* m_copy = nullptr;
 
-    bool InRanges(DWORD tid, const std::vector<CodeRange>& ranges) {
+    bool InRanges(DWORD tid, const std::vector<CodeRange>& ranges, Hit* hit) {
         HANDLE thread =
             OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, tid);
         if (!thread) {
@@ -137,6 +168,8 @@ class Scanner {
                 stackLimit = reinterpret_cast<uintptr_t>(tib.StackLimit);
             }
         }
+        *hit = {};
+        m_query(thread, kThreadQuerySetWin32StartAddress, &hit->start, sizeof(hit->start), nullptr);
 
         if (SuspendThread(thread) == (DWORD)-1) {
             CloseHandle(thread);
@@ -164,7 +197,10 @@ class Scanner {
         if (!gotContext) {
             return true;  // cannot tell; ask again next round
         }
+        hit->rip = context.Rip;
         if (Find(ranges, context.Rip)) {
+            hit->address = context.Rip;
+            hit->atRip = true;
             return true;
         }
         auto* slots = reinterpret_cast<const uintptr_t*>(m_copy);
@@ -172,6 +208,8 @@ class Scanner {
             uintptr_t value = slots[i];
             const CodeRange* range = Find(ranges, value);
             if (range && AfterCall(*range, value)) {
+                hit->address = value;
+                hit->depth = i * sizeof(uintptr_t);
                 return true;
             }
         }
@@ -220,6 +258,7 @@ bool WaitUntilOut(const std::vector<CodeRange>& ranges, ULONGLONG deadline) {
     }
     DWORD reported = 0;
     bool lockedOut = false;
+    Hit hit;
     for (;;) {
         bool failed = false, checked = false;
         DWORD busy = 0, error = 0;
@@ -227,7 +266,7 @@ bool WaitUntilOut(const std::vector<CodeRange>& ranges, ULONGLONG deadline) {
             ULONGLONG now = GetTickCount64();
             SuspendLock suspend((DWORD)std::min<ULONGLONG>(kSuspendWaitMs, deadline > now ? deadline - now : 0));
             if (suspend.Held()) {
-                busy = scanner.FindBusy(ranges, &failed);
+                busy = scanner.FindBusy(ranges, &failed, &hit);
                 error = GetLastError();  // before the lock's release can change it
                 checked = true;
             }
@@ -245,7 +284,13 @@ bool WaitUntilOut(const std::vector<CodeRange>& ranges, ULONGLONG deadline) {
         ULONGLONG now = GetTickCount64();
         if (now >= deadline) {
             if (checked) {
-                log::Line(L"thread %u is still in the mod's code", busy);
+                // Named here, after every thread runs again: finding a module takes the
+                // loader lock.
+                std::wstring where =
+                    hit.atRip ? L"running at " + Where(hit.address) : L"return address " + Where(hit.address);
+                log::Line(L"thread %u is still in the mod's code: %s (rsp+0x%llx), at %s, started at %s", busy,
+                          where.c_str(), (unsigned long long)hit.depth, Where(hit.rip).c_str(),
+                          Where(hit.start).c_str());
             } else {
                 log::Line(L"the threads could not be checked: another runtime kept them suspended");
             }
