@@ -11795,16 +11795,40 @@ FrameworkElement StartButtonOf(HWND taskbar) {
     return core::FindDescendant(content, IsStartButton, 10);
 }
 
-// The search box, or its button when Windows shows only the icon. Hidden, the
-// pointer over it no longer opens Windows' search (its open on hover).
+// The search box, or its button when Windows shows only the icon: newer builds
+// make that one a launch-list item of its own class, so its automation id counts
+// too. Hidden, the pointer over it no longer opens Windows' search (its open on
+// hover).
 bool IsSearchButton(FrameworkElement const& e) {
-    return e && core::IsClass(e, L"Taskbar.SearchBoxButton");
+    return e &&
+           (core::IsClass(e, L"Taskbar.SearchBoxButton") || core::IsClass(e, L"Taskbar.SearchBoxLaunchListButton") ||
+            Automation::AutomationProperties::GetAutomationId(e) == L"SearchButton");
 }
 
 FrameworkElement SearchButtonOf(HWND taskbar) {
     auto root = core::TaskbarRoot(taskbar);
     auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
     return core::FindDescendant(content, IsSearchButton, 10);
+}
+
+// For a search button not found: the taskbar's own elements but its app buttons
+// (class#automation id), so the diagnostics show what a new build calls it.
+std::wstring TaskbarOutline(HWND taskbar) {
+    constexpr size_t kMax = 900;
+    auto root = core::TaskbarRoot(taskbar);
+    auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
+    std::wstring out;
+    core::FindDescendant(
+        content,
+        [&](FrameworkElement const& e) {
+            std::wstring cls(winrt::get_class_name(e));
+            if (cls.starts_with(L"Taskbar.") && cls.find(L"TaskList") == std::wstring::npos && out.size() < kMax) {
+                out += cls + L"#" + std::wstring(Automation::AutomationProperties::GetAutomationId(e)) + L" ";
+            }
+            return false;
+        },
+        10);
+    return out;
 }
 
 // Where Bloom runs from: its sign-in entry, else where its setup puts it.
@@ -12117,6 +12141,8 @@ void Apply(HWND hwnd) {
         // none when Windows' own setting already hides it
         if (auto button = SearchButtonOf(hwnd)) {
             OnButton(button);
+        } else {
+            core::DiagLine(L"Search not found: %s", TaskbarOutline(hwnd).c_str());
         }
     }
 }
