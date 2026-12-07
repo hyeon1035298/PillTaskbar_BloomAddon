@@ -14,6 +14,8 @@
 // Source code is published under The GNU General Public License v3.0.
 // Third-party sources and licenses: THIRD_PARTY.md next to this file.
 
+// Windhawk reads the readme and the settings below line by line (the settings as YAML): never rewrapped.
+// clang-format off
 // ==WindhawkModReadme==
 /*
 # PillTaskbar
@@ -58,7 +60,6 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 */
 // ==/WindhawkModReadme==
 
-// clang-format off
 // ==WindhawkModSettings==
 /*
 - pill:
