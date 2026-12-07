@@ -639,7 +639,21 @@
     "folders.runningName": {
       "name": { "ko": "실행 중 폴더 이름", "en": "Running apps folder name", "ja": "実行中フォルダーの名前", "zh": "运行中文件夹名称" },
       "about": ""
+    },
+    "search.hidden": {
+      "name": {
+        "ko": "Windows 검색 숨기기",
+        "en": "Hide Windows Search",
+        "ja": "Windows 検索を非表示",
+        "zh": "隐藏 Windows 搜索"
+      },
+      "about": {
+        "ko": "작업표시줄에서 검색 상자나 단추를 숨겨, 마우스를 올려도 검색 창이 열리지 않습니다. Win 키로 Bloom을 열어 검색할 수 있습니다",
+        "en": "Hides the search box or button on the taskbar, so hovering over it no longer opens Windows Search. Open Bloom with the Win key to search",
+        "ja": "タスク バーの検索ボックスやボタンを非表示にし、カーソルを合わせても Windows 検索が開かないようにします。Win キーで Bloom を開いて検索できます",
+        "zh": "隐藏任务栏上的搜索框或按钮，鼠标悬停时不再打开 Windows 搜索。按 Win 键打开 Bloom 即可搜索"
+      }
     }
   },
-  "groups": { "start": { "name": { "ko": "시작 버튼", "en": "Start button", "ja": "スタートボタン", "zh": "开始按钮" } } }
+  "groups": { "start": { "name": { "ko": "시작 버튼", "en": "Start button", "ja": "スタートボタン", "zh": "开始按钮" } }, "search": { "name": { "ko": "검색", "en": "Search", "ja": "検索", "zh": "搜索" } } }
 }

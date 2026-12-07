@@ -74,10 +74,12 @@ inline UINT TrayTimerElapse(UINT_PTR id, UINT stock, int showDelay, int hideDela
 constexpr int kStockSlideShowMs = 200;
 constexpr int kStockSlideHideMs = 400;
 
-// The length a tray's slide plays for (ms): 0 for none (it jumps), else the set
-// animation length, or its own with none set.
-inline int TraySlideMs(bool show, bool slide, int animation) {
-    if (!slide) {
+// The length a tray's slide plays for (ms): 0 for none (it jumps), also while the
+// island stands in for the taskbar (its morph is then the only motion, as on a PC
+// whose taskbar animations are off), else the set animation length, or its own
+// with none set.
+inline int TraySlideMs(bool show, bool slide, int animation, bool underIsland) {
+    if (!slide || underIsland) {
         return 0;
     }
     return animation > 0 ? animation : show ? kStockSlideShowMs : kStockSlideHideMs;

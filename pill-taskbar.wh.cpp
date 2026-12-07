@@ -179,6 +179,11 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     - bloom: Bloom 버튼 (누르면 Bloom을 열고 닫습니다)
   $name: 시작 버튼
   $description: 오른쪽 클릭 메뉴는 그대로 유지됩니다
+- search:
+  - hidden: false
+    $name: Windows 검색 숨기기
+    $description: 작업표시줄에서 검색 상자나 단추를 숨겨, 마우스를 올려도 검색 창이 열리지 않습니다. Win 키로 Bloom을 열어 검색할 수 있습니다
+  $name: 검색
 - autohide:
   - enabled: true
     $name: 자동 숨김 보조
@@ -585,6 +590,10 @@ struct Settings {
         StartMode mode;
         bool operator==(const Start&) const = default;
     } start;
+    struct Search {
+        bool hidden;  // the taskbar's search box or button
+        bool operator==(const Search&) const = default;
+    } search;
         struct Autohide {
             bool enabled;
             int revealZone;  // 1..100, % of the edge around its middle
@@ -702,6 +711,7 @@ void Load() {
 
     g.start.mode =
         (StartMode)Choice(L"start.mode", {L"windows", L"hidden", L"bloom"});
+    g.search.hidden = Wh_GetIntSetting(L"search.hidden");
 
     g.autohide.enabled = Wh_GetIntSetting(L"autohide.enabled");
     g.autohide.revealZone = Clamped(L"autohide.revealZone", 1, 100);
@@ -9085,10 +9095,11 @@ UINT_PTR WINAPI SetTimer_Hook(HWND hwnd, UINT_PTR id, UINT elapse, TIMERPROC pro
 }
 
 // ---- Taskbar.dll: the trays' slide ------------------------------------------------
-// TrayUI::SlideWindow moves a top or side taskbar's window in steps, by
-// GetTickCount, for its own length (autohide_rules::kStockSlide*Ms) when
-// Windows' taskbar animations are on. With the slide off it is asked to jump;
-// with an animation length set its clock runs faster or slower to match.
+// TrayUI::SlideWindow moves a taskbar's window in steps, by GetTickCount, for
+// its own length (autohide_rules::kStockSlide*Ms) when Windows animates it (a
+// bottom taskbar slides even with the taskbar animations off). With the slide
+// off, or while the island stands in for the taskbar, it is asked to jump; with
+// an animation length set its clock runs faster or slower to match.
 
 using SlideWindow_t =
     void(WINAPI*)(void* pThis, HWND hwnd, RECT const* rect, HMONITOR monitor, bool show, bool animate);
@@ -9117,7 +9128,7 @@ TrayUI_SlideWindow_Hook(void* pThis, HWND hwnd, RECT const* rect, HMONITOR monit
         return;
     }
     auto const& s = settings::g.autohide;
-    int ms = autohide_rules::TraySlideMs(show, s.slide, s.animation);
+    int ms = autohide_rules::TraySlideMs(show, s.slide, s.animation, g_standsIn && g_standsIn(hwnd));
     int stock = show ? autohide_rules::kStockSlideShowMs : autohide_rules::kStockSlideHideMs;
     core::DiagLine(L"Slide %p show %d %d ms", hwnd, show, ms);
     if (ms == 0) {
@@ -11784,6 +11795,18 @@ FrameworkElement StartButtonOf(HWND taskbar) {
     return core::FindDescendant(content, IsStartButton, 10);
 }
 
+// The search box, or its button when Windows shows only the icon. Hidden, the
+// pointer over it no longer opens Windows' search (its open on hover).
+bool IsSearchButton(FrameworkElement const& e) {
+    return e && core::IsClass(e, L"Taskbar.SearchBoxButton");
+}
+
+FrameworkElement SearchButtonOf(HWND taskbar) {
+    auto root = core::TaskbarRoot(taskbar);
+    auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
+    return core::FindDescendant(content, IsSearchButton, 10);
+}
+
 // Where Bloom runs from: its sign-in entry, else where its setup puts it.
 std::wstring BloomExe() {
     WCHAR command[MAX_PATH * 2];
@@ -12052,16 +12075,22 @@ void Hide(FrameworkElement const& button) {
         return;
     }
     auto parent = core::Parent(button);
-    core::DiagLine(L"Start hidden: was %.1f wide, %.1f high, margin %.1f,%.1f, parent %s",
-                   button.ActualWidth(), button.ActualHeight(), button.Margin().Left,
-                   button.Margin().Right, parent ? winrt::get_class_name(parent).c_str() : L"-");
+    core::DiagLine(L"%s hidden: was %.1f wide, %.1f high, margin %.1f,%.1f, parent %s",
+                   IsSearchButton(button) ? L"Search" : L"Start", button.ActualWidth(), button.ActualHeight(),
+                   button.Margin().Left, button.Margin().Right, parent ? winrt::get_class_name(parent).c_str() : L"-");
     core::Set(button, length, winrt::box_value(0.0));
     core::Set(button, UIElement::OpacityProperty(), winrt::box_value(0.0));
     core::Set(button, UIElement::IsHitTestVisibleProperty(), winrt::box_value(false));
 }
 
 void OnButton(FrameworkElement const& button) {
-    if (!IsStartButton(button)) {
+    if (IsSearchButton(button)) {
+        if (settings::g.search.hidden) {
+            Hide(button);
+        }
+        return;
+    }
+    if (!IsStartButton(button) || settings::g.start.mode == settings::StartMode::kWindows) {
         return;
     }
     if (settings::g.start.mode == settings::StartMode::kHidden) {
@@ -12077,10 +12106,18 @@ void Apply(HWND hwnd) {
         return;
     }
     size::g_onToggleButton = OnButton;
-    if (auto button = StartButtonOf(hwnd)) {
-        OnButton(button);
-    } else {
-        Wh_Log(L"Start button not found");
+    if (settings::g.start.mode != settings::StartMode::kWindows) {
+        if (auto button = StartButtonOf(hwnd)) {
+            OnButton(button);
+        } else {
+            Wh_Log(L"Start button not found");
+        }
+    }
+    if (settings::g.search.hidden) {
+        // none when Windows' own setting already hides it
+        if (auto button = SearchButtonOf(hwnd)) {
+            OnButton(button);
+        }
     }
 }
 
@@ -33386,7 +33423,8 @@ Features g_features;
 
 Features Wanted() {
     // The tray part always has the clock to write in its 24 or 12 hours.
-    return {.pill = settings::g.pill.enabled, .tray = true,
+    return {.pill = settings::g.pill.enabled,
+            .tray = true,
             .size = settings::g.size.enabled,
             .autohide = settings::g.autohide.enabled,
             .media = settings::g.media.enabled,
@@ -33394,7 +33432,8 @@ Features Wanted() {
             // It brings the taskbar out through the auto-hide hooks.
             .island = settings::g.island.enabled && settings::g.autohide.enabled,
             .folders = settings::g.folders.enabled,
-            .start = settings::g.start.mode != settings::StartMode::kWindows,
+            // the search box is hidden the way a hidden Start button is (start::Hide)
+            .start = settings::g.start.mode != settings::StartMode::kWindows || settings::g.search.hidden,
             // The stock tray is at the right end already.
             .panels = settings::g.pill.enabled && settings::g.tray.panelsNearTray,
             // A monitor's own edge changes in prefs.json, with no settings change

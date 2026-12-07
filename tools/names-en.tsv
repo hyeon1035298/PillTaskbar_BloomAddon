@@ -73,6 +73,9 @@ start.mode	Start button
 start.mode=windows	Default
 start.mode=hidden	Hide (open Start menu with Win key)
 start.mode=bloom	Bloom button (click to toggle Bloom)
+group:search	Search
+search.hidden	Hide Windows Search
+search.hidden#about	Hides the search box or button on the taskbar, so hovering over it no longer opens Windows Search. Open Bloom with the Win key to search
 group:autohide	Auto-hide
 autohide.enabled	Auto-hide helper
 autohide.enabled#about	Turn auto-hide on or off in Windows Settings (Taskbar behaviors). This option enables auto-hide for top taskbars and applies the settings below

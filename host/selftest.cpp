@@ -318,13 +318,16 @@ void TestAutohideRules() {
           L"autohide: the hide check never runs faster");
     Check(TrayTimerElapse(29, 100, 800, 800) == 100, L"autohide: other timers keep their wait");
 
-    // the trays' slide (a top taskbar's window moving in and out)
-    Check(TraySlideMs(true, true, 0) == kStockSlideShowMs && TraySlideMs(false, true, 0) == kStockSlideHideMs,
+    // the trays' slide (a taskbar's window moving in and out)
+    Check(TraySlideMs(true, true, 0, false) == kStockSlideShowMs &&
+              TraySlideMs(false, true, 0, false) == kStockSlideHideMs,
           L"autohide: the slide keeps its own length without one set");
-    Check(TraySlideMs(true, true, 600) == 600 && TraySlideMs(false, true, 600) == 600,
+    Check(TraySlideMs(true, true, 600, false) == 600 && TraySlideMs(false, true, 600, false) == 600,
           L"autohide: the slide takes the set length");
-    Check(TraySlideMs(true, false, 600) == 0 && TraySlideMs(false, false, 0) == 0,
+    Check(TraySlideMs(true, false, 600, false) == 0 && TraySlideMs(false, false, 0, false) == 0,
           L"autohide: the slide off jumps both ways");
+    Check(TraySlideMs(true, true, 0, true) == 0 && TraySlideMs(false, true, 600, true) == 0,
+          L"autohide: under the island the slide jumps both ways");
     // a 400 ms slide in asked to take 800 ms: its clock runs at half speed
     Check(SlideClock(1000, 1400, 400, 800) == 1200 && SlideClock(1000, 1800, 400, 800) == 1400,
           L"autohide: a longer slide reads a slower clock and ends at the set length");
