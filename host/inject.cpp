@@ -92,6 +92,14 @@ HookResult HookUntilLoaded(Explorer& e, const std::wstring& runtimePath, const W
     // host's copy does not take it out of explorer.
     UnhookWindowsHookEx(hook);
     FreeLibrary(runtime);
+    // A runtime that reported just after the deadline is in and goes on as loaded. One
+    // still on its way finds Unload on and leaves again: nobody would ask it later.
+    if (result == HookResult::NotLoaded) {
+        if (WaitForSingleObject(e.loaded.get(), 0) == WAIT_OBJECT_0)
+            result = HookResult::Loaded;
+        else
+            AskUnload(e);
+    }
     if (result == HookResult::Loaded) e.runtimeIn = true;
     // A stop during the wait still has to unload a runtime that arrived just then.
     if (result == HookResult::Stopped && WaitForSingleObject(e.loaded.get(), 0) == WAIT_OBJECT_0) e.runtimeIn = true;
