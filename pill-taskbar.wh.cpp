@@ -651,6 +651,11 @@ struct Settings {
 
 Settings g;
 
+// island.font is read on the taskbar thread (an island coming up, a restyle) while a
+// settings change loads it again on the control thread: it changes under this lock,
+// and the taskbar thread takes a copy under it (IslandFont).
+SRWLOCK g_textLock = SRWLOCK_INIT;
+
 int Clamped(PCWSTR name, int lo, int hi) {
     return std::clamp(Wh_GetIntSetting(name), lo, hi);
 }
@@ -751,7 +756,10 @@ void Load() {
     g.island.clickToReveal = Choice(L"island.reveal", {L"hover", L"click"}) == 1;
     g.island.hoverTransparency = Clamped(L"island.hoverTransparency", 0, 100);
     g.island.transparency = Clamped(L"island.transparency", 0, 90);
-    g.island.font = Text(L"island.font");
+    std::wstring font = Text(L"island.font");
+    AcquireSRWLockExclusive(&g_textLock);
+    g.island.font = std::move(font);
+    ReleaseSRWLockExclusive(&g_textLock);
     g.island.textSize = Clamped(L"island.textSize", 70, 130);
     g.island.morph = Wh_GetIntSetting(L"island.morph");
 
@@ -768,6 +776,13 @@ void Load() {
     f.popupScale = Clamped(L"folders.popupScale", 50, 150);
     f.autoRunning = Wh_GetIntSetting(L"folders.autoRunning");
     f.runningName = Text(L"folders.runningName");
+}
+
+std::wstring IslandFont() {
+    AcquireSRWLockShared(&g_textLock);
+    std::wstring font = g.island.font;
+    ReleaseSRWLockShared(&g_textLock);
+    return font;
 }
 
 // The taskbar's theme: the one set (pill.theme, which Bloom sets to its own), else
@@ -13161,7 +13176,7 @@ std::wstring PickFont(IDWriteFactory* dwrite, std::initializer_list<PCWSTR> name
 // The island's fonts: the family set (island.font) for all its text while it is
 // installed, else its own for the numbers, the words and the usage.
 void PickFonts(Island& g) {
-    std::wstring const& set = settings::g.island.font;
+    std::wstring const set = settings::IslandFont();
     if (!set.empty() && PickFont(g.dwrite.get(), {set.c_str()}) == set) {
         g.numberFont = g.textFont = g.usageFont = set;
         return;
@@ -35208,13 +35223,14 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     settings::Settings rest = settings::g;
     rest.island = was.island;
     if (rest == was) {
-        if (hooks::g_features.island) {
-            core::Post([] {
+        if (!hooks::g_features.island || core::Post([] {
                 island::Restyle();
                 // The morph switch decides the XAML slide's length too.
                 autohide::SetDurations();
-            });
+            })) {
+            return TRUE;
         }
+        changes::Schedule();
         return TRUE;
     }
     // The style (with or without the islands' settings): drawn again in place. Taking
