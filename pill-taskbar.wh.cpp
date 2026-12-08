@@ -9113,12 +9113,19 @@ std::atomic<DWORD> g_slideThread;
 DWORD g_slideStart;
 int g_slideStockMs, g_slideTargetMs;
 
+// The TEB's ClientId.UniqueThread on x64, what GetCurrentThreadId reads.
+constexpr unsigned long kTebThreadId = 0x48;
+
+// Every thread of explorer comes through here, DWM's among them. Off the
+// slide's thread it calls nothing and jumps on to the original, so it leaves no
+// return address into the mod in those threads' stacks: a stale one there, under
+// a thread that then waited long, kept the mod mapped at an update
+// (runtime/threads.cpp).
 DWORD WINAPI GetTickCount_Hook() {
-    DWORD now = GetTickCount_Original();
-    if (g_slideThread.load(std::memory_order_relaxed) != GetCurrentThreadId()) {
-        return now;
+    if (g_slideThread.load(std::memory_order_relaxed) != __readgsdword(kTebThreadId)) {
+        [[clang::musttail]] return GetTickCount_Original();
     }
-    return autohide_rules::SlideClock(g_slideStart, now, g_slideStockMs, g_slideTargetMs);
+    return autohide_rules::SlideClock(g_slideStart, GetTickCount_Original(), g_slideStockMs, g_slideTargetMs);
 }
 
 void WINAPI
