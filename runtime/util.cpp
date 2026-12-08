@@ -4,6 +4,7 @@
 
 #include "internal.h"
 
+#include <climits>
 #include <stdio.h>
 #include <wchar.h>
 
@@ -452,7 +453,14 @@ class JsonReader {
         }
         std::string text(s.substr(start, i - start));
         out.kind = JsonValue::kNumber;
-        out.number = fraction ? (long long)strtod(text.c_str(), nullptr) : strtoll(text.c_str(), nullptr, 10);
+        if (fraction) {
+            // A double past long long's range (1e30) has no conversion; it stops at the
+            // ends, and NaN reads as 0.
+            double d = strtod(text.c_str(), nullptr);
+            out.number = d != d ? 0 : d >= 0x1p63 ? LLONG_MAX : d <= -0x1p63 ? LLONG_MIN : (long long)d;
+        } else {
+            out.number = strtoll(text.c_str(), nullptr, 10);
+        }
         return true;
     }
 

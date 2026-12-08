@@ -6,6 +6,7 @@
 
 #include "internal.h"
 
+#include <climits>
 #include <stdio.h>
 #include <wchar.h>
 
@@ -116,11 +117,16 @@ void Reset() {
     log::g_modLog = false;
 }
 
+// A number past int's range stops at the ends rather than wrapping round.
+int ToInt(long long n) {
+    return n < INT_MIN ? INT_MIN : n > INT_MAX ? INT_MAX : (int)n;
+}
+
 int RuntimeInt(PCWSTR name, int fallback) {
     int result = fallback;
     AcquireSRWLockShared(&g_lock);
     if (auto it = g_values.find(name); it != g_values.end() && it->second.kind == JsonValue::kNumber) {
-        result = (int)it->second.number;
+        result = ToInt(it->second.number);
     }
     ReleaseSRWLockShared(&g_lock);
     return result;
@@ -148,7 +154,7 @@ int GetInt(const std::wstring& name) {
     if (auto it = g_values.find(name); it != g_values.end()) {
         const JsonValue& v = it->second;
         if (v.kind == JsonValue::kNumber || v.kind == JsonValue::kBool) {
-            result = (int)v.number;
+            result = ToInt(v.number);
             ReleaseSRWLockShared(&g_lock);
             return result;
         }
