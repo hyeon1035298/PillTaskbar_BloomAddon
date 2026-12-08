@@ -12934,6 +12934,7 @@ struct Island {
     float pillRadius = 0;
     bool pillSeen = false;
     RegionKey region;
+    bool passesInput = false;  // layered and transparent, see PassInput
     // The middle island has something to show. Without, it is still laid out,
     // the morph's start, but not drawn, hit or revealing.
     bool centerOn = true;
@@ -14320,7 +14321,26 @@ RECT SideRect(Island const& g, int i) {
     return g.sides[i].on ? g.sides[i].rect : RECT{};
 }
 
+// While the island grows into the pill the taskbar is out under it already, so
+// the window takes no input then and a click on the taskbar reaches it. Its
+// HTTRANSPARENT doesn't let real clicks through to the taskbar's XAML (as for
+// CutOverTaskbar), and a region cut out there would cut the morph drawn over the
+// pill. Layered at full opacity, it is drawn as before.
+void PassInput(Island& g, bool pass) {
+    if (pass == g.passesInput) {
+        return;
+    }
+    constexpr LONG_PTR kPass = WS_EX_LAYERED | WS_EX_TRANSPARENT;
+    LONG_PTR style = GetWindowLongPtrW(g.hwnd, GWL_EXSTYLE);
+    SetWindowLongPtrW(g.hwnd, GWL_EXSTYLE, pass ? style | kPass : style & ~kPass);
+    if (pass) {
+        SetLayeredWindowAttributes(g.hwnd, 0, 255, LWA_ALPHA);
+    }
+    g.passesInput = pass;
+}
+
 void SetRegion(Island& g) {
+    PassInput(g, g.phase == Phase::kExpanding);
     RegionKey key{g.phase, g.window, g.centerOn ? g.islandRect : RECT{}, g.pillBox,
                   {SideRect(g, 0), SideRect(g, 1)}};
     if (key == g.region) {
@@ -15487,9 +15507,9 @@ std::optional<LRESULT> Handle(Island& g, UINT msg, WPARAM wParam, LPARAM lParam)
             return MA_NOACTIVATE;
         case WM_NCHITTEST: {
             POINT pt{(short)LOWORD(lParam), (short)HIWORD(lParam)};
-            if ((g.phase == Phase::kExpanding || g.phase == Phase::kCollapsing) &&
-                PtInRect(&g.pillBox, pt)) {
-                // Passed on to the taskbar beneath, on this same thread.
+            if (g.phase == Phase::kCollapsing && PtInRect(&g.pillBox, pt)) {
+                // Passed on to the taskbar beneath, on this same thread (growing,
+                // the window takes no input at all: PassInput).
                 return HTTRANSPARENT;
             }
             break;
