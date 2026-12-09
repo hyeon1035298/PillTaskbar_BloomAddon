@@ -17131,26 +17131,34 @@ extern SRWLOCK g_looseWork;
 
 // The taskbar reads a pinned shortcut's icon as it is pinned and not again, whatever the
 // shell is told about the file: the folder is pinned anew in its own place. One pin per
-// app ID, so the old pin goes first, and the new one gets a second try.
+// app ID, so the old pin goes first, and the new one gets a second try, then a third once
+// the taskbar has settled. False when the folder is left without its pin.
 // `looseLast`: the loose folder goes to the end after it; one doing several folders sends
 // it there once, after the last.
-void RepinInPlace(const std::wstring& folder, bool looseLast = true) {
+bool RepinInPlace(const std::wstring& folder, bool looseLast = true) {
     ComPtr<IPinManagerInterop3> manager = PinManager();
     std::vector<Pin> pins = ReadPins();
     int index = FindFolderPin(pins, folder);
-    if (!manager || index < 0 || g_unloading) return;
+    if (!manager || index < 0 || g_unloading) return true;
     Unpin(manager.Get(), pins[index].pidl.get());
     Sleep(kPinSettleMs);
     bool ok = PinAt(manager.Get(), PidlFromPath(PinLnkPath(folder)).get(), index);
     if (!ok) ok = PinAt(manager.Get(), PidlFromPath(PinLnkPath(folder)).get(), index);
+    if (!ok) {
+        // A pin there by now counts, as when the old one never went.
+        Sleep(kPinSettleMs);
+        ok = FindFolderPin(ReadPins(), folder) >= 0 ||
+             PinAt(manager.Get(), PidlFromPath(PinLnkPath(folder)).get(), index);
+    }
     Wh_Log(L"repin %s at %d: %d", folder.c_str(), index, ok);
     Regroup(FolderKeys(folder));
-    if (!looseLast) return;
+    if (!looseLast) return ok;
     // A new pin's button comes after the buttons there are, the loose folder's too:
     // that one goes again, to the end.
     AcquireSRWLockExclusive(&g_looseWork);
     RegroupLoose(true);
     ReleaseSRWLockExclusive(&g_looseWork);
+    return ok;
 }
 
 // The taskbar keeps one pin per app ID, so a new icon goes into the pinned shortcut
@@ -17161,11 +17169,11 @@ bool SetFolderIcon(const std::wstring& folder, const IconLocation& icon, bool lo
     if (index >= 0) RestorePinLink(pins[index], folder);
     std::wstring pinned = index >= 0 ? PathFromPidl(pins[index].pidl.get()) : L"";
     ComPtr<IShellLinkW> link = pinned.empty() ? nullptr : LoadShellLink(pinned);
-    bool ok = link && SUCCEEDED(link->SetIconLocation(icon.path.c_str(), icon.index)) &&
-              SaveShellLink(link, pinned) && WritePinLnk(folder, icon);
-    if (ok) RepinInPlace(folder, looseLast);
+    bool saved = link && SUCCEEDED(link->SetIconLocation(icon.path.c_str(), icon.index)) &&
+                 SaveShellLink(link, pinned) && WritePinLnk(folder, icon);
+    bool ok = saved && RepinInPlace(folder, looseLast);  // false too when the pin was lost
     Wh_Log(L"icon of %s: %d", folder.c_str(), ok);
-    if (ok) bloom_link::Nudge();
+    if (saved) bloom_link::Nudge();
     return ok;
 }
 
