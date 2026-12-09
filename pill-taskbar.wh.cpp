@@ -27671,6 +27671,7 @@ std::vector<std::wstring> RecentFolders() {
 }
 
 void SetStatus(std::wstring text, int tone) {
+    if (!g_open || !g_open->chat) return;  // let go of: its layout failed
     g_open->chat->status = std::move(text);
     g_open->chat->tone = tone;
 }
@@ -28941,6 +28942,7 @@ bool StopShows(Chat const& c, bool typed) {
 // 보내기, ready with words (or a T3 question's picks); or 정지, waiting a while
 // once pressed.
 void DrawSendButton() {
+    if (!g_open) return;  // let go of: its layout failed
     auto& o = *g_open;
     bool typed = !ai_sessions::Tidy(std::wstring(o.chatBox.Text())).empty();
     bool stop = o.chat && StopShows(*o.chat, typed);
@@ -29314,6 +29316,7 @@ void OpenOutput(std::wstring const& id) {
     if (c.outputs.erase(id)) return RenderChat(true);
     c.outputs.emplace(id, nullptr);
     RenderChat(true);
+    if (!Ours()) return;  // let go of: its layout failed
     ReadOutput(id);
 }
 
@@ -29656,6 +29659,7 @@ void T3Tick() {
         if (c.t3SentAt && now - c.t3SentAt >= kT3SayWaitMs) {
             T3Said(c, false, L"failed");
             RenderChat(false);
+            if (!Ours()) return;  // let go of: its layout failed
         }
         if (c.t3StopAt && now - c.t3StopAt >= kT3StopWaitMs) {
             c.t3StopAt = 0;
@@ -30013,6 +30017,7 @@ void OpenChat(ai_sessions::Row const* r) {
     }
     core::DiagLine(L"Usage chat opens: %s", o.chat->fresh ? L"new" : o.chat->codex ? L"codex" : L"claude");
     RenderChat(true);
+    if (!Ours()) return;  // let go of: its layout failed
     LookChat();
     if (!wide) Widen(true);
     o.chatBox.Focus(FocusState::Programmatic);
