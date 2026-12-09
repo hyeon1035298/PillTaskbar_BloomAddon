@@ -25578,8 +25578,13 @@ std::wstring StartClaude(NewSession const& s, std::function<void(std::wstring)> 
     if (!SameFolder(shown, s.folder)) {
         Menu folders = ExpandMenu(u, pane.folder);
         Node const* item = nullptr;
+        // The folder itself when it is listed; a name holding it (a subfolder) only when not.
         for (auto const& n : folders.items) {
-            if (SameFolder(n.name, s.folder) || n.name.find(s.folder) != std::wstring::npos) item = &n;
+            if (SameFolder(n.name, s.folder)) {
+                item = &n;
+                break;
+            }
+            if (n.name.find(s.folder) != std::wstring::npos) item = &n;
         }
         if (item && Invoke(*item)) {
             Wait(300);
