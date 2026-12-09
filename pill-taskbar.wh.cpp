@@ -24321,6 +24321,9 @@ struct Conversation {
     bool skip = false;  // in a cut line, up to its end
     bool kept = false;  // read back: nothing is let go any more
     std::string partial;
+    // A line too long to keep whole, until its end is read: where it starts, and its start.
+    uint64_t longAt = 0;
+    std::string longHead;
     std::vector<std::shared_ptr<const Said>> said;
     std::unordered_map<std::wstring, Place> results;  // by the call's id
     // A question's answers by its call's id, question to answer.
@@ -24730,12 +24733,24 @@ bool Update(Conversation& c) {
             start = nl + 1;
             c.skip = false;
             if (first) c.begin = base + start;
+            if (!c.longHead.empty()) {
+                // Only tools' output is that long, and of it only its start and length count.
+                if (IsOutput(c, c.longHead)) TakeOutput(c, c.longHead, c.longAt, base + nl - c.longAt);
+                c.longHead.clear();
+            }
         }
         first = false;
         while (start < view.size()) {
             size_t next = view.find('\n', start);
             if (next == std::string_view::npos) {
-                c.partial.assign(view.substr(start));
+                if (view.size() - start <= kMaxLine) {
+                    c.partial.assign(view.substr(start));
+                } else {
+                    // Kept no longer: its start waits, and the rest is skipped up to its end.
+                    c.longAt = base + start;
+                    c.longHead.assign(view.substr(start, kPrefixBytes));
+                    c.skip = true;
+                }
                 break;
             }
             TakeLine(c, view.substr(start, next - start), base + start);
