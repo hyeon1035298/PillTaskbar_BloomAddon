@@ -7874,8 +7874,11 @@ void InstallWin32() {
 // Asks the taskbar to recompute its size and waits for the frame to be measured
 // with it. Not on the taskbar thread: the measure happens there.
 void Trigger(HWND taskbar) {
-    g_pendingMeasure = true;
+    // The event first: a measure between the two would take the flag and leave
+    // its signal to be cleared, and the wait would run out. One there now only
+    // ends the wait early.
     ResetEvent(g_measured);
+    g_pendingMeasure = true;
     // TrayUI::_HandleSettingChange, which then calls _StuckTrayChange.
     SendMessage(taskbar, WM_SETTINGCHANGE, SPI_SETLOGICALDPIOVERRIDE, 0);
     // Side taskbar: with every taskbar at a side no frame takes the height, so no
