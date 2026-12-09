@@ -5459,12 +5459,25 @@ std::wstring ClockText(bool seconds) {
                : L"";
 }
 
+// How many punctuation marks in the clock text stand between two digits, the
+// direction marks some locales put in the time left out: two in a time with
+// seconds, whatever the locale's separator ("H:mm:ss", "H.mm.ss").
+int DigitJoins(std::wstring text) {
+    std::erase_if(text, [](wchar_t ch) { return ch == 0x200E || ch == 0x200F; });
+    int joins = 0;
+    for (size_t i = 1; i + 1 < text.size(); i++) {
+        joins += iswpunct(text[i]) && iswdigit(text[i - 1]) && iswdigit(text[i + 1]);
+    }
+    return joins;
+}
+
 // The clock text's parts, one line each: split at its colons, at any other
 // punctuation between two digits (an "H.mm" locale's separator), line breaks and
 // spaces (a 12-hour clock's "PM" stands on a line of its own). A part that is a
 // lone digit (an "H:mm" format's hour) gets a leading zero, so the lines of a
 // side clock stand as wide as each other. `seconds` is set when they read as
-// hours, minutes and seconds: three parts, all digits.
+// hours, minutes and seconds: three parts, two separators between digits, and
+// the last part all digits (the first may carry a "下午" written against it).
 std::vector<std::wstring> ClockParts(std::wstring const& clock, bool& seconds) {
     std::vector<std::wstring> parts;
     std::wstring part;
@@ -5486,9 +5499,8 @@ std::vector<std::wstring> ClockParts(std::wstring const& clock, bool& seconds) {
             parts.push_back(std::exchange(part, {}));
         }
     }
-    seconds = parts.size() == 3 && std::ranges::all_of(parts, [](std::wstring const& p) {
-                  return std::ranges::all_of(p, [](wchar_t ch) { return iswdigit(ch) != 0; });
-              });
+    seconds = parts.size() == 3 && DigitJoins(clock) == 2 &&
+              std::ranges::all_of(parts.back(), [](wchar_t ch) { return iswdigit(ch) != 0; });
     return parts;
 }
 
@@ -5674,15 +5686,8 @@ void FormatClock(Controls::TextBlock const& time) {
         return;
     }
     std::wstring shown(time.Text());
-    // With seconds when three runs of digits stand joined by punctuation: the
-    // locale's separator may be other than ':' ("H.mm.ss").
-    std::wstring bare = shown;
-    std::erase_if(bare, [](wchar_t ch) { return ch == 0x200E || ch == 0x200F; });
-    int joins = 0;
-    for (size_t i = 1; i + 1 < bare.size(); i++) {
-        joins += iswpunct(bare[i]) && iswdigit(bare[i - 1]) && iswdigit(bare[i + 1]);
-    }
-    bool seconds = joins >= 2;
+    // With seconds when three runs of digits stand joined by punctuation.
+    bool seconds = DigitJoins(shown) >= 2;
     auto root = time.XamlRoot();
     if (core::IsSide(root)) {
         HWND taskbar = core::TaskbarOf(root);
