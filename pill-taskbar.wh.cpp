@@ -7963,6 +7963,11 @@ void NoteHeight() {
 }
 
 void Unapply() {
+    // Nothing to put back where this run never sized the taskbar: as when its hooks
+    // could not go in, where no measure would come to wait for either.
+    if (!g_height && !g_originalHeight) {
+        return;
+    }
     Apply(g_originalHeight ? g_originalHeight : 48);
 }
 
