@@ -826,7 +826,9 @@ constexpr PCWSTR kClockFont = L"vivo Sans EN VF";
 constexpr PCWSTR kTintResource = L"SystemChromeMediumColor";
 // The Bloom style's outline: one physical pixel of the theme's text color, faint.
 constexpr PCWSTR kEdgeResource = L"SystemBaseHighColor";
-constexpr double kEdgeOpacity = 0.08;
+// As XAML text, not formatted from a number: the C runtime's locale may write a
+// decimal comma.
+constexpr PCWSTR kEdgeOpacity = L"0.08";
 // Glass style, top to bottom. Light catches the rim at the top and, refracted
 // through the body, again at the bottom; the sides stay dim.
 struct GlassStop {
@@ -894,7 +896,7 @@ constexpr double kUsageBlockWidth = 52;
 constexpr double kUsageRowHeight = 16;
 constexpr double kUsageLineGap = 3;
 constexpr double kUsageBarHeight = 3;
-constexpr double kUsageBarRadius = 1;
+constexpr PCWSTR kUsageBarRadius = L"1";  // XAML text, as kEdgeOpacity
 constexpr double kUsageLogoSize = 14;
 constexpr double kUsageInitialSize = 11;  // an account without an icon shows its letter
 constexpr double kUsagePercentSize = 12;
@@ -2996,12 +2998,12 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
         } else if (settings::g.pill.style == settings::Style::kBloom && !host) {
             // Kept in the owner's resources, like the tint, to follow its theme.
             try {
-                m_edge = Markup::XamlReader::Load(winrt::hstring(
-                             L"<SolidColorBrush xmlns=\"http://schemas.microsoft.com/"
-                             L"winfx/2006/xaml/presentation\" Color=\"{ThemeResource " +
-                             std::wstring(theme::kEdgeResource) + L"}\" Opacity=\"" +
-                             std::to_wstring(theme::kEdgeOpacity) + L"\"/>"))
-                             .as<Media::SolidColorBrush>();
+                m_edge =
+                    Markup::XamlReader::Load(winrt::hstring(L"<SolidColorBrush xmlns=\"http://schemas.microsoft.com/"
+                                                            L"winfx/2006/xaml/presentation\" Color=\"{ThemeResource " +
+                                                            std::wstring(theme::kEdgeResource) + L"}\" Opacity=\"" +
+                                                            theme::kEdgeOpacity + L"\"/>"))
+                        .as<Media::SolidColorBrush>();
                 owner.Resources().Insert(box_value(m_key + L"Edge"), m_edge);
             } catch (...) {
                 Wh_Log(L"Edge brush failed: %08X", winrt::to_hresult());
@@ -11344,7 +11346,7 @@ View MakeView(std::wstring const& id, std::wstring const& markKey, Mark markKind
             mark = L"<TextBlock x:Name=\"Initial\" FontWeight=\"SemiBold\" "
                    L"VerticalAlignment=\"Center\"/>";
     }
-    std::wstring radius = std::to_wstring(theme::kUsageBarRadius);
+    std::wstring radius = theme::kUsageBarRadius;
     std::wstring xaml =
         L"<StackPanel xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/"
         L"presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\""
@@ -14277,19 +14279,17 @@ void Bind(Island& g) {
         bind(g.fillets[i], L"Scale",
              L"Lerp(Vector3(1, 1, 1), Vector3(0, 0, 1), m.Progress)");
     }
+    // The fractions as values, not in the text: a decimal comma in the C
+    // runtime's locale would break the expression.
+    m.InsertScalar(L"ShapeFade", theme::kIslandShapeFade);
+    m.InsertScalar(L"ContentOut", theme::kIslandContentOut);
     std::wstring hover = L" * m.Solid * Lerp(1, m.HoverOpacity, m.Hover)";
-    bind(g.shapes, L"Opacity",
-         L"Clamp((1 - m.Progress) / " + std::to_wstring(1 - theme::kIslandShapeFade) +
-             L", 0, 1)" + hover);
-    bind(g.content, L"Opacity",
-         L"Clamp(1 - m.Progress / " + std::to_wstring(theme::kIslandContentOut) +
-             L", 0, 1)" + hover);
+    bind(g.shapes, L"Opacity", L"Clamp((1 - m.Progress) / (1 - m.ShapeFade), 0, 1)" + hover);
+    bind(g.content, L"Opacity", L"Clamp(1 - m.Progress / m.ContentOut, 0, 1)" + hover);
     // The corner islands go as the middle one's content does, early on the way
     // out, and come back late on the way in.
     for (auto& d : g.sides) {
-        bind(d.root, L"Opacity",
-             L"Clamp(1 - m.Progress / " + std::to_wstring(theme::kIslandContentOut) +
-                 L", 0, 1)" + hover);
+        bind(d.root, L"Opacity", L"Clamp(1 - m.Progress / m.ContentOut, 0, 1)" + hover);
     }
 }
 
