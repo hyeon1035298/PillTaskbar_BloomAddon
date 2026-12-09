@@ -6186,7 +6186,10 @@ void WINAPI TrayUI_GetMinSize_Hook(void* pThis, HMONITOR monitor, SIZE* size) {
     // thickness as its width.
     if (g_height) {
         UINT dpiX = 0, dpiY = 0;
-        GetDpiForMonitor(monitor, 0, &dpiX, &dpiY);
+        // Without the monitor's DPI (a monitor just gone), Explorer's size stays.
+        if (FAILED(GetDpiForMonitor(monitor, 0, &dpiX, &dpiY)) || !dpiX || !dpiY) {
+            return;
+        }
         if (core::IsSideEdge(core::EdgeOfMonitor(monitor))) {
             size->cx = MulDiv(g_height, dpiX, 96);
         } else {
