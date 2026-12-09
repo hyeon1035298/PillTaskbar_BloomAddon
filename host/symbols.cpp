@@ -506,6 +506,10 @@ Download DownloadSymbolFile(const std::wstring& file,
         Log(L"%ls/%ls: server answered %lu", file.c_str(), key.c_str(), status);
         return d;
     }
+    // The file is there, so what follows is a download whichever limits reached the server: its body is read
+    // with the download's own wait between pieces (a check that finds the file turns into its download).
+    DWORD bodyWaitMs = static_cast<DWORD>(kDownloadTimeouts.receiveMs);
+    http.setOption(req.h, WINHTTP_OPTION_RECEIVE_TIMEOUT, &bodyWaitMs, sizeof(bodyWaitMs));
     uint64_t total = 0;
     wchar_t lenText[32];
     len = sizeof(lenText);
