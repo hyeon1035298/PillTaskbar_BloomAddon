@@ -33702,11 +33702,12 @@ void CALLBACK OnEdgesTimer(HWND, UINT, UINT_PTR, DWORD) {
 }
 
 // A settings change about to apply the edges, from any thread: the records
-// waiting for the timer are read first, so it applies both.
-void ReadPendingEdges() {
+// waiting for the timer are read first, so it applies both. True if it read any.
+bool ReadPendingEdges() {
     if (g_edgesPending.exchange(false)) {
-        ReadEdges();
+        return ReadEdges();
     }
+    return false;
 }
 
 // Taskbar thread: the file changed elsewhere (Bloom set a monitor's edge). At
@@ -35489,17 +35490,22 @@ namespace changes {
 constexpr LONGLONG kApplyAfterMs = 250;
 std::mutex g_lock;
 PTP_TIMER g_timer;
+// What the changes of a run ask of it, set as they come and taken by Apply, under
+// g_lock: the taskbar sized again.
+bool g_resize;
 
 void Apply() {
+    bool resize = std::exchange(g_resize, false);
     if (hooks::g_features.position) {
-        position::ReadPendingEdges();
+        // Monitors' edges read with the run move their taskbars: sized again too.
+        resize |= position::ReadPendingEdges();
         position::Apply();
     }
     core::RunOn(core::PrimaryTaskbar(), [] {
         entry::RestoreAll();
         entry::ApplyAll();
     });
-    if (hooks::g_features.size) {
+    if (hooks::g_features.size && resize) {
         size::ApplySettings();
     }
     if (hooks::g_features.folders) {
@@ -35556,6 +35562,9 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (settings::g == was) {
         return TRUE;
     }
+    // For the run that puts the changes on: the taskbar is sized again when its size
+    // or edge changed.
+    changes::g_resize |= settings::g.size != was.size || settings::g.pill.edge != was.pill.edge;
     // Only the islands' own settings: they take them where they are.
     settings::Settings rest = settings::g;
     rest.island = was.island;
