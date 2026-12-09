@@ -17510,9 +17510,11 @@ void JoinFolder(RESOLVEDWINDOW* window) {
         it->second.item = {window->pAppItemIdList ? ILCloneFull(window->pAppItemIdList) : nullptr,
                            PidlFree{}};
     }
-    if (joins)
+    if (joins) {
+        // Closed windows resolve no more: they go here, as in the loose record.
+        std::erase_if(g_running.windows, [](const auto& entry) { return !IsWindow(entry.first); });
         g_running.windows[window->hButtonWnd] = key;
-    else if (!joined)
+    } else if (!joined)
         left = g_running.windows.erase(window->hButtonWnd) > 0;
     if (!loose && !joined) g_running.loose.erase(window->hButtonWnd);
     ReleaseSRWLockExclusive(&g_lock);
