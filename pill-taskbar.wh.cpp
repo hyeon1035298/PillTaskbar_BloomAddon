@@ -21989,9 +21989,16 @@ std::wstring DropFolder(void* pThis, const wux::DragEventArgs& e) {
     return lastFolder;
 }
 
+// The four drag overrides work as one: a drop on a folder ends through OnDragLeave's original,
+// and a drag shown as "Into <folder>" has to end in OnDrop's hook. Without any of them the
+// taskbar keeps its own drops.
+bool HaveDragHooks() {
+    return OnDragEnter_Original && OnDragOver_Original && OnDrop_Original && OnDragLeave_Original;
+}
+
 // Over a folder's button the drop is taken as a link, "Into <folder>" on the cursor.
 void AcceptFolderDrag(void* pThis, void* args) {
-    if (g_unloading) return;
+    if (g_unloading || !HaveDragHooks()) return;
     try {
         wux::DragEventArgs e = DragArgs(args);
         std::wstring folder = DropFolder(pThis, e);
@@ -22021,7 +22028,7 @@ int WINAPI OnDragLeave_Hook(void* pThis, void* args) {
 }
 
 int WINAPI OnDrop_Hook(void* pThis, void* args) {
-    if (!g_unloading) {
+    if (!g_unloading && HaveDragHooks()) {
         try {
             NoteTaskbarThread();
             wux::DragEventArgs e = DragArgs(args);
