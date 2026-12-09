@@ -35346,6 +35346,10 @@ BOOL Wh_ModInit() {
     }
     if (!ok) {
         core::StopDiag();
+        // No Uninit follows a failed start: the event size::InstallWin32 made goes here.
+        if (HANDLE measured = std::exchange(size::g_measured, nullptr)) {
+            CloseHandle(measured);
+        }
     }
     return ok;
 }
@@ -35458,6 +35462,10 @@ void Wh_ModUninit() {
     if (!g_shellHost) {
         folders::WaitForWork();  // their workers run for the usage details too
         size::WaitForHooks();
+        // The hooks are off and out, and no size change runs any more: none signals it.
+        if (HANDLE measured = std::exchange(size::g_measured, nullptr)) {
+            CloseHandle(measured);
+        }
         core::WaitForPosted();
         pill::WaitForGlass();
         island::WaitForDropTargets();
