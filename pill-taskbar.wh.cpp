@@ -30278,15 +30278,23 @@ Controls::Grid BuildChat(folders::Popup& p) {
             if (e.Key() != winrt::Windows::System::VirtualKey::Enter || !Ours() || !g_open->chat) return;
             e.Handled(true);
             std::wstring path = ai_sessions::Tidy(std::wstring(g_open->folderBox.Text()));
-            DWORD attributes = path.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(path.c_str());
-            if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-                SetStatus(L"해당 폴더가 없습니다", 2);
-            } else {
-                g_open->chat->folder = path;
-                g_open->chat->menu.clear();
-                SetStatus(L"", 0);
-            }
-            core::Post([] { core::Guard(L"Usage chat folder set", [] { RenderChat(false); }); });
+            // Looked up on a worker: a path on a server that doesn't answer holds the call a long while.
+            folders::StartJob([path, generation = g_open->chat->generation] {
+                DWORD attributes = path.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(path.c_str());
+                core::Post([path, attributes, generation] {
+                    core::Guard(L"Usage chat folder set", [&] {
+                        if (!Ours() || !g_open->chat || g_open->chat->generation != generation) return;
+                        if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+                            SetStatus(L"해당 폴더가 없습니다", 2);
+                        } else {
+                            g_open->chat->folder = path;
+                            g_open->chat->menu.clear();
+                            SetStatus(L"", 0);
+                        }
+                        RenderChat(false);
+                    });
+                });
+            });
         });
     }));
     // Scrolled near the top, the part of the log before comes in.
