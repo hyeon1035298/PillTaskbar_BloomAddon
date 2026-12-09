@@ -35491,20 +35491,23 @@ constexpr LONGLONG kApplyAfterMs = 250;
 std::mutex g_lock;
 PTP_TIMER g_timer;
 // What the changes of a run ask of it, set as they come and taken by Apply, under
-// g_lock: the taskbar sized again.
+// g_lock: every feature off the taskbars and back on, the taskbar sized again.
+bool g_reattach;
 bool g_resize;
 
 void Apply() {
     bool resize = std::exchange(g_resize, false);
-    if (hooks::g_features.position) {
-        // Monitors' edges read with the run move their taskbars: sized again too.
-        resize |= position::ReadPendingEdges();
-        position::Apply();
+    if (std::exchange(g_reattach, false)) {
+        if (hooks::g_features.position) {
+            // Monitors' edges read with the run move their taskbars: sized again too.
+            resize |= position::ReadPendingEdges();
+            position::Apply();
+        }
+        core::RunOn(core::PrimaryTaskbar(), [] {
+            entry::RestoreAll();
+            entry::ApplyAll();
+        });
     }
-    core::RunOn(core::PrimaryTaskbar(), [] {
-        entry::RestoreAll();
-        entry::ApplyAll();
-    });
     if (hooks::g_features.size && resize) {
         size::ApplySettings();
     }
@@ -35520,8 +35523,10 @@ void CALLBACK ApplyLater(PTP_CALLBACK_INSTANCE, PVOID, PTP_TIMER) {
     }
 }
 
-// Under g_lock.
-void Schedule() {
+// Under g_lock. `reattach`: more than the folders' settings changed, so the run
+// takes every feature off the taskbars and puts it back.
+void Schedule(bool reattach) {
+    g_reattach |= reattach;
     if (!g_timer) {
         g_timer = CreateThreadpoolTimer(ApplyLater, nullptr, nullptr);
     }
@@ -35562,11 +35567,32 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (settings::g == was) {
         return TRUE;
     }
+    auto const& now = settings::g;
+    // Read where they are used, each time (tray.centerStill by center::LoadSettings
+    // above): nothing goes on again for them.
+    settings::Settings rest = now;
+    rest.tray.centerStill = was.tray.centerStill;
+    rest.usage.sessions = was.usage.sessions;
+    rest.usage.chat = was.usage.chat;
+    rest.autohide.revealZone = was.autohide.revealZone;
+    rest.autohide.showDelay = was.autohide.showDelay;
+    rest.autohide.hideDelay = was.autohide.hideDelay;
+    rest.autohide.keepHiddenForBloom = was.autohide.keepHiddenForBloom;
+    rest.autohide.keepHiddenOnFlash = was.autohide.keepHiddenOnFlash;
+    if (rest == was) {
+        return TRUE;
+    }
     // For the run that puts the changes on: the taskbar is sized again when its size
     // or edge changed.
-    changes::g_resize |= settings::g.size != was.size || settings::g.pill.edge != was.pill.edge;
+    changes::g_resize |= now.size != was.size || now.pill.edge != was.pill.edge;
+    // Only the folders' own settings: the taskbars stay as they are.
+    settings::Settings others = rest;
+    others.folders = was.folders;
+    if (others == was) {
+        changes::Schedule(false);
+        return TRUE;
+    }
     // Only the islands' own settings: they take them where they are.
-    settings::Settings rest = settings::g;
     rest.island = was.island;
     if (rest == was) {
         if (!hooks::g_features.island || core::Post([] {
@@ -35576,7 +35602,7 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
             })) {
             return TRUE;
         }
-        changes::Schedule();
+        changes::Schedule(true);
         return TRUE;
     }
     // The style (with or without the islands' settings): drawn again in place. Taking
@@ -35586,6 +35612,6 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (rest == was && core::Post(entry::Restyle)) {
         return TRUE;
     }
-    changes::Schedule();
+    changes::Schedule(true);
     return TRUE;
 }
