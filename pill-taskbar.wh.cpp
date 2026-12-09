@@ -13108,6 +13108,7 @@ struct Spot {
 // Monitor id → its places.
 [[clang::no_destroy]] std::unordered_map<std::wstring, Spot> g_places;
 bool g_placesRead = false;  // looked for the file since the islands started
+bool g_placesKnown = false;  // g_places is the file's, read in full since then
 
 namespace wdj = winrt::Windows::Data::Json;
 
@@ -13120,6 +13121,7 @@ void ReadPlaces() {
         Wh_Log(L"prefs.json not read: island places kept");
         return;
     }
+    g_placesKnown = true;
     g_places.clear();
     auto places = usage::Field(root, kPlacesField, wdj::JsonValueType::Object);
     if (!places) {
@@ -13190,6 +13192,7 @@ void OnPrefsChanged() {
 void OnPrefsLost() {
     g_places.clear();
     g_placesRead = false;
+    g_placesKnown = false;
     SyncAll();
 }
 
@@ -13208,6 +13211,7 @@ void UnwatchPlaces() {
     prefs::Unwatch(OnPrefsChanged);
     g_places.clear();
     g_placesRead = false;
+    g_placesKnown = false;
 }
 
 // The monitor's id and name in the file (prefs::MonitorKey).
@@ -13223,8 +13227,10 @@ void NotePlaceMonitor(Island& g, HMONITOR monitor) {
     g.placeId = id;
     g.placeName = name;
     // A monitor Bloom doesn't list yet is listed, in the middle, so its place
-    // can be set there before it's ever dragged.
-    if (prefs::Watching() && !g_places.contains(id)) {
+    // can be set there before it's ever dragged. Only after the file was read:
+    // one held at the first read would look empty, and the middle would be
+    // written over a place it has.
+    if (prefs::Watching() && g_placesKnown && !g_places.contains(id)) {
         g_places[id] = Spot{};
         SavePlace(g);
     }
