@@ -25632,13 +25632,21 @@ Node ButtonWhere(Ui& u, std::function<bool(std::wstring const&)> const& match) {
     return {};
 }
 
+// The words then go to whatever thread is on screen, so two items with the title, or one
+// that does not open, stop it here.
 bool OpenCodexThread(Ui& u, std::wstring const& title, std::wstring& why) {
-    Node thread = ButtonWhere(u, [&](std::wstring const& name) { return name == title; });
-    if (!thread) {
+    std::vector<Node> threads;
+    for (auto& n : u.All({UIA_ButtonControlTypeId, UIA_MenuItemControlTypeId, UIA_RadioButtonControlTypeId})) {
+        if (n.name == title) threads.push_back(n);
+    }
+    if (threads.size() > 1) {
+        why = L"Codex 앱에 같은 제목의 항목이 둘 이상이라 고를 수 없습니다";
+        return false;
+    }
+    if (threads.empty() || !Invoke(threads[0])) {
         why = L"Codex 앱 사이드바에 이 스레드가 없습니다";
         return false;
     }
-    Invoke(thread);
     Wait(800);
     return true;
 }
