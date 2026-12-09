@@ -29767,6 +29767,10 @@ void Send() {
     } else if (c.fresh) {
         app_drive::NewSession s;
         s.folder = c.folder;
+        // The session starts in the folder shown. A folder still being looked up is let go: taken afterwards, it
+        // would name a folder the session isn't in and wipe this send's status line.
+        ++g_folderLookup;
+        g_folderAsked.clear();
         s.text = text;
         int index = -1;
         if (!c.model.empty()) s.model = LabelsOf(c, app_drive::Change::kModel, c.model, index);
