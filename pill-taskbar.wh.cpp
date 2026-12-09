@@ -26162,6 +26162,12 @@ struct Open {
 // Set when the popup hooked the tray's hide timer itself (the folders, which do
 // it otherwise, are off); undone as the meter goes.
 bool g_ownsTimerHook = false;
+// The chat folder box's lookup whose answer is taken: each Enter, a folder picked
+// from the list and a chat opened move it on, so a slow answer that comes after them
+// changes nothing. Kept across openings, so one opening's answer never lands in the
+// next. `g_folderAsked` is that lookup's path while its answer is out. Taskbar thread.
+uint32_t g_folderLookup = 0;
+[[clang::no_destroy]] std::wstring g_folderAsked;
 
 bool Ours() {
     return folders::g_popup && folders::g_popup->model.folder == kKey && g_open;
@@ -29980,6 +29986,8 @@ void OpenChat(ai_sessions::Row const* r) {
     if (!o.chatColumn) return;
     Chat c;
     c.generation = ++o.chatGeneration;
+    ++g_folderLookup;
+    g_folderAsked.clear();
     if (r) {
         c.key = KeyOf(*r);
         c.codex = r->source == ai_sessions::Source::kCodex;
@@ -30072,6 +30080,8 @@ void ChatAct(std::wstring const& tag) {
         if (i < g_open->chatFolders.size()) {
             c.folder = g_open->chatFolders[i];
             c.menu.clear();
+            ++g_folderLookup;
+            g_folderAsked.clear();
         }
     }
     RenderChat(false);
@@ -30278,11 +30288,16 @@ Controls::Grid BuildChat(folders::Popup& p) {
             if (e.Key() != winrt::Windows::System::VirtualKey::Enter || !Ours() || !g_open->chat) return;
             e.Handled(true);
             std::wstring path = ai_sessions::Tidy(std::wstring(g_open->folderBox.Text()));
+            if (!path.empty() && path == g_folderAsked) return;  // its answer is still out
+            uint32_t lookup = ++g_folderLookup;
+            g_folderAsked = path;
             // Looked up on a worker: a path on a server that doesn't answer holds the call a long while.
-            folders::StartJob([path, generation = g_open->chat->generation] {
+            folders::StartJob([path, lookup, generation = g_open->chat->generation] {
                 DWORD attributes = path.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(path.c_str());
-                core::Post([path, attributes, generation] {
+                core::Post([path, attributes, lookup, generation] {
                     core::Guard(L"Usage chat folder set", [&] {
+                        if (lookup != g_folderLookup) return;
+                        g_folderAsked.clear();
                         if (!Ours() || !g_open->chat || g_open->chat->generation != generation) return;
                         if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
                             SetStatus(L"해당 폴더가 없습니다", 2);
