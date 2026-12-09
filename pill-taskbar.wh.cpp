@@ -20044,9 +20044,12 @@ wux::Controls::TextBox BuildNameField(Popup& p) {
         if (!IsValidFolderName(typed)) return box.Text(FolderName(folder));
         StartJob([folder, typed] {
             std::wstring renamed = RenameFolderTo(folder, typed);
-            RunOnTaskbar([folder, renamed] {
-                if (g_popup && g_popup->model.folder == folder && !renamed.empty())
+            RunOnTaskbar([folder, typed, renamed] {
+                if (!g_popup || g_popup->model.folder != folder) return;
+                if (!renamed.empty())
                     g_popup->model.folder = renamed;
+                else if (g_popup->name && std::wstring{g_popup->name.Text()} == typed)
+                    g_popup->name.Text(FolderName(folder));  // the folder kept its name
             });
         });
     };
