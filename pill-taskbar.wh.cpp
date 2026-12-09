@@ -24321,9 +24321,12 @@ struct Conversation {
     bool skip = false;  // in a cut line, up to its end
     bool kept = false;  // read back: nothing is let go any more
     std::string partial;
-    // A line too long to keep whole, until its end is read: where it starts, and its start.
+    // A line of tools' output too long to keep whole, until its end is read: where
+    // it starts, its start, the calls whose output it holds, and its last bytes read.
     uint64_t longAt = 0;
     std::string longHead;
+    std::vector<std::wstring> longIds;
+    std::string longTail;
     std::vector<std::shared_ptr<const Said>> said;
     std::unordered_map<std::wstring, Place> results;  // by the call's id
     // A question's answers by its call's id, question to answer.
@@ -24504,10 +24507,34 @@ std::vector<std::wstring> OutputIds(Conversation const& c, std::string_view line
     return ids;
 }
 
+// The ids in the next part of a long line of tools' output, added to `longIds`;
+// the part's last bytes wait in `longTail`, so an id cut by a read is found too.
+void LongIds(Conversation& c, std::string_view part) {
+    constexpr size_t kSeam = 160;  // more than a key and an id of up to 128 bytes
+    std::string seam = c.longTail;
+    seam.append(part.substr(0, kSeam));
+    for (std::string_view text : {std::string_view(seam), part}) {
+        for (auto& id : OutputIds(c, text)) {
+            if (c.longIds.size() < 64 && std::ranges::find(c.longIds, id) == c.longIds.end()) {
+                c.longIds.push_back(std::move(id));
+            }
+        }
+    }
+    if (part.size() >= kSeam) {
+        c.longTail.assign(part.substr(part.size() - kSeam));
+    } else {
+        c.longTail.assign(seam, seam.size() > kSeam ? seam.size() - kSeam : 0);
+    }
+}
+
 // A line of tools' output, `length` long from `at`, of which `line` is all or
-// the start: where each call's output is, and a question's answers.
-void TakeOutput(Conversation& c, std::string_view line, uint64_t at, uint64_t length) {
-    auto ids = OutputIds(c, line);
+// the start, holding the output of the calls `ids`: where each call's output
+// is, and a question's answers.
+void TakeOutput(Conversation& c,
+                std::string_view line,
+                uint64_t at,
+                uint64_t length,
+                std::vector<std::wstring> const& ids) {
     for (auto const& id : ids) c.results[id] = {at, length};
     std::vector<std::pair<std::wstring, std::wstring>> found;
     std::wstring answered;
@@ -24546,6 +24573,11 @@ void TakeOutput(Conversation& c, std::string_view line, uint64_t at, uint64_t le
             break;
         }
     }
+}
+
+// The same, for the calls whose ids are in `line`.
+void TakeOutput(Conversation& c, std::string_view line, uint64_t at, uint64_t length) {
+    TakeOutput(c, line, at, length, OutputIds(c, line));
 }
 
 void TakeClaude(Conversation& c, wdj::JsonObject const& r, int64_t at, uint64_t line) {
@@ -24728,15 +24760,19 @@ bool Update(Conversation& c) {
                 // A line longer than the tail: the parts before it start at its start.
                 if (first) c.begin = LineStart(file.get(), base);
                 first = false;
+                if (!c.longHead.empty()) LongIds(c, view);
                 continue;
             }
             start = nl + 1;
             c.skip = false;
             if (first) c.begin = base + start;
             if (!c.longHead.empty()) {
-                // Only tools' output is that long, and of it only its start and length count.
-                if (IsOutput(c, c.longHead)) TakeOutput(c, c.longHead, c.longAt, base + nl - c.longAt);
+                // Each call in it is noted at the whole line's place and length.
+                LongIds(c, view.substr(0, nl));
+                TakeOutput(c, c.longHead, c.longAt, base + nl - c.longAt, c.longIds);
                 c.longHead.clear();
+                c.longIds.clear();
+                c.longTail.clear();
             }
         }
         first = false;
@@ -24746,9 +24782,14 @@ bool Update(Conversation& c) {
                 if (view.size() - start <= kMaxLine) {
                     c.partial.assign(view.substr(start));
                 } else {
-                    // Kept no longer: its start waits, and the rest is skipped up to its end.
-                    c.longAt = base + start;
-                    c.longHead.assign(view.substr(start, kPrefixBytes));
+                    // Kept no longer, and skipped up to its end. Only tools' output is that
+                    // long: its place, its start and its calls' ids wait for the end.
+                    std::string_view head = view.substr(start, kPrefixBytes);
+                    if (IsOutput(c, head)) {
+                        c.longAt = base + start;
+                        c.longHead.assign(head);
+                        LongIds(c, view.substr(start));
+                    }
                     c.skip = true;
                 }
                 break;
