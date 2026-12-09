@@ -13013,6 +13013,12 @@ struct Island {
     com_ptr<IWICBitmap> art;
     UINT artWidth = 0, artHeight = 0;
     int artId = 0;
+    // `art` on the device, made as it is first drawn; the usage icons there too,
+    // by the icon each was made from, which it keeps alive so that no other icon
+    // takes its address. Dropped with the art, once only this holds their icon or
+    // as they pass kTextsKept, on device loss and with the island.
+    com_ptr<ID2D1Bitmap1> artBitmap;
+    std::vector<std::pair<std::shared_ptr<const usage::IconPixels>, com_ptr<ID2D1Bitmap1>>> iconBitmaps;
 
     // MakeText's formats and texts by what they are made from, so a Sync that
     // changes no text makes no DirectWrite objects (each is the same whenever made).
@@ -13423,6 +13429,8 @@ bool DeviceLost(winrt::hresult hr) {
 void Recover(Island& g) {
     g.formats.clear();
     g.texts.clear();
+    g.artBitmap = nullptr;
+    g.iconBitmaps.clear();
     CreateDevice(g);
     check_hresult(g.graphics.as<ICompositionGraphicsDeviceInterop>()
                       ->SetRenderingDevice(g.device.get()));
@@ -13480,10 +13488,10 @@ void DrawArt(Island& g,
              float size,
              Color placeholder) {
     D2D1_ELLIPSE circle{{left + size / 2, top + size / 2}, size / 2, size / 2};
-    com_ptr<ID2D1Bitmap1> bitmap;
-    if (g.art && FAILED(dc->CreateBitmapFromWicBitmap(g.art.get(), bitmap.put()))) {
-        bitmap = nullptr;
+    if (g.art && !g.artBitmap && FAILED(dc->CreateBitmapFromWicBitmap(g.art.get(), g.artBitmap.put()))) {
+        g.artBitmap = nullptr;
     }
+    com_ptr<ID2D1Bitmap1> bitmap = g.artBitmap;
     if (!bitmap || !g.artWidth || !g.artHeight) {
         dc->FillEllipse(&circle, Brush(dc, placeholder, kPlaceholderAlpha).get());
         return;
@@ -13534,16 +13542,28 @@ void DrawSystem(Island& g, ID2D1DeviceContext* dc, int kind, int percent, int st
     dc->DrawRoundedRectangle(&outline, ink.get(), stroke, nullptr);
 
     std::wstring number = std::to_wstring(percent);
+    // The format by its size, kept with MakeText's under a key of its own.
+    float em = (percent >= 100 ? 7.8f : 10.0f) * u;
+    uint32_t emBits;
+    memcpy(&emBits, &em, sizeof(emBits));
+    std::wstring key = L"system\x1F" + std::to_wstring(emBits);
     com_ptr<IDWriteTextFormat> format;
+    if (auto it = g.formats.find(key); it != g.formats.end()) {
+        format = it->second.format;
+    } else if (SUCCEEDED(g.dwrite->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_BOLD,
+                                                    DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, em, L"",
+                                                    format.put())) &&
+               SUCCEEDED(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP))) {
+        if (g.formats.size() >= kTextsKept) {
+            g.formats.clear();
+        }
+        g.formats.emplace(key, Island::Format{format});
+    } else {
+        return;
+    }
     com_ptr<IDWriteTextLayout> layout;
     DWRITE_OVERHANG_METRICS over{};
-    if (FAILED(g.dwrite->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_BOLD,
-                                          DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-                                          (percent >= 100 ? 7.8f : 10.0f) * u, L"",
-                                          format.put())) ||
-        FAILED(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)) ||
-        FAILED(g.dwrite->CreateTextLayout(number.c_str(), (UINT32)number.size(), format.get(), 0,
-                                          0, layout.put())) ||
+    if (FAILED(g.dwrite->CreateTextLayout(number.c_str(), (UINT32)number.size(), format.get(), 0, 0, layout.put())) ||
         FAILED(layout->GetOverhangMetrics(&over))) {
         return;
     }
@@ -13574,17 +13594,43 @@ constexpr double kColumnGap = 9;      // between items
 constexpr double kColumnLogoGap = 2;  // a logo to its number
 constexpr double kColumnSystemInset = 2;  // the memory and CPU icons off each long side
 
+// A usage icon as a bitmap on the island's device, made the first time it is drawn.
+com_ptr<ID2D1Bitmap1> IconOnDevice(Island& g,
+                                   ID2D1DeviceContext* dc,
+                                   std::shared_ptr<const usage::IconPixels> const& icon) {
+    for (auto const& [kept, bitmap] : g.iconBitmaps) {
+        if (kept == icon) {
+            return bitmap;
+        }
+    }
+    UINT px = icon->size;
+    com_ptr<ID2D1Bitmap1> bitmap;
+    auto props = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,
+                                         D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+    if (FAILED(dc->CreateBitmap({px, px}, icon->bgra.data(), px * 4, &props, bitmap.put()))) {
+        return nullptr;
+    }
+    // Those of icons nothing else holds any more (read again, or of another color) go.
+    std::erase_if(g.iconBitmaps, [](auto const& kept) { return kept.first.use_count() == 1; });
+    if (g.iconBitmaps.size() >= kTextsKept) {
+        g.iconBitmaps.clear();
+    }
+    g.iconBitmaps.emplace_back(icon, bitmap);
+    return bitmap;
+}
+
 // The usage account's logo in its `size` square at (x, top), as the row draws it.
-void DrawLogo(ID2D1DeviceContext* dc, Meter const& m, float x, float top, float opacity,
-              Color textColor, ID2D1Brush* ink) {
+void DrawLogo(Island& g,
+              ID2D1DeviceContext* dc,
+              Meter const& m,
+              float x,
+              float top,
+              float opacity,
+              Color textColor,
+              ID2D1Brush* ink) {
     if (m.icon) {
         UINT px = m.icon->size;
-        com_ptr<ID2D1Bitmap1> bitmap;
-        auto props = D2D1::BitmapProperties1(
-            D2D1_BITMAP_OPTIONS_NONE,
-            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
-        if (SUCCEEDED(dc->CreateBitmap({px, px}, m.icon->bgra.data(), px * 4, &props,
-                                       bitmap.put()))) {
+        if (auto bitmap = IconOnDevice(g, dc, m.icon)) {
             float left = std::round(x + (m.logoSize - px) / 2);
             float y = std::round(top + (m.logoSize - px) / 2);
             D2D1_RECT_F dest{left, y, left + px, y + px};
@@ -13648,7 +13694,7 @@ void DrawColumn(Island& g,
             float opacity = m.dim ? (float)theme::kUsageDimOpacity : 1.0f;
             auto ink = Brush(dc, textColor, opacity);
             auto figure = Brush(dc, m.color, opacity);
-            DrawLogo(dc, m, middle(m.logoSize), y, opacity, textColor, ink.get());
+            DrawLogo(g, dc, m, middle(m.logoSize), y, opacity, textColor, ink.get());
             float numberTop = y + m.logoSize + logoGap;
             float pitch = m.width - m.logoSize - logoGap;
             dc->DrawTextLayout({inkAt(m.percent), numberTop + (pitch - m.percent.height) / 2},
@@ -13716,12 +13762,7 @@ void DrawContent(Island& g,
             float top = std::round((h - m.logoSize) / 2);
             if (m.icon) {
                 UINT px = m.icon->size;
-                com_ptr<ID2D1Bitmap1> bitmap;
-                auto props = D2D1::BitmapProperties1(
-                    D2D1_BITMAP_OPTIONS_NONE,
-                    D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
-                if (SUCCEEDED(dc->CreateBitmap({px, px}, m.icon->bgra.data(), px * 4, &props,
-                                               bitmap.put()))) {
+                if (auto bitmap = IconOnDevice(g, dc, m.icon)) {
                     D2D1_RECT_F dest{x, top, x + px, top + px};
                     dc->DrawBitmap(bitmap.get(), &dest, opacity,
                                    D2D1_INTERPOLATION_MODE_LINEAR, nullptr, nullptr);
@@ -15149,6 +15190,7 @@ void ShowMedia(Island& g, media::Snapshot const& s) {
     if (s.artChanged || !s.visible) {
         bool had = (bool)g.art;
         g.art = nullptr;
+        g.artBitmap = nullptr;
         if (s.visible && s.artBytes) {
             core::Guard(L"Island art", [&] { DecodeArt(g, s.artBytes); });
         }
@@ -16003,6 +16045,8 @@ void Teardown(Island& g) {
     close(g.surface);
     close(g.filletSurfaces[0]);
     close(g.filletSurfaces[1]);
+    g.artBitmap = nullptr;
+    g.iconBitmaps.clear();
     close(g.graphics);
     close(g.compositor);
     if (g.hwnd) {
