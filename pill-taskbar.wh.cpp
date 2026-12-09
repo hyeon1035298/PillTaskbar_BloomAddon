@@ -14374,8 +14374,8 @@ void Settle(Island& g, bool out) {
 }
 
 // Idle, the island's shape (which is also what DWM shows); morphing, the
-// whole window the shape moves over; out, only where the island sticks out
-// of the pill, usually nothing, so the taskbar gets the pointer.
+// whole window the shape moves over; out, nothing, so the taskbar and what
+// is beside it get the pointer.
 // A corner island's place while it counts, else nothing.
 RECT SideRect(Island const& g, int i) {
     return g.sides[i].on ? g.sides[i].rect : RECT{};
@@ -14428,15 +14428,11 @@ void SetRegion(Island& g) {
                 add(d.shape, d.rect);
             }
         }
-        if (g.phase == Phase::kOut && !g.pillSeen) {
+        // Out, the island is unseen (its opacity follows the morph to nothing):
+        // a part of it past the pill would take the clicks meant for what is
+        // under it.
+        if (g.phase == Phase::kOut) {
             SetRectRgn(rgn, 0, 0, 0, 0);
-        } else if (g.phase == Phase::kOut) {
-            RECT p = g.pillBox;
-            OffsetRect(&p, -g.window.left, -g.window.top);
-            if (HRGN pill = CreateRectRgnIndirect(&p)) {
-                CombineRgn(rgn, rgn, pill, RGN_DIFF);
-                DeleteObject(pill);
-            }
         }
     }
     if (rgn && SetWindowRgn(g.hwnd, rgn, TRUE)) {
