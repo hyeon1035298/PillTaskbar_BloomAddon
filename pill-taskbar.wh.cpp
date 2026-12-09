@@ -16509,13 +16509,18 @@ void WriteOrder(const std::wstring& dir, const std::vector<std::wstring>& names)
 }
 
 // `.appids` lines are "<file name>\t<app ID>": the taskbar's own ID for an app that
-// came from the taskbar, which its windows resolve to.
-std::wstring RecordedAppId(const std::wstring& dir, const std::wstring& fileName) {
-    for (const std::wstring& line : ReadListFile(dir, kAppIdsFile))
+// came from the taskbar, which its windows resolve to. `lines`: the file, read once for
+// several items.
+std::wstring RecordedAppId(const std::vector<std::wstring>& lines, const std::wstring& fileName) {
+    for (const std::wstring& line : lines)
         if (line.size() > fileName.size() && line[fileName.size()] == L'\t' &&
             line.starts_with(fileName))
             return line.substr(fileName.size() + 1);
     return {};
+}
+
+std::wstring RecordedAppId(const std::wstring& dir, const std::wstring& fileName) {
+    return RecordedAppId(ReadListFile(dir, kAppIdsFile), fileName);
 }
 
 void RecordAppId(const std::wstring& dir, const std::wstring& fileName, const std::wstring& appId) {
@@ -17329,13 +17334,15 @@ std::wstring AppsFolderId(IShellLinkW* link) {
 
 // Every key a folder item's app may resolve to: the taskbar's ID from when it was
 // pinned, the shortcut's target (a program, or a Store app whose name in the Apps
-// folder is its app ID), and an app ID the shortcut sets.
-std::vector<std::wstring> ItemKeys(const std::wstring& dir, const std::wstring& fileName) {
+// folder is its app ID), and an app ID the shortcut sets. `appIds`: the folder's .appids.
+std::vector<std::wstring> ItemKeys(const std::wstring& dir,
+                                   const std::wstring& fileName,
+                                   const std::vector<std::wstring>& appIds) {
     std::vector<std::wstring> keys;
     auto add = [&](const std::wstring& key) {
         if (!key.empty()) keys.push_back(AppKey(key));
     };
-    add(RecordedAppId(dir, fileName));
+    add(RecordedAppId(appIds, fileName));
     if (ComPtr<IShellLinkW> link = LoadShellLink(dir + L"\\" + fileName)) {
         wchar_t target[MAX_PATH] = L"";
         if (link->GetPath(target, MAX_PATH, nullptr, 0) == S_OK)
@@ -17350,6 +17357,10 @@ std::vector<std::wstring> ItemKeys(const std::wstring& dir, const std::wstring& 
         }
     }
     return keys;
+}
+
+std::vector<std::wstring> ItemKeys(const std::wstring& dir, const std::wstring& fileName) {
+    return ItemKeys(dir, fileName, ReadListFile(dir, kAppIdsFile));
 }
 
 std::vector<std::wstring> FolderKeys(const std::wstring& folder) {
@@ -17806,19 +17817,27 @@ void Regroup(const std::vector<std::wstring>& keys) {
     if (!missed.empty() && !g_unloading) Reannounce(missed, false);
 }
 
-// Open windows of a folder item, topmost first.
-std::vector<HWND> ItemWindows(const std::wstring& dir, const std::wstring& fileName) {
-    std::vector<std::wstring> keys = ItemKeys(dir, fileName);
+// Open windows of a folder item, topmost first. `appIds` (the folder's .appids) and `shown`
+// (TaskbarWindows) are read once for several items.
+std::vector<HWND> ItemWindows(const std::wstring& dir,
+                              const std::wstring& fileName,
+                              const std::vector<std::wstring>& appIds,
+                              const std::vector<HWND>& shown) {
+    std::vector<std::wstring> keys = ItemKeys(dir, fileName, appIds);
     std::vector<HWND> grouped;
     AcquireSRWLockShared(&g_lock);
     for (const auto& [window, key] : g_running.windows)
         if (std::find(keys.begin(), keys.end(), key) != keys.end()) grouped.push_back(window);
     ReleaseSRWLockShared(&g_lock);
     std::vector<HWND> windows;
-    for (HWND window : TaskbarWindows())
+    for (HWND window : shown)
         if (std::find(grouped.begin(), grouped.end(), window) != grouped.end())
             windows.push_back(window);
     return windows;
+}
+
+std::vector<HWND> ItemWindows(const std::wstring& dir, const std::wstring& fileName) {
+    return ItemWindows(dir, fileName, ReadListFile(dir, kAppIdsFile), TaskbarWindows());
 }
 
 // Brings `window` (or the dialog it is showing) to the front.
@@ -19417,10 +19436,12 @@ AppMenuModel LoadAppMenu(const std::wstring& folder, PopupItem app, int iconSize
 PopupModel LoadPopupModel(const std::wstring& folder, int iconSize) {
     if (IsLoose(folder)) return LoadLooseModel(iconSize);
     PopupModel model{folder};
+    std::vector<std::wstring> appIds = ReadListFile(folder, kAppIdsFile);
+    std::vector<HWND> shown = TaskbarWindows();
     for (MenuItem& item : LoadItems(folder, 0)) {
         PopupItem popupItem{item.path, item.fileName, item.label};
         if (IconPixels(item.path, iconSize, &popupItem.icon)) popupItem.iconSize = iconSize;
-        popupItem.running = !ItemWindows(folder, item.fileName).empty();
+        popupItem.running = !ItemWindows(folder, item.fileName, appIds, shown).empty();
         model.items.push_back(std::move(popupItem));
     }
     return model;
