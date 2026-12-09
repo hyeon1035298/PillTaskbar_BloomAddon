@@ -5441,19 +5441,21 @@ std::wstring ClockText(bool seconds) {
                : L"";
 }
 
-// The clock text's parts, one line each: split at its colons, line breaks and
+// The clock text's parts, one line each: split at its colons, at any other
+// punctuation between two digits (an "H.mm" locale's separator), line breaks and
 // spaces (a 12-hour clock's "PM" stands on a line of its own). A part that is a
 // lone digit (an "H:mm" format's hour) gets a leading zero, so the lines of a
 // side clock stand as wide as each other. `seconds` is set when they read as
-// hours, minutes and seconds.
+// hours, minutes and seconds: three parts, all digits.
 std::vector<std::wstring> ClockParts(std::wstring const& clock, bool& seconds) {
     std::vector<std::wstring> parts;
     std::wstring part;
-    int colons = 0;
-    for (wchar_t ch : clock + L' ') {
-        bool cut = ch == L':' || ch == L'\n' || ch == L'\r' || iswspace(ch) ||
-                   ch == L'\u00A0' || ch == L'\u202F';
-        colons += ch == L':';
+    std::wstring text = clock + L' ';
+    for (size_t i = 0; i < text.size(); i++) {
+        wchar_t ch = text[i];
+        bool between = i > 0 && i + 1 < text.size() && iswpunct(ch) && iswdigit(text[i - 1]) && iswdigit(text[i + 1]);
+        bool cut =
+            ch == L':' || between || ch == L'\n' || ch == L'\r' || iswspace(ch) || ch == L'\u00A0' || ch == L'\u202F';
         if (ch == 0x200E || ch == 0x200F) {
             continue;  // direction marks some locales put in the time
         }
@@ -5466,8 +5468,9 @@ std::vector<std::wstring> ClockParts(std::wstring const& clock, bool& seconds) {
             parts.push_back(std::exchange(part, {}));
         }
     }
-    seconds = colons == 2 && parts.size() == 3 &&
-              std::ranges::all_of(parts.back(), [](wchar_t ch) { return iswdigit(ch) != 0; });
+    seconds = parts.size() == 3 && std::ranges::all_of(parts, [](std::wstring const& p) {
+                  return std::ranges::all_of(p, [](wchar_t ch) { return iswdigit(ch) != 0; });
+              });
     return parts;
 }
 
@@ -5650,7 +5653,15 @@ void FormatClock(Controls::TextBlock const& time) {
         return;
     }
     std::wstring shown(time.Text());
-    bool seconds = std::ranges::count(shown, L':') >= 2;
+    // With seconds when three runs of digits stand joined by punctuation: the
+    // locale's separator may be other than ':' ("H.mm.ss").
+    std::wstring bare = shown;
+    std::erase_if(bare, [](wchar_t ch) { return ch == 0x200E || ch == 0x200F; });
+    int joins = 0;
+    for (size_t i = 1; i + 1 < bare.size(); i++) {
+        joins += iswpunct(bare[i]) && iswdigit(bare[i - 1]) && iswdigit(bare[i + 1]);
+    }
+    bool seconds = joins >= 2;
     auto root = time.XamlRoot();
     if (core::IsSide(root)) {
         HWND taskbar = core::TaskbarOf(root);
