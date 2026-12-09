@@ -22490,6 +22490,7 @@ struct Log {
     int64_t created = 0;
     bool started = false;
     std::string partial;  // an unfinished last line
+    bool skipLine = false;  // the last read ended inside a line too long to keep
 
     std::wstring sessionId, project, projectPath, model, effort;
     std::wstring sandbox, approval;  // Codex: its turn's sandbox and approval policy
@@ -23317,9 +23318,10 @@ void Read(Log& g, uint64_t size, int64_t created) {
     g.partial.clear();
     data += bytes;
     size_t start = 0;
-    if (cut) {
+    if (cut || g.skipLine) {
         size_t first = data.find('\n');
         start = first == std::string::npos ? data.size() : first + 1;
+        if (first != std::string::npos) g.skipLine = false;
     }
     std::string_view view(data);
     while (start < view.size()) {
@@ -23327,6 +23329,11 @@ void Read(Log& g, uint64_t size, int64_t created) {
         if (next == std::string_view::npos) {
             if (view.size() - start <= kMaxLine) {
                 g.partial = std::string(view.substr(start));  // waits for its newline
+            } else {
+                // Not kept: its start is read for the tool call it ends, and the rest of
+                // it is skipped as it comes.
+                Oversized(g, view.substr(start));
+                g.skipLine = true;
             }
             break;
         }
