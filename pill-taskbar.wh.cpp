@@ -16448,29 +16448,55 @@ void MoveName(std::vector<std::wstring>& names, size_t from, size_t to) {
         std::rotate(names.begin() + to, names.begin() + from, names.begin() + from + 1);
 }
 
-// Hidden one-entry-per-line files in a folder: .order, .appids.
-std::vector<std::wstring> ReadListFile(const std::wstring& dir, PCWSTR name) {
+// Hidden one-entry-per-line files in a folder: .order, .appids. Jobs that may run at once
+// read and write them whole, each under this lock, so none meets half of another.
+std::mutex g_listLock;
+
+// Under g_listLock. A missing file is an empty list; false when it is there and could not
+// be read, so a change made from it is not written over it.
+bool ReadListLocked(const std::wstring& dir, PCWSTR name, std::vector<std::wstring>& lines) {
+    lines.clear();
     HANDLE file = CreateFileW((dir + L"\\" + name).c_str(), GENERIC_READ,
                               FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return {};
+    if (file == INVALID_HANDLE_VALUE) {
+        DWORD error = GetLastError();
+        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+    }
     std::wstring text(GetFileSize(file, nullptr) / sizeof(wchar_t), L'\0');
     DWORD read = 0;
-    ReadFile(file, text.data(), text.size() * sizeof(wchar_t), &read, nullptr);
+    bool ok = ReadFile(file, text.data(), text.size() * sizeof(wchar_t), &read, nullptr);
     CloseHandle(file);
+    if (!ok) return false;
     text.resize(read / sizeof(wchar_t));
-    return SplitLines(text);
+    lines = SplitLines(text);
+    return true;
+}
+
+// Under g_listLock. Through a hidden temporary file, so the list is never left half written.
+void WriteListLocked(const std::wstring& dir, PCWSTR name, const std::vector<std::wstring>& lines) {
+    std::wstring text;
+    for (const std::wstring& line : lines) text += line + L"\n";
+    std::wstring path = dir + L"\\" + name, temp = path + L".tmp";
+    // CREATE_ALWAYS on a hidden file fails unless the hidden flag is passed again.
+    HANDLE file = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_HIDDEN, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return;
+    DWORD written = 0;
+    bool ok = WriteFile(file, text.data(), text.size() * sizeof(wchar_t), &written, nullptr) &&
+              written == text.size() * sizeof(wchar_t);
+    CloseHandle(file);
+    if (!ok || !MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(temp.c_str());
+}
+
+std::vector<std::wstring> ReadListFile(const std::wstring& dir, PCWSTR name) {
+    std::lock_guard guard(g_listLock);
+    std::vector<std::wstring> lines;
+    ReadListLocked(dir, name, lines);
+    return lines;
 }
 
 void WriteListFile(const std::wstring& dir, PCWSTR name, const std::vector<std::wstring>& lines) {
-    std::wstring text;
-    for (const std::wstring& line : lines) text += line + L"\n";
-    // CREATE_ALWAYS on a hidden file fails unless the hidden flag is passed again.
-    HANDLE file = CreateFileW((dir + L"\\" + name).c_str(), GENERIC_WRITE, 0, nullptr,
-                              CREATE_ALWAYS, FILE_ATTRIBUTE_HIDDEN, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return;
-    DWORD written;
-    WriteFile(file, text.data(), text.size() * sizeof(wchar_t), &written, nullptr);
-    CloseHandle(file);
+    std::lock_guard guard(g_listLock);
+    WriteListLocked(dir, name, lines);
 }
 
 std::vector<std::wstring> ReadOrder(const std::wstring& dir) {
@@ -16493,16 +16519,20 @@ std::wstring RecordedAppId(const std::wstring& dir, const std::wstring& fileName
 }
 
 void RecordAppId(const std::wstring& dir, const std::wstring& fileName, const std::wstring& appId) {
-    std::vector<std::wstring> lines = ReadListFile(dir, kAppIdsFile);
+    std::lock_guard guard(g_listLock);
+    std::vector<std::wstring> lines;
+    if (!ReadListLocked(dir, kAppIdsFile, lines)) return;
     std::erase_if(lines, [&](const std::wstring& line) { return line.starts_with(fileName + L"\t"); });
     lines.push_back(fileName + L"\t" + appId);
-    WriteListFile(dir, kAppIdsFile, lines);
+    WriteListLocked(dir, kAppIdsFile, lines);
 }
 
 void ForgetAppId(const std::wstring& dir, const std::wstring& fileName) {
-    std::vector<std::wstring> lines = ReadListFile(dir, kAppIdsFile);
+    std::lock_guard guard(g_listLock);
+    std::vector<std::wstring> lines;
+    if (!ReadListLocked(dir, kAppIdsFile, lines)) return;
     if (std::erase_if(lines, [&](const std::wstring& line) { return line.starts_with(fileName + L"\t"); }))
-        WriteListFile(dir, kAppIdsFile, lines);
+        WriteListLocked(dir, kAppIdsFile, lines);
 }
 
 std::wstring MenuLabel(std::wstring text) {
