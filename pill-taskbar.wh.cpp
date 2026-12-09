@@ -1832,6 +1832,11 @@ FrameworkElement TaskbarElement(HWND hwnd) {
         static bool logged = false;
         if (!std::exchange(logged, true)) {
             Wh_Log(L"Unsupported TaskbarHost::FrameHeight");
+            // In the diagnostics file too: without the element the pill, tray and
+            // widgets all stay off while the mod reports itself running.
+            DiagLine(L"Unsupported TaskbarHost::FrameHeight: %02X %02X %02X %02X %02X %02X %02X %02X", b[0], b[1], b[2],
+                     b[3], b[4], b[5], b[6], b[7]);
+            DiagFlush();
         }
         std__Ref_count_base__Decref_Original(host[1]);
         return nullptr;
