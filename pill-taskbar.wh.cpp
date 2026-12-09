@@ -5419,14 +5419,30 @@ std::wstring ClockText(bool seconds) {
                                           locale, 80)
                               ? locale
                               : (seconds ? L"H:mm:ss" : L"H:mm");
+    // Text in quotes is printed as it is: only the letters outside the quotes are
+    // changed or looked for.
+    std::wstring picture;
+    bool quoted = false, mark = false;
+    for (wchar_t ch : format) {
+        if (ch == L'\'') {
+            quoted = !quoted;
+        } else if (!quoted && S().clock12) {
+            ch = ch == L'H' ? L'h' : ch;
+            mark = mark || ch == L't';
+        } else if (!quoted) {
+            if (ch == L't') {
+                continue;
+            }
+            ch = ch == L'h' ? L'H' : ch;
+        }
+        picture += ch;
+    }
+    format = picture;
     if (S().clock12) {
-        std::ranges::replace(format, L'H', L'h');
-        if (format.find(L't') == std::wstring::npos) {
+        if (!mark) {
             format = L"tt " + format;
         }
     } else {
-        std::erase(format, L't');
-        std::ranges::replace(format, L'h', L'H');
         while (format.find(L"  ") != std::wstring::npos) {
             format.erase(format.find(L"  "), 1);
         }
