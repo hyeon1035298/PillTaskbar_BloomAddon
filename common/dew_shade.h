@@ -261,6 +261,11 @@ private:
             return 0.5 * std::erfc(beyond / (blur / 2 * 1.4142135623730951));
         };
         double wideBlur = kDewWide.blur * scale, footBlur = kDewFoot.blur * scale;
+        // The short shadow is left out past footReach from the glass. There it lies more than
+        // 4.5 of its blurs out from the glass moved down (a distance changes by no more than the
+        // move), where it leaves under half of erfc(6.36), about 1e-19: below 2^-54, which
+        // `1 - foot` rounds to 1 exactly, so every pixel comes out as it would with it.
+        double footReach = 4.5 * footBlur + kDewFoot.down * scale;
         std::vector<double> across(size.cx), along(size.cy);
         for (LONG x = 0; x < size.cx; x++)
             across[x] = left(std::abs(x + 0.5 - cx) - hx - corner, wideBlur) -
@@ -273,11 +278,14 @@ private:
         double red = (ink.wide >> 16 & 0xFF), green = (ink.wide >> 8 & 0xFF), blue = (ink.wide & 0xFF);
         for (LONG y = 0; y < size.cy; y++) {
             for (LONG x = 0; x < size.cx; x++) {
-                double clear = std::clamp(outside(x + 0.5, y + 0.5, 0) + 0.5, 0.0, 1.0);  // 0 on the glass
+                double beyond = outside(x + 0.5, y + 0.5, 0);
+                double clear = std::clamp(beyond + 0.5, 0.0, 1.0);  // 0 on the glass
                 uint32_t pixel = 0;
                 if (clear > 0) {
                     double wide = wideAlpha * across[x] * along[y];
-                    double foot = footAlpha * left(outside(x + 0.5, y + 0.5, kDewFoot.down * scale), footBlur);
+                    double foot = 0;
+                    if (beyond <= footReach)
+                        foot = footAlpha * left(outside(x + 0.5, y + 0.5, kDewFoot.down * scale), footBlur);
                     double a = (1 - (1 - wide) * (1 - foot)) * clear;
                     pixel = uint32_t(a * 255 + 0.5) << 24 | uint32_t(a * red + 0.5) << 16 |
                             uint32_t(a * green + 0.5) << 8 | uint32_t(a * blue + 0.5);
