@@ -26460,8 +26460,8 @@ struct Open {
 // it otherwise, are off); undone as the meter goes.
 bool g_ownsTimerHook = false;
 // The chat folder box's lookup whose answer is taken: each Enter, a folder picked
-// from the list and a chat opened move it on, so a slow answer that comes after them
-// changes nothing. Kept across openings, so one opening's answer never lands in the
+// from the list, a chat opened and a new session sent move it on, so a slow answer that
+// comes after them changes nothing. Kept across openings, so one opening's answer never lands in the
 // next. `g_folderAsked` is that lookup's path while its answer is out. Taskbar thread.
 uint32_t g_folderLookup = 0;
 [[clang::no_destroy]] std::wstring g_folderAsked;
