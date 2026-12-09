@@ -14546,8 +14546,10 @@ void EmptySide(Side& d) {
 
 // Sizes, places and draws the islands for what they show now: the middle one and
 // those in the left and right corners; false if that's nothing. While a morph runs
-// only the middle one's content may change; the rest waits for its end.
-bool Layout(Island& g) {
+// only the middle one's content may change; the rest waits for its end. While the
+// taskbar is out the islands are unseen, so they are drawn only with `drawOut`
+// (as they start back in, StartCollapse).
+bool Layout(Island& g, bool drawOut = false) {
     RECT monitor;
     if (!MonitorRect(g, monitor)) {
         return false;
@@ -14706,13 +14708,14 @@ bool Layout(Island& g) {
     }
     Place(g);
     SetRegion(g);
-    if (centerOn && c.key != g.drawn) {
+    bool draw = g.phase != Phase::kOut || drawOut;
+    if (draw && centerOn && c.key != g.drawn) {
         DrawContent(g, c, g.surface, g.shape);
         g.drawn = c.key;
     }
     for (int i = 0; i < 2; i++) {
         Side& d = g.sides[i];
-        if (d.on && corner[i].key != d.drawn) {
+        if (draw && d.on && corner[i].key != d.drawn) {
             DrawContent(g, corner[i], d.surface, d.shape);
             d.drawn = corner[i].key;
         }
@@ -14738,13 +14741,13 @@ bool Layout(Island& g) {
     return true;
 }
 
-bool LayoutRecovering(Island& g) {
+bool LayoutRecovering(Island& g, bool drawOut = false) {
     // The device is asked first: after a GPU reset BeginDraw may go on succeeding on
     // the removed device, and the island stayed an empty black body.
     HRESULT lost = g.d3d ? g.d3d->GetDeviceRemovedReason() : S_OK;
     if (SUCCEEDED(lost)) {
         try {
-            return Layout(g);
+            return Layout(g, drawOut);
         } catch (winrt::hresult_error const& e) {
             if (!DeviceLost(e.code())) {
                 throw;
@@ -14761,7 +14764,7 @@ bool LayoutRecovering(Island& g) {
         d.shape = {};
         d.filletSize = 0;
     }
-    return Layout(g);
+    return Layout(g, drawOut);
 }
 
 void Track(HWND hwnd) {
@@ -14957,8 +14960,8 @@ void StartCollapse(Island& g) {
     GetCursorPos(&cpt);
     core::DiagLine(L"StartCollapse %d from %d at %d,%d", g.id, (int)g.phase, cpt.x, cpt.y);
     if (g.phase == Phase::kOut) {
-        // On the pill as last seen.
-        core::Guard(L"Island layout", [&] { LayoutRecovering(g); });
+        // On the pill as last seen, with what it shows now drawn.
+        core::Guard(L"Island layout", [&] { LayoutRecovering(g, true); });
     }
     g.phase = Phase::kCollapsing;
     // A pointer already on the island has to leave and come back, so a
