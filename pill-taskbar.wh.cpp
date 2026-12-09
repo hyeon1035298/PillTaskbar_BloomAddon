@@ -17585,7 +17585,9 @@ bool AwaitHook(DWORD ms, Done done) {
 // shortcut: no hook tells when a button is gone, so that step keeps its fixed wait.
 // `together`: every button goes before any comes back, so a group they share is made
 // anew, at the end; one by one, the group keeps the place it has.
-void Reannounce(const std::vector<HWND>& windows, bool together) {
+// Unload stops a pass that is not unload's own (`evenUnloading`), after giving back the
+// buttons it took out.
+void Reannounce(const std::vector<HWND>& windows, bool together, bool evenUnloading = false) {
     if (windows.empty()) return;
     ULONGLONG start = GetTickCount64();
     ComPtr<ITaskbarList> tabs;
@@ -17614,6 +17616,10 @@ void Reannounce(const std::vector<HWND>& windows, bool together) {
         return seen;
     };
     for (HWND window : windows) {
+        if (g_unloading && !evenUnloading) {
+            if (together && std::find(out.begin(), out.end(), window) != out.end()) tabs->AddTab(window);
+            continue;
+        }
         bool gone = together ? std::find(out.begin(), out.end(), window) != out.end()
                              : tabs && SUCCEEDED(tabs->DeleteTab(window));
         if (gone) {
@@ -17899,7 +17905,8 @@ void CloseWindows(const std::vector<HWND>& windows) {
 // snap groups until each window is taken again. Each keeps a mark, so the next copy of the
 // mod takes back these windows, hidden ones with a button included, which it could not
 // tell apart from hidden windows without one. The taskbar's window notes when, for the
-// next copy's start.
+// next copy's start. All buttons go out together, so the fixed wait is paid once and not
+// once per window: unload has a few seconds for everything.
 void ReleaseGroupedWindows() {
     std::vector<HWND> windows;
     AcquireSRWLockExclusive(&g_lock);
@@ -17910,7 +17917,7 @@ void ReleaseGroupedWindows() {
     g_looseReady = false;
     ReleaseSRWLockExclusive(&g_lock);
     for (HWND window : windows) SetPropW(window, kReleasedProp, HANDLE(1));
-    Reannounce(windows, false);
+    Reannounce(windows, true, true);
     HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
     DWORD process = 0;
     if (!windows.empty() && tray && GetWindowThreadProcessId(tray, &process) &&
