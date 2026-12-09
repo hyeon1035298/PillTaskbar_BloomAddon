@@ -13095,8 +13095,16 @@ bool g_placesRead = false;  // looked for the file since the islands started
 namespace wdj = winrt::Windows::Data::Json;
 
 void ReadPlaces() {
+    // A file there but not read just now (held, or not JSON) leaves the places
+    // as they were, rather than sending every island to the middle.
+    bool ok = false;
+    auto root = prefs::Read(&ok);
+    if (!ok) {
+        Wh_Log(L"prefs.json not read: island places kept");
+        return;
+    }
     g_places.clear();
-    auto places = usage::Field(prefs::Read(), kPlacesField, wdj::JsonValueType::Object);
+    auto places = usage::Field(root, kPlacesField, wdj::JsonValueType::Object);
     if (!places) {
         return;
     }
@@ -13114,21 +13122,34 @@ void ReadPlaces() {
 }
 
 // The island's places as they are now, in the file with its monitor's name; the
-// record's other fields and the rest of the file as they were.
+// record's other fields and the rest of the file as they were. A write that
+// fails (Bloom holding the file just then) is tried once more after the work
+// queued on the taskbar thread, by the monitor's id (the island may be gone by
+// then) and with its places as they are then, unless they were dropped meanwhile
+// (the islands restored).
 void SavePlace(Island const& g) {
-    auto it = g_places.find(g.placeId);
-    Spot place = it != g_places.end() ? it->second : Spot{};
-    prefs::Update([&](wdj::JsonObject& root) {
-        wdj::JsonObject places = prefs::Records(root, kPlacesField);
-        auto old = usage::Field(places, g.placeId.c_str(), wdj::JsonValueType::Object);
-        wdj::JsonObject record = old ? old.GetObject() : wdj::JsonObject();
-        record.Insert(L"name", wdj::JsonValue::CreateStringValue(g.placeName));
-        record.Insert(L"x", wdj::JsonValue::CreateNumberValue(std::round(place.x)));
-        record.Insert(L"y", wdj::JsonValue::CreateNumberValue(std::round(place.y)));
-        places.Insert(g.placeId, record);
-        root.Insert(kPlacesField, places);
-        return true;
-    });
+    auto save = [id = g.placeId, name = g.placeName] {
+        auto it = g_places.find(id);
+        Spot place = it != g_places.end() ? it->second : Spot{};
+        return prefs::Update([&](wdj::JsonObject& root) {
+            wdj::JsonObject places = prefs::Records(root, kPlacesField);
+            auto old = usage::Field(places, id.c_str(), wdj::JsonValueType::Object);
+            wdj::JsonObject record = old ? old.GetObject() : wdj::JsonObject();
+            record.Insert(L"name", wdj::JsonValue::CreateStringValue(name));
+            record.Insert(L"x", wdj::JsonValue::CreateNumberValue(std::round(place.x)));
+            record.Insert(L"y", wdj::JsonValue::CreateNumberValue(std::round(place.y)));
+            places.Insert(id, record);
+            root.Insert(kPlacesField, places);
+            return true;
+        });
+    };
+    if (!save()) {
+        core::Post([save, id = g.placeId] {
+            if (g_places.contains(id)) {
+                save();
+            }
+        });
+    }
 }
 
 // Taskbar thread: the file changed elsewhere. A drag under way keeps its island
