@@ -466,6 +466,9 @@ int Host::Shutdown(int code) {
     if (haveExplorer_ && !ex_.runtimeIn && ex_.injectedAt && ex_.loaded &&
         Wait({ex_.loaded.get()}, 500, false) == 0)
         ex_.runtimeIn = true;
+    // One that reports later still finds Unload on and leaves again: nobody would ask it
+    // once the host is gone.
+    if (haveExplorer_ && !ex_.runtimeIn && ex_.injectedAt) AskUnload(ex_);
     if (!ex_.runtimeIn) state_.state().loaded.reset();
     // Explorer's runtime and ShellHost's are asked at once and share one budget: Bloom
     // kills a host that has not ended soon after kUnloadWaitMs, and waiting for one
