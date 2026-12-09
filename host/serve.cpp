@@ -615,6 +615,15 @@ int Host::StartExplorer(const Taskbar& t) {
         hs.portedFrom.clear();
         return symbols_.reason.empty() ? r : Finish(r, symbols_.reason);
     }
+    // Preparing symbols can take minutes. An explorer that ended meanwhile is neither
+    // hooked nor counted as a crash (nothing was injected); the main loop looks for the
+    // next taskbar.
+    if (WaitForSingleObject(ex_.process.get(), 0) == WAIT_OBJECT_0) {
+        Log(L"explorer %lu exited while the symbols were prepared", t.pid);
+        ex_ = Explorer{};
+        state_.SetPhase(L"waiting");
+        return kContinue;
+    }
     std::vector<std::wstring> ported = symbols_.PortedKeys();
     // No modules in the report: the add-on hooks no symbols, so there is no source.
     hs.symbolsSource = symbols_.modules.empty() ? L"" : ported.empty() ? L"pdb" : L"ported";
