@@ -5506,6 +5506,9 @@ std::vector<HWND> g_loggedClocks;
 // Told when a side clock's lines were written (the island, which reads
 // g_clockLine): a change of the text's runs may not come through a watch on its text.
 void (*g_onClockLine)(Controls::TextBlock const& time) = nullptr;
+// Told when the tray takes up a clock's text block, which Explorer may have made
+// anew (the island, which watches the primary taskbar's).
+void (*g_onClockFound)(Controls::TextBlock const& time) = nullptr;
 
 void SideClock(Controls::TextBlock const& time, HWND taskbar, bool seconds) {
     auto text = ClockText(false);
@@ -5705,6 +5708,9 @@ void ClockIcon(FrameworkElement const& iconView) {
                             FormatClock(sender.as<Controls::TextBlock>());
                         });
             FormatClock(time);
+            if (g_onClockFound) {
+                g_onClockFound(time);
+            }
         }
     }
     if (S().clock == Clock::kHidden) {
@@ -15051,6 +15057,23 @@ void OnClockLine(Controls::TextBlock const& time) {
     }
 }
 
+// The tray took up a clock's text block. The primary taskbar's, other than the
+// one watched here, is one Explorer made anew: the islands look for it again
+// once the tray is done with it, rather than keep the old time.
+void OnClockFound(Controls::TextBlock const& time) {
+    if (!settings::g.island.showClock || g_clockText.get() == time) {
+        return;
+    }
+    auto root = time.XamlRoot();
+    if (!root || root != core::TaskbarRoot(core::PrimaryTaskbar())) {
+        return;
+    }
+    core::Post([] {
+        g_clockText = nullptr;
+        SyncAll();
+    });
+}
+
 // Explorer writes the time into this text block; the islands copy it.
 void FindClock() {
     if (!settings::g.island.showClock || g_clockText.get()) {
@@ -16066,6 +16089,7 @@ void Apply(HWND taskbar) {
     media::g_onShow = OnMedia;
     usage::g_onModel = SyncAll;
     tray::g_onClockLine = OnClockLine;
+    tray::g_onClockFound = OnClockFound;
     core::g_onFiguresChanged = OnFigures;
     core::Guard(L"Island show", [&] { Sync(*it); });
 }
@@ -16117,6 +16141,7 @@ void Restore() {
     media::g_onShow = nullptr;
     usage::g_onModel = nullptr;
     tray::g_onClockLine = nullptr;
+    tray::g_onClockFound = nullptr;
     core::g_onFiguresChanged = nullptr;
     g_window = nullptr;
     for (auto& g : g_islands) {
