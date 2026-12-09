@@ -32429,7 +32429,7 @@ int ContentEdge(HWND taskbar) {
             made = it->second;
         }
     }
-    int stored = StoredEdge();
+    int stored = (!seen || made) ? StoredEdge() : ABE_BOTTOM;  // read only where it is used below
     if (!seen) {
         int at = core::EdgeOf(taskbar);
         told = at == stored ? -1 : at;
