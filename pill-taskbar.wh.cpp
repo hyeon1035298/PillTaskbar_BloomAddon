@@ -35491,12 +35491,15 @@ constexpr LONGLONG kApplyAfterMs = 250;
 std::mutex g_lock;
 PTP_TIMER g_timer;
 // What the changes of a run ask of it, set as they come and taken by Apply, under
-// g_lock: every feature off the taskbars and back on, the taskbar sized again.
+// g_lock: every feature off the taskbars and back on, the taskbar sized again, and
+// the folders matched to the taskbar again rather than only given their settings.
 bool g_reattach;
 bool g_resize;
+bool g_matchFolders;
 
 void Apply() {
     bool resize = std::exchange(g_resize, false);
+    bool matchFolders = std::exchange(g_matchFolders, false);
     if (std::exchange(g_reattach, false)) {
         if (hooks::g_features.position) {
             // Monitors' edges read with the run move their taskbars: sized again too.
@@ -35512,7 +35515,11 @@ void Apply() {
         size::ApplySettings();
     }
     if (hooks::g_features.folders) {
-        folders::SettingsChanged();
+        if (matchFolders) {
+            folders::SettingsChanged();
+        } else {
+            folders::ApplySettings();
+        }
     }
 }
 
@@ -35583,8 +35590,16 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
         return TRUE;
     }
     // For the run that puts the changes on: the taskbar is sized again when its size
-    // or edge changed.
+    // or edge changed. The folders are matched to the taskbar again when their place,
+    // the running folder or the taskbar's light or dark may have changed, else they
+    // only take the popups' look. The light or dark is pill.theme's while the pill
+    // sets one (settings::Dark); one that follows Windows' isn't seen here, so every
+    // run matches them again then.
+    bool themeSet = now.pill.enabled && now.pill.theme != settings::Theme::kSystem;
     changes::g_resize |= now.size != was.size || now.pill.edge != was.pill.edge;
+    changes::g_matchFolders |=
+        now.folders.path != was.folders.path || now.folders.autoRunning != was.folders.autoRunning ||
+        now.folders.runningName != was.folders.runningName || now.pill.theme != was.pill.theme || !themeSet;
     // Only the folders' own settings: the taskbars stay as they are.
     settings::Settings others = rest;
     others.folders = was.folders;
