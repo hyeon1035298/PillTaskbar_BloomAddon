@@ -121,12 +121,27 @@ inline uint64_t DllDownloadCap(DWORD sizeOfImage) {
 // and the size cap bounds the whole.
 constexpr uint64_t kDownloadWindowMs = 5 * 60 * 1000;
 constexpr uint64_t kDownloadMinWindowBytes = 300 * 1024;
+// WinHTTP's time limits for one request, in ms: resolving the name, connecting, sending,
+// and each wait for data.
+struct HttpTimeouts {
+    int resolveMs, connectMs, sendMs, receiveMs;
+};
+constexpr HttpTimeouts kDownloadTimeouts{30000, 30000, 30000, 60000};
+// Asking for the real PDB while ported offsets are in use runs before injecting, with
+// offsets there to use already: a server out of reach costs seconds, not minutes.
+constexpr HttpTimeouts kProbeTimeouts{5000, 5000, 5000, 15000};
 // Gets <file>/<key>/<file> from msdl.microsoft.com into dest (through dest.part).
 // bytes: what this call received; progress sees doneBefore + bytes. A Content-Length
 // above maxBytes is refused before anything is written, a body that grows past it
 // or stalls (kDownloadMinWindowBytes) is cut off; both are Failed.
-Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, const std::wstring& dest,
-                            uint64_t maxBytes, uint64_t doneBefore, const ProgressFn& progress, uint64_t& bytes);
+Download DownloadSymbolFile(const std::wstring& file,
+                            const std::wstring& key,
+                            const std::wstring& dest,
+                            uint64_t maxBytes,
+                            uint64_t doneBefore,
+                            const ProgressFn& progress,
+                            uint64_t& bytes,
+                            const HttpTimeouts& timeouts = kDownloadTimeouts);
 // Windhawk's symbol store, which the host only ever reads.
 std::wstring WindhawkSymbolsDir();
 

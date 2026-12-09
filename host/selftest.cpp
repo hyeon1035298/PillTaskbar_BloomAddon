@@ -428,6 +428,12 @@ void TestDownloadMapping() {
     Check(kDownloadWindowMs >= 60 * 1000 && kDownloadMinWindowBytes > 0 &&
               kDownloadMinWindowBytes * 1000 / kDownloadWindowMs * 8 <= 16 * 1024,
           L"symbols: only a stalled download is cut off, not a slow one");
+    // WinHTTP takes 0 as no limit at all.
+    Check(kProbeTimeouts.resolveMs > 0 && kProbeTimeouts.resolveMs < kDownloadTimeouts.resolveMs &&
+              kProbeTimeouts.connectMs > 0 && kProbeTimeouts.connectMs < kDownloadTimeouts.connectMs &&
+              kProbeTimeouts.sendMs > 0 && kProbeTimeouts.sendMs < kDownloadTimeouts.sendMs &&
+              kProbeTimeouts.receiveMs > 0 && kProbeTimeouts.receiveMs < kDownloadTimeouts.receiveMs,
+          L"symbols: the real-PDB check waits less than a download, and not forever");
     FileVersion a, b, c;
     Check(ParseFileVersion(L"10.0.26100.9818", a) && ParseFileVersion(L"10.0.26100.9974", b) &&
               ParseFileVersion(L"10.0.26300.7000", c) && a.Text() == L"10.0.26100.9818",

@@ -463,8 +463,14 @@ Download DownloadForStatus(DWORD httpStatus) {
 
 // The server answers with a redirect to a signed storage URL; WinHTTP follows it and
 // nothing keeps that URL.
-Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, const std::wstring& dest,
-                            uint64_t maxBytes, uint64_t doneBefore, const ProgressFn& progress, uint64_t& bytes) {
+Download DownloadSymbolFile(const std::wstring& file,
+                            const std::wstring& key,
+                            const std::wstring& dest,
+                            uint64_t maxBytes,
+                            uint64_t doneBefore,
+                            const ProgressFn& progress,
+                            uint64_t& bytes,
+                            const HttpTimeouts& timeouts) {
     bytes = 0;
     const ULONGLONG start = GetTickCount64();
     const WinHttp& http = Http();
@@ -479,7 +485,7 @@ Download DownloadSymbolFile(const std::wstring& file, const std::wstring& key, c
         session.h = http.open(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                               WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) return Download::Failed;
-    http.setTimeouts(session.h, 30000, 30000, 30000, 60000);
+    http.setTimeouts(session.h, timeouts.resolveMs, timeouts.connectMs, timeouts.sendMs, timeouts.receiveMs);
     DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
     http.setOption(session.h, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy));
     Internet conn(http.connect(session.h, L"msdl.microsoft.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
@@ -636,7 +642,11 @@ bool Simulated404(const SymbolOptions& opt, const SymbolModule& m) {
 }
 
 // Own cache, then Windhawk's (read only), then the symbol server.
-PdbLookup FindPdb(const SymbolOptions& opt, const SymbolModule& m, const CodeView& cv, uint64_t& downloaded) {
+PdbLookup FindPdb(const SymbolOptions& opt,
+                  const SymbolModule& m,
+                  const CodeView& cv,
+                  uint64_t& downloaded,
+                  const HttpTimeouts& timeouts = kDownloadTimeouts) {
     PdbLookup r;
     std::wstring id = PdbId(cv);
     if (Simulated404(opt, m)) {
@@ -667,7 +677,7 @@ PdbLookup FindPdb(const SymbolOptions& opt, const SymbolModule& m, const CodeVie
     CreateDirs(ownDir);
     auto t0 = std::chrono::steady_clock::now();
     uint64_t bytes = 0;
-    r.result = DownloadSymbolFile(cv.pdbName, id, r.path, kMaxPdbBytes, downloaded, opt.progress, bytes);
+    r.result = DownloadSymbolFile(cv.pdbName, id, r.path, kMaxPdbBytes, downloaded, opt.progress, bytes, timeouts);
     if (r.result != Download::Ok) {
         RemoveEmptyDirsUpTo(ownDir, opt.dataDir);
         return r;
@@ -722,6 +732,7 @@ private:
     std::unordered_set<std::wstring> wanted_;
     std::wstring offsetsDir_;
     PortSources sources_;
+    bool probeOutOfReach_ = false;  // a real-PDB check failed on the network in this run
 };
 
 int Preparer::Module(const SymbolModule& m, ModuleReport& rep) {
@@ -817,7 +828,13 @@ int Preparer::ProbePorted(const SymbolModule& m, const CodeView& cv, const std::
             rep.portedFrom.empty() ? L"?" : rep.portedFrom.c_str());
         return addon::kExitOk;
     }
-    PdbLookup pdb = FindPdb(opt_, m, cv, downloaded);
+    // A server out of reach for one module is not waited on again for the next: those
+    // keep their ported offsets and are asked for at the next start.
+    if (probeOutOfReach_) {
+        Log(L"%ls: the symbol server was out of reach just now; keeping the ported offsets", m.name.c_str());
+        return addon::kExitOk;
+    }
+    PdbLookup pdb = FindPdb(opt_, m, cv, downloaded, kProbeTimeouts);
     if (pdb.result == Download::Stopped) return kSymbolsStopped;
     if (pdb.result == Download::Ok) {
         if (Real(m, cv, pdb, offPath, &ported) == addon::kExitOk) {
@@ -827,6 +844,7 @@ int Preparer::ProbePorted(const SymbolModule& m, const CodeView& cv, const std::
         }
         Log(L"%ls: the real PDB did not resolve; keeping the ported offsets", m.name.c_str());
     } else {
+        if (pdb.result == Download::Failed) probeOutOfReach_ = true;
         Log(L"%ls: the real PDB is still %ls; keeping the ported offsets", m.name.c_str(),
             pdb.result == Download::NotFound ? L"not published" : L"out of reach");
     }
