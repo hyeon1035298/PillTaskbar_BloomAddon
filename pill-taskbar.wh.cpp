@@ -4064,9 +4064,10 @@ double FrameMaxWidth(FrameworkElement const& container) {
 // ---- the whole-content frame: what it is made of, for the mod log -----------------
 // The layout where the frame is the whole content (the tray in its list) was made
 // from other mods' notes, not on a build that has it: each taskbar logs how it comes
-// out, after the first layout passes, until it stays the same (kWholeLogLines).
+// out, after the first layout passes, until it stays the same (kWholeLogLines
+// snapshots of three lines each).
 
-constexpr int kWholeLogLines = 6;
+constexpr int kWholeLogLines = 10;
 
 // An element's box relative to `to`, as "x,y wxh"; "-" for none.
 std::wstring BoxIn(FrameworkElement const& e, FrameworkElement const& to) {
@@ -4121,33 +4122,71 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
         return false;
     });
     flush();
-    RECT window{}, rgn{};
-    GetWindowRect(hwnd, &window);
-    int region = GetWindowRgnBox(hwnd, &rgn);
-    auto m = frame.Margin();
-    WCHAR head[512];
-    swprintf_s(head,
-               L"Whole frame %p: window %ldx%ld region %s%ld,%ld-%ld,%ld; container %s %.0fx%.0f; "
-               L"frame %.0fx%.0f (W %.0f H %.0f, align %d, margin %.0f,%.0f,%.0f,%.0f)",
-               hwnd, window.right - window.left, window.bottom - window.top, region == ERROR ? L"none " : L"", rgn.left,
-               rgn.top, rgn.right, rgn.bottom, container ? winrt::get_class_name(container).c_str() : L"none",
-               container ? container.ActualWidth() : 0.0, container ? container.ActualHeight() : 0.0,
-               frame.ActualWidth(), frame.ActualHeight(), frame.Width(), frame.Height(),
-               (int)frame.HorizontalAlignment(), m.Left, m.Top, m.Right, m.Bottom);
-    // How an element is asked to size: "H 48 min 0 max inf, va 3, margin 0,0".
-    auto sizing = [](FrameworkElement const& e) -> std::wstring {
+    // A length as set: "auto" for NaN (Width unset), "inf" for no limit.
+    auto len = [](double v) -> std::wstring {
+        if (std::isnan(v)) {
+            return L"auto";
+        }
+        if (std::isinf(v)) {
+            return L"inf";
+        }
+        WCHAR text[32];
+        swprintf_s(text, L"%.0f", v);
+        return text;
+    };
+    auto thickness = [](Thickness const& t) {
+        WCHAR text[64];
+        swprintf_s(text, L"%.0f,%.0f,%.0f,%.0f", t.Left, t.Top, t.Right, t.Bottom);
+        return std::wstring(text);
+    };
+    // How an element is asked to size across: "desired 1193, W auto min 80 max 1855, ha 1,
+    // margin 10,2,10,2".
+    auto across = [&](FrameworkElement const& e) -> std::wstring {
         if (!e) {
             return L"-";
         }
-        WCHAR text[128];
-        swprintf_s(text, L"H %.0f min %.0f max %.0f, va %d, margin %.0f,%.0f", e.Height(), e.MinHeight(), e.MaxHeight(),
-                   (int)e.VerticalAlignment(), e.Margin().Top, e.Margin().Bottom);
-        return text;
+        return L"desired " + len(e.DesiredSize().Width) + L", W " + len(e.Width()) + L" min " + len(e.MinWidth()) +
+               L" max " + len(e.MaxWidth()) + L", ha " + std::to_wstring((int)e.HorizontalAlignment()) + L", margin " +
+               thickness(e.Margin());
     };
-    return std::wstring(head) + L", hidden " + std::to_wstring(autohide::Collapsed(hwnd)) + L"; RootGrid " +
-           BoxIn(rootGrid, frame) + L"; list " + BoxIn(repeater, frame) + L"; tray item " + BoxIn(trayItem, frame) +
-           L" (" + sizing(trayItem) + L"); tray " + BoxIn(tray, frame) + L" (" + sizing(tray) + L"), its grid " +
-           BoxIn(trayGrid, frame) + L" (" + sizing(trayGrid) + L"); items " + (items.empty() ? L"none" : items);
+    // How an element is asked to size down: "H 48 min 0 max inf, va 3, margin 0,0".
+    auto down = [&](FrameworkElement const& e) -> std::wstring {
+        if (!e) {
+            return L"-";
+        }
+        return L"H " + len(e.Height()) + L" min " + len(e.MinHeight()) + L" max " + len(e.MaxHeight()) + L", va " +
+               std::to_wstring((int)e.VerticalAlignment()) + L", margin " + len(e.Margin().Top) + L"," +
+               len(e.Margin().Bottom);
+    };
+    // What the tray item's composition transform is relative to (UnparentTrayItem).
+    std::wstring drawn = L"-";
+    if (trayItem) {
+        core::Guard(L"Whole frame parent", [&] {
+            using Hosting::ElementCompositionPreview;
+            auto parent = ElementCompositionPreview::GetElementVisual(trayItem).ParentForTransform();
+            drawn = !parent                                                        ? L"own place"
+                    : parent == ElementCompositionPreview::GetElementVisual(frame) ? L"the frame"
+                                                                                   : L"another visual";
+        });
+    }
+    RECT window{}, rgn{};
+    GetWindowRect(hwnd, &window);
+    int region = GetWindowRgnBox(hwnd, &rgn);
+    WCHAR id[32];
+    swprintf_s(id, L"Whole frame %p: ", hwnd);
+    WCHAR head[256];
+    swprintf_s(head, L"window %ldx%ld region %s%ld,%ld-%ld,%ld, hidden %d; ", window.right - window.left,
+               window.bottom - window.top, region == ERROR ? L"none " : L"", rgn.left, rgn.top, rgn.right, rgn.bottom,
+               (int)autohide::Collapsed(hwnd));
+    // One snapshot in three lines, each well under the log's line limit.
+    return std::wstring(id) + head + L"container " +
+           (container ? std::wstring(winrt::get_class_name(container)) : std::wstring(L"none")) + L" " +
+           BoxIn(container, container) + L"; frame " + BoxIn(frame, container) + L" (" + across(frame) + L"; " +
+           down(frame) + L")\n" + id + L"RootGrid " + BoxIn(rootGrid, frame) + L" (" + across(rootGrid) + L"); list " +
+           BoxIn(repeater, frame) + L" (" + across(repeater) + L"); tray item " + BoxIn(trayItem, frame) + L" (" +
+           down(trayItem) + L", drawn from " + drawn + L"); tray " + BoxIn(tray, frame) + L" (" + down(tray) +
+           L"), its grid " + BoxIn(trayGrid, frame) + L" (" + down(trayGrid) + L")\n" + id + L"items " +
+           (items.empty() ? L"none" : items);
 }
 
 struct WholeLog {
@@ -4164,11 +4203,77 @@ struct WholeLog {
 // out of the pill and off the apps' middle. The tray and its item are kept to the
 // list's height and centred on it, again after each layout pass (the taskbar's height
 // changes with its settings).
+// Explorer also makes the item's composition transform relative to the frame each time
+// it prepares the item, which skips the RootGrid's place in the frame: the tray is drawn
+// where it would be with the pill at the frame's left edge, away from where it is laid
+// out (in the middle of a full-width frame, outside the window region, so not at all).
+// The item's ParentForTransform is cleared after each layout pass, as the pass comes
+// (a posted run would leave one frame drawn wrong), and given back at Restore.
 struct TrayFit {
     winrt::weak_ref<FrameworkElement> frame;
+    winrt::weak_ref<FrameworkElement> item;  // the tray's item, kept between passes
+    FrameworkElement::LayoutUpdated_revoker layoutUpdated;
+    int cleared = 0;
     ~TrayFit() { core::Unfollow(this); }
 };
 [[clang::no_destroy]] std::list<TrayFit> g_trayFits;  // taskbar thread
+
+constexpr int kTrayClearLogs = 4;
+
+FrameworkElement TrayItemIn(FrameworkElement const& frame) {
+    auto tray = TrayInFrame(frame);
+    return tray ? core::FindAncestor(tray, [](auto& e) { return core::IsClass(e, L"Taskbar.TaskbarExtensionElement"); })
+                : FrameworkElement{nullptr};
+}
+
+// The kept item while it still holds the tray, else the frame's current one.
+FrameworkElement KeptTrayItem(TrayFit& t, FrameworkElement const& frame) {
+    if (auto item = t.item.get()) {
+        auto control = item.try_as<Controls::ContentControl>();
+        auto content = control ? control.Content().try_as<FrameworkElement>() : nullptr;
+        if (content && core::IsClass(content, L"SystemTray.SystemTrayFrame")) {
+            return item;
+        }
+    }
+    auto item = TrayItemIn(frame);
+    t.item = item ? winrt::make_weak(item) : winrt::weak_ref<FrameworkElement>{};
+    return item;
+}
+
+void UnparentTrayItem(TrayFit& t, FrameworkElement const& frame) {
+    auto item = KeptTrayItem(t, frame);
+    if (!item) {
+        return;
+    }
+    auto visual = Hosting::ElementCompositionPreview::GetElementVisual(item);
+    auto parent = visual.ParentForTransform();
+    if (!parent) {
+        return;
+    }
+    if (t.cleared < kTrayClearLogs) {
+        Wh_Log(L"Tray item drawn relative to %s: cleared (#%d)",
+               parent == Hosting::ElementCompositionPreview::GetElementVisual(frame) ? L"the frame" : L"another visual",
+               t.cleared + 1);
+    }
+    t.cleared++;
+    visual.ParentForTransform(nullptr);
+}
+
+// Gives the tray items their transform parent (the frame) back, as explorer had it.
+void ReparentTrayItems() {
+    for (auto& t : g_trayFits) {
+        core::Guard(L"Tray item parent", [&] {
+            auto frame = t.frame.get();
+            auto item = t.item.get();
+            if (frame && item && t.cleared) {
+                auto visual = Hosting::ElementCompositionPreview::GetElementVisual(item);
+                if (!visual.ParentForTransform()) {
+                    visual.ParentForTransform(Hosting::ElementCompositionPreview::GetElementVisual(frame));
+                }
+            }
+        });
+    }
+}
 
 void FitTray(FrameworkElement const& frame) {
     auto tray = TrayInFrame(frame);
@@ -4195,13 +4300,14 @@ void TrackTrayFit(FrameworkElement const& frame) {
     std::erase_if(g_trayFits, [](TrayFit& t) { return !t.frame.get(); });
     for (auto& t : g_trayFits) {
         if (t.frame.get() == frame) {
+            UnparentTrayItem(t, frame);
             FitTray(frame);
             return;
         }
     }
     auto& t = g_trayFits.emplace_back();
     t.frame = frame;
-    TrayFit* p = &t;  // std::list keeps it in place; ~TrayFit ends the follow
+    TrayFit* p = &t;  // std::list keeps it in place; ~TrayFit ends the follow and the handler
     core::Follow(frame, p, [p] {
         core::Guard(L"Tray fit", [&] {
             if (auto frame = p->frame.get()) {
@@ -4209,6 +4315,14 @@ void TrackTrayFit(FrameworkElement const& frame) {
             }
         });
     });
+    t.layoutUpdated = frame.LayoutUpdated(winrt::auto_revoke, [p](auto&&, auto&&) {
+        core::Guard(L"Tray item parent", [&] {
+            if (auto frame = p->frame.get()) {
+                UnparentTrayItem(*p, frame);
+            }
+        });
+    });
+    UnparentTrayItem(t, frame);
     FitTray(frame);
 }
 
@@ -4221,7 +4335,11 @@ void LogWholeFrame(HWND hwnd, FrameworkElement const& frame) {
         }
         auto text = DescribeWholeFrame(l.hwnd, frame);
         if (text != l.last) {
-            Wh_Log(L"%s", text.c_str());
+            for (size_t start = 0; start < text.size();) {
+                size_t end = std::min(text.find(L'\n', start), text.size());
+                Wh_Log(L"%s", text.substr(start, end - start).c_str());
+                start = end + 1;
+            }
             l.last = std::move(text);
             l.lines++;
         }
@@ -4688,6 +4806,7 @@ void Restore() {
     g_pieces.clear();
     g_pendingLoads.clear();
     g_wholeLogs.clear();
+    ReparentTrayItems();
     g_trayFits.clear();
     g_containers.clear();
     g_sideContainers.clear();
