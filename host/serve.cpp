@@ -428,7 +428,10 @@ addon::Config Host::MakeConfig() const {
     addon::Config c{};
     c.size = sizeof(c);
     c.protocol = addon::kProtocol;
-    c.flags = args_.log ? addon::kConfigLog : 0;
+    // A test build (a version like 0.4.6-t01) logs from the start: it is made to be
+    // looked at on someone else's PC, where nothing turns the log on.
+    bool test = wcschr(addon::kVersion, L'-') != nullptr;
+    c.flags = args_.log || test ? addon::kConfigLog : 0;
     c.hostPid = GetCurrentProcessId();
     wcsncpy(c.version, addon::kVersion, ARRAYSIZE(c.version) - 1);
     wcsncpy(c.dataDir, dataDir_.c_str(), ARRAYSIZE(c.dataDir) - 1);
