@@ -2539,13 +2539,23 @@ void UpdatePieces(Bar& bar,
                   double scale) {
     int width = window.right - window.left;
     int height = window.bottom - window.top;
+    // Where the frame is the whole content, a box relative to the content is one
+    // relative to the frame itself (always 0,0): the Border holding it, which fills
+    // the window, is what places it.
+    bool whole = content == frame;
+    FrameworkElement windowBox = content;
+    if (whole) {
+        if (auto holder = core::Parent(frame)) {
+            windowBox = holder;
+        }
+    }
     auto toWindow = [&](FrameworkElement const& e, RECT& out) {
         if (!e || e.Visibility() != Visibility::Visible) {
             out = {};
             return;
         }
-        auto r = e.TransformToVisual(content).TransformBounds(
-            {0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
+        auto r =
+            e.TransformToVisual(windowBox).TransformBounds({0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
         out = {std::clamp((int)std::lround(r.X * scale), 0, width),
                std::clamp((int)std::lround(r.Y * scale), 0, height),
                std::clamp((int)std::lround((r.X + r.Width) * scale), 0, width),
@@ -2556,6 +2566,13 @@ void UpdatePieces(Bar& bar,
     RECT pieces[2];
     toWindow(frame, pieces[0]);
     toWindow(tray, pieces[1]);
+    if (whole && !IsRectEmpty(&pieces[0])) {
+        // the frame's own side margins are the pill's room on the screen, as the
+        // RootGrid's side margins inside the frame are in the other layouts
+        auto m = frame.Margin();
+        pieces[0].left = std::max(0L, pieces[0].left - std::lround(m.Left * scale));
+        pieces[0].right = std::min((long)width, pieces[0].right + std::lround(m.Right * scale));
+    }
     if (IsRectEmpty(&pieces[0])) {
         return;  // not laid out yet; an empty region would hide the taskbar
     }
@@ -2593,6 +2610,14 @@ void UpdatePieces(Bar& bar,
     if (set) {
         bar.applied = box;
         memcpy(bar.pieces, pieces, sizeof(pieces));
+        // the whole-content layout was made without a build that has it: its first
+        // regions go to the log
+        static int wholeLines = 0;
+        if (whole && wholeLines < 12) {
+            wholeLines++;
+            Wh_Log(L"Region %p: %ld,%ld-%ld,%ld of %dx%d", hwnd, box.left, box.top, box.right, box.bottom, width,
+                   height);
+        }
     } else {
         DeleteObject(rgn);
         Wh_Log(L"SetWindowRgn failed");
@@ -4061,6 +4086,7 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
     auto repeater = core::ChildNamed(rootGrid, L"TaskbarFrameRepeater");
     auto tray = TrayInFrame(frame);
     auto trayGrid = core::ChildNamed(tray, L"SystemTrayFrameGrid");
+    FrameworkElement trayItem{nullptr};
     // The list's items in order, a run of one class counted: "TaskListButton x7".
     std::wstring items;
     std::wstring run;
@@ -4077,6 +4103,9 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
         }
         if (auto item = child.try_as<Controls::ContentControl>()) {
             if (auto content = item.Content().try_as<FrameworkElement>()) {
+                if (content == tray) {
+                    trayItem = child;
+                }
                 std::wstring inner(winrt::get_class_name(content));
                 cls += L"(" + inner.substr(inner.rfind(L'.') + 1) + L")";
             }
@@ -4103,9 +4132,20 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
                container ? container.ActualWidth() : 0.0, container ? container.ActualHeight() : 0.0,
                frame.ActualWidth(), frame.ActualHeight(), frame.Width(), frame.Height(),
                (int)frame.HorizontalAlignment(), m.Left, m.Top, m.Right, m.Bottom);
-    return std::wstring(head) + L"; RootGrid " + BoxIn(rootGrid, frame) + L"; list " + BoxIn(repeater, frame) +
-           L"; tray " + BoxIn(tray, frame) + L", its grid " + BoxIn(trayGrid, frame) + L"; items " +
-           (items.empty() ? L"none" : items);
+    // How an element is asked to size: "H 48 min 0 max inf, va 3, margin 0,0".
+    auto sizing = [](FrameworkElement const& e) -> std::wstring {
+        if (!e) {
+            return L"-";
+        }
+        WCHAR text[128];
+        swprintf_s(text, L"H %.0f min %.0f max %.0f, va %d, margin %.0f,%.0f", e.Height(), e.MinHeight(), e.MaxHeight(),
+                   (int)e.VerticalAlignment(), e.Margin().Top, e.Margin().Bottom);
+        return text;
+    };
+    return std::wstring(head) + L", hidden " + std::to_wstring(autohide::Collapsed(hwnd)) + L"; RootGrid " +
+           BoxIn(rootGrid, frame) + L"; list " + BoxIn(repeater, frame) + L"; tray item " + BoxIn(trayItem, frame) +
+           L" (" + sizing(trayItem) + L"); tray " + BoxIn(tray, frame) + L" (" + sizing(tray) + L"), its grid " +
+           BoxIn(trayGrid, frame) + L" (" + sizing(trayGrid) + L"); items " + (items.empty() ? L"none" : items);
 }
 
 struct WholeLog {
