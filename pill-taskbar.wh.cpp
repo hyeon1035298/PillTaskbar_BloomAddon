@@ -1299,6 +1299,26 @@ FrameworkElement AncestorNamed(FrameworkElement const& e, PCWSTR name) {
     return FindAncestor(e, [&](auto& p) { return p.Name() == name; });
 }
 
+bool IsFrame(FrameworkElement const& e) {
+    return IsClass(e, L"Taskbar.TaskbarFrame");
+}
+
+// A taskbar's TaskbarFrame under its XAML root's content. Newer builds make the frame
+// the content itself, the tray an item of the frame's own list; older ones put the
+// frame and the tray side by side in a grid.
+FrameworkElement FrameIn(FrameworkElement const& content) {
+    if (!content || IsFrame(content)) {
+        return content;
+    }
+    return FindDescendant(content, IsFrame, 8);
+}
+
+// The frame is its XAML root's whole content (the newer layout, above).
+bool IsWholeContent(FrameworkElement const& frame) {
+    auto root = frame ? frame.XamlRoot() : nullptr;
+    return root && root.Content().try_as<FrameworkElement>() == frame;
+}
+
 FrameworkElement FromAbi(void* unknown) {
     FrameworkElement e = nullptr;
     if (unknown) {
@@ -3483,13 +3503,43 @@ FrameworkElement TrayFrameNextTo(FrameworkElement const& frame) {
     return core::ChildOfClass(core::Parent(frame), L"SystemTray.SystemTrayFrame");
 }
 
-void StyleAppsPiece(FrameworkElement const& frame, bool withTray, bool side = false) {
+// The tray as an item of the frame's own list (TaskbarFrameRepeater), on builds
+// that put it there rather than beside the frame.
+FrameworkElement TrayInFrame(FrameworkElement const& frame) {
+    auto repeater = core::ChildNamed(core::ChildNamed(frame, L"RootGrid"), L"TaskbarFrameRepeater");
+    FrameworkElement tray{nullptr};
+    if (!repeater) {
+        return tray;
+    }
+    core::FindChild(repeater, [&](FrameworkElement const& child) {
+        auto item = core::IsClass(child, L"Taskbar.TaskbarExtensionElement") ? child.try_as<Controls::ContentControl>()
+                                                                             : nullptr;
+        auto content = item ? item.Content().try_as<FrameworkElement>() : nullptr;
+        if (content && core::IsClass(content, L"SystemTray.SystemTrayFrame")) {
+            tray = content;
+        }
+        return (bool)tray;
+    });
+    return tray;
+}
+
+// `whole`: a horizontal frame that is the whole content, the tray in its list
+// (StyleFrame). The one pill is the RootGrid, kept off the taskbar's edges across;
+// along the taskbar the frame keeps the margin itself, as a side taskbar's frame with
+// the tray inside does (StyleSideFrame): the tray is drawn relative to the frame.
+void StyleAppsPiece(FrameworkElement const& frame, bool withTray, bool side = false, bool whole = false) {
     auto rootGrid = core::ChildNamed(frame, L"RootGrid");
     if (!rootGrid) {
         Wh_Log(L"No RootGrid");
         return;
     }
     double r = settings::g.pill.cornerRadius;
+    if (whole) {
+        auto m = theme::kSoloMargin;
+        StylePiece(rootGrid, Thickness{0, m.Top, 0, m.Bottom}, theme::kSoloPadding, theme::kSoloBorder, Corners(r, r));
+        core::Set(frame, FrameworkElement::MarginProperty(), box_value(Thickness{m.Left, 0, m.Right, 0}));
+        return;
+    }
     if (side) {
         // Apps over the tray: the top end is the rounded one.
         if (withTray) {
@@ -3984,42 +4034,166 @@ double FrameMaxWidth(FrameworkElement const& container) {
                      : theme::kFrameMaxWidth;
 }
 
+// ---- the whole-content frame: what it is made of, for the mod log -----------------
+// The layout where the frame is the whole content (the tray in its list) was made
+// from other mods' notes, not on a build that has it: each taskbar logs how it comes
+// out, after the first layout passes, until it stays the same (kWholeLogLines).
+
+constexpr int kWholeLogLines = 6;
+
+// An element's box relative to `to`, as "x,y wxh"; "-" for none.
+std::wstring BoxIn(FrameworkElement const& e, FrameworkElement const& to) {
+    if (!e || !to) {
+        return L"-";
+    }
+    wf::Rect r{};
+    core::Guard(L"Whole frame box", [&] {
+        r = e.TransformToVisual(to).TransformBounds({0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
+    });
+    WCHAR text[64];
+    swprintf_s(text, L"%.0f,%.0f %.0fx%.0f", r.X, r.Y, r.Width, r.Height);
+    return text;
+}
+
+std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
+    auto container = core::Parent(frame);
+    auto rootGrid = core::ChildNamed(frame, L"RootGrid");
+    auto repeater = core::ChildNamed(rootGrid, L"TaskbarFrameRepeater");
+    auto tray = TrayInFrame(frame);
+    auto trayGrid = core::ChildNamed(tray, L"SystemTrayFrameGrid");
+    // The list's items in order, a run of one class counted: "TaskListButton x7".
+    std::wstring items;
+    std::wstring run;
+    int count = 0;
+    auto flush = [&] {
+        if (count) {
+            items += (items.empty() ? L"" : L", ") + run + (count > 1 ? L" x" + std::to_wstring(count) : L"");
+        }
+    };
+    core::FindChild(repeater, [&](FrameworkElement const& child) {
+        std::wstring cls(winrt::get_class_name(child));
+        if (auto dot = cls.rfind(L'.'); dot != std::wstring::npos) {
+            cls.erase(0, dot + 1);
+        }
+        if (auto item = child.try_as<Controls::ContentControl>()) {
+            if (auto content = item.Content().try_as<FrameworkElement>()) {
+                std::wstring inner(winrt::get_class_name(content));
+                cls += L"(" + inner.substr(inner.rfind(L'.') + 1) + L")";
+            }
+        }
+        if (cls != run) {
+            flush();
+            run = cls;
+            count = 0;
+        }
+        count++;
+        return false;
+    });
+    flush();
+    RECT window{}, rgn{};
+    GetWindowRect(hwnd, &window);
+    int region = GetWindowRgnBox(hwnd, &rgn);
+    auto m = frame.Margin();
+    WCHAR head[512];
+    swprintf_s(head,
+               L"Whole frame %p: window %ldx%ld region %s%ld,%ld-%ld,%ld; container %s %.0fx%.0f; "
+               L"frame %.0fx%.0f (W %.0f H %.0f, align %d, margin %.0f,%.0f,%.0f,%.0f)",
+               hwnd, window.right - window.left, window.bottom - window.top, region == ERROR ? L"none " : L"", rgn.left,
+               rgn.top, rgn.right, rgn.bottom, container ? winrt::get_class_name(container).c_str() : L"none",
+               container ? container.ActualWidth() : 0.0, container ? container.ActualHeight() : 0.0,
+               frame.ActualWidth(), frame.ActualHeight(), frame.Width(), frame.Height(),
+               (int)frame.HorizontalAlignment(), m.Left, m.Top, m.Right, m.Bottom);
+    return std::wstring(head) + L"; RootGrid " + BoxIn(rootGrid, frame) + L"; list " + BoxIn(repeater, frame) +
+           L"; tray " + BoxIn(tray, frame) + L", its grid " + BoxIn(trayGrid, frame) + L"; items " +
+           (items.empty() ? L"none" : items);
+}
+
+struct WholeLog {
+    HWND hwnd;
+    winrt::weak_ref<FrameworkElement> frame;
+    std::wstring last;
+    int lines = 0;
+    ~WholeLog() { core::Unfollow(this); }
+};
+[[clang::no_destroy]] std::list<WholeLog> g_wholeLogs;  // taskbar thread
+
+void LogWholeFrame(HWND hwnd, FrameworkElement const& frame) {
+    std::erase_if(g_wholeLogs, [](WholeLog& l) { return !l.frame.get(); });
+    auto log = [](WholeLog& l) {
+        auto frame = l.frame.get();
+        if (!frame || l.lines >= kWholeLogLines) {
+            return;
+        }
+        auto text = DescribeWholeFrame(l.hwnd, frame);
+        if (text != l.last) {
+            Wh_Log(L"%s", text.c_str());
+            l.last = std::move(text);
+            l.lines++;
+        }
+    };
+    for (auto& l : g_wholeLogs) {
+        if (l.frame.get() == frame) {
+            l.lines = 0;  // styled again: how it comes out this time
+            log(l);
+            return;
+        }
+    }
+    auto& l = g_wholeLogs.emplace_back();
+    l.hwnd = hwnd;
+    l.frame = frame;
+    WholeLog* p = &l;  // std::list keeps it in place; ~WholeLog ends the follow
+    core::Follow(frame, p, [p, log] { core::Guard(L"Whole frame log", [&] { log(*p); }); });
+    log(l);
+}
+
 // The taskbar frame and the tray sit side by side in the two Auto columns of
 // the full-width content grid. The free columns around them put the pill in the
 // middle, or one of them closes to set it against that side.
+// Newer builds make the frame the whole content and the tray an item of its own
+// list: the frame is the one pill then, set against a side or in the middle by its
+// own alignment.
 void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
     auto container = core::Parent(frame);
     auto grid = container.try_as<Controls::Grid>();
-    if (!grid) {
+    bool whole = !grid && core::IsWholeContent(frame);
+    if (!grid && !whole) {
         Wh_Log(L"Unexpected taskbar frame parent");
         return;
     }
 
-    auto tray = TrayFrameNextTo(frame);
-    Wh_Log(L"Container %s, %d columns, tray %s",
-           winrt::get_class_name(container).c_str(),
-           (int)grid.ColumnDefinitions().Size(), tray ? L"beside" : L"none");
-
     auto align = settings::PillAlign();
-    auto side = [](bool open) {
-        return open ? GridLength{1, GridUnitType::Star} : GridLength{0, GridUnitType::Pixel};
-    };
-    core::SetColumns(grid, {side(align != settings::Align::kLeft),
-                            GridLength{1, GridUnitType::Auto},
-                            GridLength{1, GridUnitType::Auto},
-                            side(align != settings::Align::kRight)});
-    core::Set(frame, Controls::Grid::ColumnProperty(), box_value(1));
+    FrameworkElement tray{nullptr};
+    if (whole) {
+        Wh_Log(L"Frame is the whole content (parent %s), tray %s",
+               container ? winrt::get_class_name(container).c_str() : L"none",
+               TrayInFrame(frame) ? L"in its list" : L"not in its list yet");
+        core::Set(frame, FrameworkElement::HorizontalAlignmentProperty(),
+                  box_value(align == settings::Align::kLeft    ? HorizontalAlignment::Left
+                            : align == settings::Align::kRight ? HorizontalAlignment::Right
+                                                               : HorizontalAlignment::Center));
+    } else {
+        tray = TrayFrameNextTo(frame);
+        Wh_Log(L"Container %s, %d columns, tray %s", winrt::get_class_name(container).c_str(),
+               (int)grid.ColumnDefinitions().Size(), tray ? L"beside" : L"none");
+        auto side = [](bool open) {
+            return open ? GridLength{1, GridUnitType::Star} : GridLength{0, GridUnitType::Pixel};
+        };
+        core::SetColumns(grid, {side(align != settings::Align::kLeft), GridLength{1, GridUnitType::Auto},
+                                GridLength{1, GridUnitType::Auto}, side(align != settings::Align::kRight)});
+        core::Set(frame, Controls::Grid::ColumnProperty(), box_value(1));
+    }
     // Explorer gives a secondary taskbar's frame the width the tray leaves
     // again later (as the clock's width changes), which stretches the pill.
     core::Keep(frame, FrameworkElement::WidthProperty(),
                box_value(std::numeric_limits<double>::quiet_NaN()));
     core::Set(frame, FrameworkElement::MinWidthProperty(),
               box_value(theme::kFrameMinWidth));
-    core::Set(frame, FrameworkElement::MaxWidthProperty(),
-              box_value(FrameMaxWidth(container)));
+    if (container) {
+        core::Set(frame, FrameworkElement::MaxWidthProperty(), box_value(FrameMaxWidth(container)));
+    }
 
-    bool known = std::any_of(g_containers.begin(), g_containers.end(),
-                             [&](auto& c) { return c.grid.get() == container; });
+    bool known = !container || std::any_of(g_containers.begin(), g_containers.end(),
+                                           [&](auto& c) { return c.grid.get() == container; });
     if (!known) {
         auto& c = g_containers.emplace_back();
         c.grid = container;
@@ -4042,7 +4216,7 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
     if (tray) {
         core::Guard(L"Tray", [&] { StyleTray(tray); });
     }
-    core::Guard(L"Apps piece", [&] { StyleAppsPiece(frame, (bool)tray); });
+    core::Guard(L"Apps piece", [&] { StyleAppsPiece(frame, (bool)tray, false, whole); });
 
     if (auto gripper = core::FindDescendant(
             frame, [](auto& e) { return e.Name() == L"GripperControl"; }, 12)) {
@@ -4063,6 +4237,9 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
         12);
 
     region::Track(frame, hwnd);
+    if (whole) {
+        LogWholeFrame(hwnd ? hwnd : core::TaskbarOf(frame.XamlRoot()), frame);
+    }
 }
 
 // ---- side taskbar: the column ----------------------------------------------------
@@ -4121,28 +4298,6 @@ bool SideStyled(HWND taskbar) {
 
 std::list<Container> g_sideContainers;
 std::vector<HWND> g_loggedFrames;
-
-// The tray as an item of the frame's own list (TaskbarFrameRepeater), on builds
-// that put it there rather than beside the frame.
-FrameworkElement TrayInFrame(FrameworkElement const& frame) {
-    auto repeater =
-        core::ChildNamed(core::ChildNamed(frame, L"RootGrid"), L"TaskbarFrameRepeater");
-    FrameworkElement tray{nullptr};
-    if (!repeater) {
-        return tray;
-    }
-    core::FindChild(repeater, [&](FrameworkElement const& child) {
-        auto item = core::IsClass(child, L"Taskbar.TaskbarExtensionElement")
-                        ? child.try_as<Controls::ContentControl>()
-                        : nullptr;
-        auto content = item ? item.Content().try_as<FrameworkElement>() : nullptr;
-        if (content && core::IsClass(content, L"SystemTray.SystemTrayFrame")) {
-            tray = content;
-        }
-        return (bool)tray;
-    });
-    return tray;
-}
 
 double FrameMaxHeight(FrameworkElement const& frame, FrameworkElement const& container) {
     double height = container ? container.ActualHeight() : 0;
@@ -4297,9 +4452,8 @@ void StyleRoot(XamlRoot const& root, HWND hwnd) {
     if (auto set = settings::g.pill.theme; set != settings::Theme::kSystem) {
         HoldTheme(content, set == settings::Theme::kDark ? ElementTheme::Dark : ElementTheme::Light);
     }
-    // A side taskbar's frame may be the whole content (the tray in its list).
-    auto isFrame = [](auto& e) { return core::IsClass(e, L"Taskbar.TaskbarFrame"); };
-    if (auto frame = side && isFrame(content) ? content : core::FindDescendant(content, isFrame, 8)) {
+    // The frame may be the whole content (newer builds: the tray in its list).
+    if (auto frame = core::FrameIn(content)) {
         if (side) {
             core::Guard(L"Side frame", [&] { StyleSideFrame(frame, hwnd); });
         } else {
@@ -4348,7 +4502,8 @@ void OnFrameTemplate(FrameworkElement const& frame) {
 // A tray icon view loaded. The tray of a new taskbar shows up this way, once
 // its first icon loads, so the tray piece is styled here too.
 // On a side taskbar only a tray beside the frame is a piece of its own, and only
-// once the pill holds that taskbar's column.
+// once the pill holds that taskbar's column. A tray in the frame's own list (newer
+// builds) is never one: the frame is the whole pill there (StyleFrame).
 void OnIconLoaded(FrameworkElement const& icon) {
     StyleIcon(icon);
     HWND side = SideTaskbarOf(icon);
@@ -4358,6 +4513,9 @@ void OnIconLoaded(FrameworkElement const& icon) {
     auto trayFrame = core::FindAncestor(icon, [](auto& p) {
         return core::IsClass(p, L"SystemTray.SystemTrayFrame");
     });
+    if (core::FindAncestor(trayFrame, core::IsFrame)) {
+        return;
+    }
     auto grid = core::ChildNamed(trayFrame, L"SystemTrayFrameGrid");
     auto margin = side ? Turned(settings::TrayMargin()) : settings::TrayMargin();
     if (!grid || core::SameValue(grid.ReadLocalValue(FrameworkElement::MarginProperty()),
@@ -4420,6 +4578,7 @@ void Restyle() {
 void Restore() {
     g_pieces.clear();
     g_pendingLoads.clear();
+    g_wholeLogs.clear();
     g_containers.clear();
     g_sideContainers.clear();
     g_sideLines.clear();
@@ -31224,10 +31383,7 @@ void LogSide(HWND hwnd, FrameworkElement const& frame) {
 void Apply(HWND hwnd) {
     auto root = core::TaskbarRoot(hwnd);
     auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
-    auto frame = content ? core::FindDescendant(
-                               content,
-                               [](auto& e) { return core::IsClass(e, L"Taskbar.TaskbarFrame"); }, 8)
-                         : nullptr;
+    auto frame = core::FrameIn(content);
     bool side = core::IsSide(hwnd);
     if (!frame) {
         static bool logged;
@@ -33430,19 +33586,12 @@ constexpr ULONGLONG kFrameWaitMs = 2000;
 
 // Taskbar thread: a taskbar window's TaskbarFrame; null where its tree has none yet.
 FrameworkElement FrameOf(HWND hwnd) {
-    auto isFrame = [](FrameworkElement const& e) {
-        return core::IsClass(e, L"Taskbar.TaskbarFrame");
-    };
     auto element = core::TaskbarElement(hwnd);
-    if (!element || isFrame(element)) {
+    if (!element || core::IsFrame(element)) {
         return element;
     }
     auto root = element.XamlRoot();
-    auto content = root ? root.Content().try_as<FrameworkElement>() : element;
-    if (content && isFrame(content)) {
-        return content;
-    }
-    return core::FindDescendant(content, isFrame, 8);
+    return core::FrameIn(root ? root.Content().try_as<FrameworkElement>() : element);
 }
 
 // What a location change could still find without a template once the hooks are
