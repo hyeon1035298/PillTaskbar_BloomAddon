@@ -247,6 +247,44 @@ DWORD Install(const std::wstring& target) {
     return 0;
 }
 
+// A test build's folder: a version ending in -t and digits (0.4.6-t01).
+bool IsTestBuild(const std::wstring& name) {
+    size_t t = name.rfind(L"-t");
+    if (t == std::wstring::npos || t + 2 >= name.size()) {
+        return false;
+    }
+    for (size_t i = t + 2; i < name.size(); i++) {
+        if (name[i] < L'0' || name[i] > L'9') {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The test builds in `downloads` other than `keep` (an earlier setup's), so the one
+// put in runs alone and taking it away leaves Bloom on its release. 0 or the first error.
+DWORD RemoveOtherTests(const std::wstring& downloads, const std::wstring& keep) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((downloads + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    DWORD first = 0;
+    do {
+        std::wstring name = fd.cFileName;
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !IsTestBuild(name) || name == keep) {
+            continue;
+        }
+        DWORD error = RemoveFolder(downloads + L"\\" + name) ? 0 : GetLastError();
+        Note(L"removed test build " + name + (error ? L", error " + Num(error) : L""));
+        if (error && !first) {
+            first = error;
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return first;
+}
+
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -275,7 +313,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (Exists(target)) {
         int answer = Ask(std::wstring(L"PillTaskbar 시험판 ") + kAddonVersion +
                              L"이 이미 설치되어 있습니다.\n\n예를 누르면 다시 설치합니다.\n아니요를 누르면 시험판을 "
-                             L"지우고 원래 버전으로 돌아갑니다.",
+                             L"모두 지우고 원래 버전으로 돌아갑니다.",
                          MB_YESNOCANCEL | MB_ICONQUESTION);
         if (answer == IDCANCEL) {
             Note(L"cancelled");
@@ -292,11 +330,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     bool quit = QuitBloom(exe, running);
     DWORD error = 0;
     if (remove) {
-        error = RemoveFolder(target) ? 0 : GetLastError();
+        error = RemoveOtherTests(downloads, L"");  // this one too
     } else {
         CreateDirectoryW((data + L"\\addon-downloads").c_str(), nullptr);
         CreateDirectoryW(downloads.c_str(), nullptr);
         error = Install(target);
+        if (!error) {
+            error = RemoveOtherTests(downloads, kAddonVersion);
+        }
     }
     Note(std::wstring(remove ? L"remove: " : L"install: ") + (error ? L"error " + Num(error) : L"done"));
     // Back in the tray as at sign-in (--autostart), whatever happened above; not while
