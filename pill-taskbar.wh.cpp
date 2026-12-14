@@ -2484,6 +2484,18 @@ LayoutKey KeyOf(FrameworkElement const& frame,
                 XamlRoot const& root,
                 RECT const& window,
                 UINT dpi) {
+    // Where the frame is the whole content, it stays as it is while the pill (its
+    // RootGrid) and the tray (an item of its list) move inside it.
+    if (IsWholeContent(frame)) {
+        auto item = tray ? FindAncestor(tray, [](auto& e) { return IsClass(e, L"Taskbar.TaskbarExtensionElement"); })
+                         : FrameworkElement{nullptr};
+        return {PlacedOf(frame),
+                PlacedOf(ChildNamed(frame, L"RootGrid")),
+                PlacedOf(item ? item : tray),
+                root.Size(),
+                window,
+                dpi};
+    }
     return {PlacedOf(frame), PlacedOf(Parent(frame)), PlacedOf(tray), root.Size(), window, dpi};
 }
 
@@ -2539,23 +2551,16 @@ void UpdatePieces(Bar& bar,
                   double scale) {
     int width = window.right - window.left;
     int height = window.bottom - window.top;
-    // Where the frame is the whole content, a box relative to the content is one
-    // relative to the frame itself (always 0,0): the Border holding it, which fills
-    // the window, is what places it.
+    // Where the frame is the whole content it fills the window, and the pill is the
+    // RootGrid inside it.
     bool whole = content == frame;
-    FrameworkElement windowBox = content;
-    if (whole) {
-        if (auto holder = core::Parent(frame)) {
-            windowBox = holder;
-        }
-    }
+    auto body = whole ? core::ChildNamed(frame, L"RootGrid") : frame;
     auto toWindow = [&](FrameworkElement const& e, RECT& out) {
         if (!e || e.Visibility() != Visibility::Visible) {
             out = {};
             return;
         }
-        auto r =
-            e.TransformToVisual(windowBox).TransformBounds({0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
+        auto r = e.TransformToVisual(content).TransformBounds({0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
         out = {std::clamp((int)std::lround(r.X * scale), 0, width),
                std::clamp((int)std::lround(r.Y * scale), 0, height),
                std::clamp((int)std::lround((r.X + r.Width) * scale), 0, width),
@@ -2564,14 +2569,14 @@ void UpdatePieces(Bar& bar,
     };
 
     RECT pieces[2];
-    toWindow(frame, pieces[0]);
+    toWindow(body, pieces[0]);
     toWindow(tray, pieces[1]);
     if (whole && !IsRectEmpty(&pieces[0])) {
-        // the frame's own side margins are the pill's room on the screen, as the
-        // RootGrid's side margins inside the frame are in the other layouts
-        auto m = frame.Margin();
-        pieces[0].left = std::max(0L, pieces[0].left - std::lround(m.Left * scale));
-        pieces[0].right = std::min((long)width, pieces[0].right + std::lround(m.Right * scale));
+        // the RootGrid's margins are the pill's room, as they are inside the frame's
+        // box in the other layouts
+        auto m = body.Margin();
+        pieces[0] = {std::max(0L, pieces[0].left - std::lround(m.Left * scale)), 0,
+                     std::min((long)width, pieces[0].right + std::lround(m.Right * scale)), height};
     }
     if (IsRectEmpty(&pieces[0])) {
         return;  // not laid out yet; an empty region would hide the taskbar
@@ -3549,9 +3554,8 @@ FrameworkElement TrayInFrame(FrameworkElement const& frame) {
 }
 
 // `whole`: a horizontal frame that is the whole content, the tray in its list
-// (StyleFrame). The one pill is the RootGrid, kept off the taskbar's edges across;
-// along the taskbar the frame keeps the margin itself, as a side taskbar's frame with
-// the tray inside does (StyleSideFrame): the tray is drawn relative to the frame.
+// (StyleFrame). The one pill is the RootGrid, placed inside the frame, which keeps
+// the window's width.
 void StyleAppsPiece(FrameworkElement const& frame, bool withTray, bool side = false, bool whole = false) {
     auto rootGrid = core::ChildNamed(frame, L"RootGrid");
     if (!rootGrid) {
@@ -3560,9 +3564,7 @@ void StyleAppsPiece(FrameworkElement const& frame, bool withTray, bool side = fa
     }
     double r = settings::g.pill.cornerRadius;
     if (whole) {
-        auto m = theme::kSoloMargin;
-        StylePiece(rootGrid, Thickness{0, m.Top, 0, m.Bottom}, theme::kSoloPadding, theme::kSoloBorder, Corners(r, r));
-        core::Set(frame, FrameworkElement::MarginProperty(), box_value(Thickness{m.Left, 0, m.Right, 0}));
+        StylePiece(rootGrid, theme::kSoloMargin, theme::kSoloPadding, theme::kSoloBorder, Corners(r, r));
         return;
     }
     if (side) {
@@ -4157,6 +4159,59 @@ struct WholeLog {
 };
 [[clang::no_destroy]] std::list<WholeLog> g_wholeLogs;  // taskbar thread
 
+// On a build whose frame is the whole content, the tray is an item of the frame's list
+// and keeps the taskbar's full height, which the pill's list doesn't have: it stands
+// out of the pill and off the apps' middle. The tray and its item are kept to the
+// list's height and centred on it, again after each layout pass (the taskbar's height
+// changes with its settings).
+struct TrayFit {
+    winrt::weak_ref<FrameworkElement> frame;
+    ~TrayFit() { core::Unfollow(this); }
+};
+[[clang::no_destroy]] std::list<TrayFit> g_trayFits;  // taskbar thread
+
+void FitTray(FrameworkElement const& frame) {
+    auto tray = TrayInFrame(frame);
+    auto list = core::ChildNamed(core::ChildNamed(frame, L"RootGrid"), L"TaskbarFrameRepeater");
+    double height = list ? list.ActualHeight() : 0;
+    if (!tray || height <= 0) {
+        return;
+    }
+    auto item = core::FindAncestor(tray, [](auto& e) { return core::IsClass(e, L"Taskbar.TaskbarExtensionElement"); });
+    for (auto const& e : {item, tray}) {
+        if (!e) {
+            continue;
+        }
+        if (e.MaxHeight() != height) {
+            core::Set(e, FrameworkElement::MaxHeightProperty(), box_value(height));
+        }
+        if (e.VerticalAlignment() != VerticalAlignment::Center) {
+            core::Set(e, FrameworkElement::VerticalAlignmentProperty(), box_value(VerticalAlignment::Center));
+        }
+    }
+}
+
+void TrackTrayFit(FrameworkElement const& frame) {
+    std::erase_if(g_trayFits, [](TrayFit& t) { return !t.frame.get(); });
+    for (auto& t : g_trayFits) {
+        if (t.frame.get() == frame) {
+            FitTray(frame);
+            return;
+        }
+    }
+    auto& t = g_trayFits.emplace_back();
+    t.frame = frame;
+    TrayFit* p = &t;  // std::list keeps it in place; ~TrayFit ends the follow
+    core::Follow(frame, p, [p] {
+        core::Guard(L"Tray fit", [&] {
+            if (auto frame = p->frame.get()) {
+                FitTray(frame);
+            }
+        });
+    });
+    FitTray(frame);
+}
+
 void LogWholeFrame(HWND hwnd, FrameworkElement const& frame) {
     std::erase_if(g_wholeLogs, [](WholeLog& l) { return !l.frame.get(); });
     auto log = [](WholeLog& l) {
@@ -4203,11 +4258,23 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
 
     auto align = settings::PillAlign();
     FrameworkElement tray{nullptr};
+    // What takes the pill's width: the frame in its column, or where the frame is the
+    // whole content, the RootGrid inside it. That frame keeps the window's width:
+    // Windows places the tray's flyouts and the buttons' previews by where an element
+    // sits in the frame, taking the frame for the window.
+    FrameworkElement sized = frame;
+    double across = 0;  // the sized element's own side margins, out of the widths
     if (whole) {
         Wh_Log(L"Frame is the whole content (parent %s), tray %s",
                container ? winrt::get_class_name(container).c_str() : L"none",
                TrayInFrame(frame) ? L"in its list" : L"not in its list yet");
-        core::Set(frame, FrameworkElement::HorizontalAlignmentProperty(),
+        sized = core::ChildNamed(frame, L"RootGrid");
+        if (!sized) {
+            Wh_Log(L"No RootGrid");
+            return;
+        }
+        across = theme::kSoloMargin.Left + theme::kSoloMargin.Right;
+        core::Set(sized, FrameworkElement::HorizontalAlignmentProperty(),
                   box_value(align == settings::Align::kLeft    ? HorizontalAlignment::Left
                             : align == settings::Align::kRight ? HorizontalAlignment::Right
                                                                : HorizontalAlignment::Center));
@@ -4224,12 +4291,12 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
     }
     // Explorer gives a secondary taskbar's frame the width the tray leaves
     // again later (as the clock's width changes), which stretches the pill.
-    core::Keep(frame, FrameworkElement::WidthProperty(),
-               box_value(std::numeric_limits<double>::quiet_NaN()));
-    core::Set(frame, FrameworkElement::MinWidthProperty(),
-              box_value(theme::kFrameMinWidth));
+    if (!whole) {
+        core::Keep(frame, FrameworkElement::WidthProperty(), box_value(std::numeric_limits<double>::quiet_NaN()));
+    }
+    core::Set(sized, FrameworkElement::MinWidthProperty(), box_value(theme::kFrameMinWidth - across));
     if (container) {
-        core::Set(frame, FrameworkElement::MaxWidthProperty(), box_value(FrameMaxWidth(container)));
+        core::Set(sized, FrameworkElement::MaxWidthProperty(), box_value(FrameMaxWidth(container) - across));
     }
 
     bool known = !container || std::any_of(g_containers.begin(), g_containers.end(),
@@ -4237,18 +4304,17 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
     if (!known) {
         auto& c = g_containers.emplace_back();
         c.grid = container;
-        c.sizeChanged = container.SizeChanged(
-            winrt::auto_revoke,
-            [weakFrame = winrt::make_weak(frame)](auto&& sender, auto&&) {
-                auto frame = weakFrame.get();
-                auto container = sender.template try_as<FrameworkElement>();
-                if (frame && container) {
-                    core::Guard(L"Frame width", [&] {
-                        core::Set(frame, FrameworkElement::MaxWidthProperty(),
-                                  box_value(FrameMaxWidth(container)));
-                    });
-                }
-            });
+        c.sizeChanged = container.SizeChanged(winrt::auto_revoke,
+                                              [weakSized = winrt::make_weak(sized), across](auto&& sender, auto&&) {
+                                                  auto sized = weakSized.get();
+                                                  auto container = sender.template try_as<FrameworkElement>();
+                                                  if (sized && container) {
+                                                      core::Guard(L"Frame width", [&] {
+                                                          core::Set(sized, FrameworkElement::MaxWidthProperty(),
+                                                                    box_value(FrameMaxWidth(container) - across));
+                                                      });
+                                                  }
+                                              });
     }
 
     // The tray goes to its column first: a failed piece must not leave it in
@@ -4257,6 +4323,9 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
         core::Guard(L"Tray", [&] { StyleTray(tray); });
     }
     core::Guard(L"Apps piece", [&] { StyleAppsPiece(frame, (bool)tray, false, whole); });
+    if (whole) {
+        core::Guard(L"Tray fit", [&] { TrackTrayFit(frame); });
+    }
 
     if (auto gripper = core::FindDescendant(
             frame, [](auto& e) { return e.Name() == L"GripperControl"; }, 12)) {
@@ -4619,6 +4688,7 @@ void Restore() {
     g_pieces.clear();
     g_pendingLoads.clear();
     g_wholeLogs.clear();
+    g_trayFits.clear();
     g_containers.clear();
     g_sideContainers.clear();
     g_sideLines.clear();
@@ -31371,6 +31441,9 @@ void Publish(Bar& bar) {
     UINT dpi = GetDpiForWindow(bar.hwnd);
     // Laid out as when the span last went through: it is the same.
     auto tray = core::FindTrayBeside(frame, bar.tray);
+    if (!tray && content == frame) {
+        tray = pill::TrayInFrame(frame);  // the frame is the whole content, the tray in its list
+    }
     auto key = core::KeyOf(frame, tray, root, window, dpi);
     if (bar.keyed && key == bar.key) {
         return;
