@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// One file that puts a test build of an add-on into a tester's Bloom, made by
+// tools/make-test-setup.sh. The build's files are compiled in (payload.h, #embed).
+// It goes where Bloom keeps downloaded versions, <local>\Bloom\addon-downloads\<id>\<version>:
+// Bloom runs the highest version there (AddonStore.SourceDir), so a later release
+// takes over by itself. Bloom quits first and starts again afterwards, which stops
+// the running version and starts this one. Run again, it offers to take the test
+// build away, and Bloom goes back to the version it had.
+
+#include <windows.h>
+#include <tlhelp32.h>
+
+#include <string>
+#include <vector>
+
+#include "payload.h"  // kAddonId, kAddonVersion, kFiles
+
+namespace {
+
+constexpr wchar_t kTitle[] = L"PillTaskbar 시험판";
+constexpr DWORD kQuitWaitMs = 20000;  // Bloom saves on --quit; after this it is ended
+
+std::wstring Env(const wchar_t* name) {
+    wchar_t buf[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(name, buf, MAX_PATH);
+    return n && n < MAX_PATH ? std::wstring(buf, n) : std::wstring();
+}
+
+bool Exists(const std::wstring& path) {
+    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+int Ask(const std::wstring& text, UINT flags) {
+    return MessageBoxW(nullptr, text.c_str(), kTitle, flags | MB_SETFOREGROUND);
+}
+
+// The installed Bloom: the setup's install, else a local one (Bloom's tools\install.ps1).
+std::wstring BloomExe(const std::wstring& local) {
+    for (const wchar_t* sub : {L"\\BloomLauncher\\current\\Bloom.exe", L"\\Programs\\Bloom\\Bloom.exe"}) {
+        if (Exists(local + sub)) {
+            return local + sub;
+        }
+    }
+    return {};
+}
+
+// The running processes started from `exe`.
+std::vector<HANDLE> Running(const std::wstring& exe) {
+    std::vector<HANDLE> found;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        return found;
+    }
+    PROCESSENTRY32W pe{.dwSize = sizeof(pe)};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
+        if (_wcsicmp(pe.szExeFile, L"Bloom.exe") != 0) {
+            continue;
+        }
+        HANDLE p =
+            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE | PROCESS_TERMINATE, FALSE, pe.th32ProcessID);
+        if (!p) {
+            continue;
+        }
+        wchar_t path[MAX_PATH];
+        DWORD size = MAX_PATH;
+        if (QueryFullProcessImageNameW(p, 0, path, &size) && _wcsicmp(path, exe.c_str()) == 0) {
+            found.push_back(p);
+        } else {
+            CloseHandle(p);
+        }
+    }
+    CloseHandle(snap);
+    return found;
+}
+
+bool Start(const std::wstring& exe, const wchar_t* args, HANDLE* process = nullptr) {
+    std::wstring cmd = L"\"" + exe + L"\" " + args;
+    std::wstring dir = exe.substr(0, exe.find_last_of(L'\\'));
+    STARTUPINFOW si{.cb = sizeof(si)};
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) {
+        return false;
+    }
+    CloseHandle(pi.hThread);
+    if (process) {
+        *process = pi.hProcess;
+    } else {
+        CloseHandle(pi.hProcess);
+    }
+    return true;
+}
+
+// Bloom asked to quit as its own install script asks it (--quit: it saves and asks
+// nothing), and ended if it is still there after kQuitWaitMs. True when one ran.
+bool QuitBloom(const std::wstring& exe) {
+    auto running = Running(exe);
+    if (running.empty()) {
+        return false;
+    }
+    HANDLE asker = nullptr;
+    if (Start(exe, L"--quit", &asker)) {
+        WaitForSingleObject(asker, kQuitWaitMs);
+        CloseHandle(asker);
+    }
+    ULONGLONG until = GetTickCount64() + kQuitWaitMs;
+    for (HANDLE p : running) {
+        ULONGLONG now = GetTickCount64();
+        if (WaitForSingleObject(p, now < until ? (DWORD)(until - now) : 0) == WAIT_TIMEOUT) {
+            TerminateProcess(p, 1);
+            WaitForSingleObject(p, 5000);
+        }
+        CloseHandle(p);
+    }
+    return true;
+}
+
+// A version folder and the files in it (it has no subfolders).
+bool RemoveFolder(const std::wstring& dir) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+                std::wstring f = dir + L"\\" + fd.cFileName;
+                SetFileAttributesW(f.c_str(), FILE_ATTRIBUTE_NORMAL);
+                DeleteFileW(f.c_str());
+            }
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    return RemoveDirectoryW(dir.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND;
+}
+
+bool WriteAll(const std::wstring& path, const unsigned char* data, size_t size) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    DWORD written = 0;
+    bool ok = WriteFile(f, data, (DWORD)size, &written, nullptr) && written == size;
+    CloseHandle(f);
+    return ok;
+}
+
+// Into a staging folder beside the target, then renamed in: Bloom never finds half a
+// version. Returns 0 or the error.
+DWORD Install(const std::wstring& target) {
+    std::wstring staging = target + L".tmp";
+    RemoveFolder(staging);
+    if (!CreateDirectoryW(staging.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
+        return GetLastError();
+    }
+    for (const auto& file : kFiles) {
+        if (!WriteAll(staging + L"\\" + file.name, file.data, file.size)) {
+            DWORD error = GetLastError();
+            RemoveFolder(staging);
+            return error ? error : ERROR_WRITE_FAULT;
+        }
+    }
+    if (Exists(target) && !RemoveFolder(target)) {
+        DWORD error = GetLastError();
+        RemoveFolder(staging);
+        return error;
+    }
+    if (!MoveFileW(staging.c_str(), target.c_str())) {
+        DWORD error = GetLastError();
+        RemoveFolder(staging);
+        return error;
+    }
+    return 0;
+}
+
+}  // namespace
+
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    std::wstring local = Env(L"LOCALAPPDATA");
+    std::wstring exe = local.empty() ? std::wstring() : BloomExe(local);
+    std::wstring data = local + L"\\Bloom";
+    std::wstring addon = data + L"\\addons\\" + kAddonId;
+    if (exe.empty() || !Exists(addon)) {
+        Ask(L"Bloom이나 PillTaskbar 애드온을 찾지 못했습니다.\n\nBloom 설정에서 PillTaskbar를 켠 뒤 다시 실행해 "
+            L"주세요.",
+            MB_OK | MB_ICONWARNING);
+        return 1;
+    }
+    std::wstring downloads = data + L"\\addon-downloads\\" + kAddonId;
+    std::wstring target = downloads + L"\\" + kAddonVersion;
+
+    bool remove = false;
+    if (Exists(target)) {
+        int answer = Ask(std::wstring(L"PillTaskbar 시험판 ") + kAddonVersion +
+                             L"이 이미 설치되어 있습니다.\n\n예를 누르면 다시 설치합니다.\n아니요를 누르면 시험판을 "
+                             L"지우고 원래 버전으로 돌아갑니다.",
+                         MB_YESNOCANCEL | MB_ICONQUESTION);
+        if (answer == IDCANCEL) {
+            return 0;
+        }
+        remove = answer == IDNO;
+    } else if (Ask(std::wstring(L"PillTaskbar 시험판 ") + kAddonVersion +
+                       L"을 설치할까요?\n\nBloom이 잠시 종료되었다가 다시 시작됩니다.",
+                   MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) {
+        return 0;
+    }
+
+    QuitBloom(exe);
+    DWORD error = 0;
+    if (remove) {
+        error = RemoveFolder(target) ? 0 : GetLastError();
+    } else {
+        CreateDirectoryW((data + L"\\addon-downloads").c_str(), nullptr);
+        CreateDirectoryW(downloads.c_str(), nullptr);
+        error = Install(target);
+    }
+    // Back in the tray as at sign-in (--autostart), whatever happened above.
+    bool started = Start(exe, L"--autostart");
+
+    std::wstring text;
+    if (error) {
+        wchar_t code[32];
+        wsprintfW(code, L"%lu", error);
+        text = std::wstring(remove ? L"시험판을 지우지 못했습니다" : L"시험판을 설치하지 못했습니다") + L" (오류 " +
+               code + L").";
+    } else if (remove) {
+        text = L"시험판을 지웠습니다. Bloom이 원래 버전으로 다시 시작됩니다.";
+    } else {
+        text =
+            L"설치했습니다. Bloom이 다시 시작되면 작업표시줄이 바뀝니다.\n\n작업표시줄을 확인한 뒤 아래 파일을 "
+            L"보내 주세요. 이 창에서 Ctrl+C를 누르면 경로가 복사됩니다.\n\n" +
+            addon + L"\\runtime.log";
+    }
+    if (!started) {
+        text += L"\n\nBloom을 다시 시작하지 못했습니다. 시작 메뉴에서 Bloom을 직접 열어 주세요.";
+    }
+    Ask(text, MB_OK | (error ? MB_ICONERROR : MB_ICONINFORMATION));
+    return error ? 1 : 0;
+}
