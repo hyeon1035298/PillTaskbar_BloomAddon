@@ -6,7 +6,8 @@
 // Bloom runs the highest version there (AddonStore.SourceDir), so a later release
 // takes over by itself. Bloom quits first and starts again afterwards, which stops
 // the running version and starts this one. Run again, it offers to take the test
-// build away, and Bloom goes back to the version it had.
+// build away, and Bloom goes back to the version it had. What it did goes into
+// test-setup.log beside the add-on's runtime.log, for the tester to send with it.
 
 #include <windows.h>
 #include <tlhelp32.h>
@@ -16,10 +17,47 @@
 
 #include "payload.h"  // kAddonId, kAddonVersion, kFiles
 
+// The name Bloom runs under. A check of this setup builds it with another
+// (-DBLOOM_EXE='L"FakeBloom.exe"'), so the Bloom running on that PC is never asked to quit.
+#ifndef BLOOM_EXE
+#define BLOOM_EXE L"Bloom.exe"
+#endif
+
 namespace {
 
 constexpr wchar_t kTitle[] = L"PillTaskbar 시험판";
 constexpr DWORD kQuitWaitMs = 20000;  // Bloom saves on --quit; after this it is ended
+
+std::wstring g_log;  // test-setup.log once the add-on's folder is known
+
+// One line into test-setup.log (UTF-8, with the time). Nothing when it can't be written.
+void Note(const std::wstring& line) {
+    if (g_log.empty()) {
+        return;
+    }
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    wchar_t stamp[32];
+    wsprintfW(stamp, L"%04u-%02u-%02u %02u:%02u:%02u ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    std::wstring text = stamp + line + L"\r\n";
+    int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), (int)text.size(), nullptr, 0, nullptr, nullptr);
+    std::string bytes(size, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.c_str(), (int)text.size(), bytes.data(), size, nullptr, nullptr);
+    HANDLE f = CreateFileW(g_log.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    DWORD written = 0;
+    WriteFile(f, bytes.data(), (DWORD)bytes.size(), &written, nullptr);
+    CloseHandle(f);
+}
+
+std::wstring Num(unsigned long n) {
+    wchar_t buf[16];
+    wsprintfW(buf, L"%lu", n);
+    return buf;
+}
 
 std::wstring Env(const wchar_t* name) {
     wchar_t buf[MAX_PATH];
@@ -35,43 +73,59 @@ int Ask(const std::wstring& text, UINT flags) {
     return MessageBoxW(nullptr, text.c_str(), kTitle, flags | MB_SETFOREGROUND);
 }
 
-// The installed Bloom: the setup's install, else a local one (Bloom's tools\install.ps1).
-std::wstring BloomExe(const std::wstring& local) {
-    for (const wchar_t* sub : {L"\\BloomLauncher\\current\\Bloom.exe", L"\\Programs\\Bloom\\Bloom.exe"}) {
+// A running Bloom.exe: held open (null when it can't be opened) to wait for its end.
+struct Proc {
+    DWORD pid;
+    HANDLE handle;
+    std::wstring path;
+};
+
+// Every running Bloom.exe, wherever it was started from (the setup's install, a local
+// one, the portable zip). Waiting and reading its path is allowed even on one run as
+// administrator; ending it is not, so that is asked for only when it is needed.
+std::vector<Proc> RunningBlooms() {
+    std::vector<Proc> found;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        return found;
+    }
+    DWORD session = 0, theirs = 0;
+    ProcessIdToSessionId(GetCurrentProcessId(), &session);
+    PROCESSENTRY32W pe{.dwSize = sizeof(pe)};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
+        // another signed-in user's Bloom is theirs
+        if (_wcsicmp(pe.szExeFile, BLOOM_EXE) != 0 ||
+            (ProcessIdToSessionId(pe.th32ProcessID, &theirs) && theirs != session)) {
+            continue;
+        }
+        Proc p{pe.th32ProcessID,
+               OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pe.th32ProcessID),
+               {}};
+        wchar_t path[MAX_PATH];
+        DWORD size = MAX_PATH;
+        if (p.handle && QueryFullProcessImageNameW(p.handle, 0, path, &size)) {
+            p.path.assign(path, size);
+        }
+        found.push_back(p);
+    }
+    CloseHandle(snap);
+    return found;
+}
+
+// The Bloom to ask and start: the one running, else the setup's install, else a
+// local one (Bloom's tools\install.ps1).
+std::wstring BloomExe(const std::wstring& local, const std::vector<Proc>& running) {
+    for (const auto& p : running) {
+        if (!p.path.empty()) {
+            return p.path;
+        }
+    }
+    for (const wchar_t* sub : {L"\\BloomLauncher\\current\\" BLOOM_EXE, L"\\Programs\\Bloom\\" BLOOM_EXE}) {
         if (Exists(local + sub)) {
             return local + sub;
         }
     }
     return {};
-}
-
-// The running processes started from `exe`.
-std::vector<HANDLE> Running(const std::wstring& exe) {
-    std::vector<HANDLE> found;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) {
-        return found;
-    }
-    PROCESSENTRY32W pe{.dwSize = sizeof(pe)};
-    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
-        if (_wcsicmp(pe.szExeFile, L"Bloom.exe") != 0) {
-            continue;
-        }
-        HANDLE p =
-            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE | PROCESS_TERMINATE, FALSE, pe.th32ProcessID);
-        if (!p) {
-            continue;
-        }
-        wchar_t path[MAX_PATH];
-        DWORD size = MAX_PATH;
-        if (QueryFullProcessImageNameW(p, 0, path, &size) && _wcsicmp(path, exe.c_str()) == 0) {
-            found.push_back(p);
-        } else {
-            CloseHandle(p);
-        }
-    }
-    CloseHandle(snap);
-    return found;
 }
 
 bool Start(const std::wstring& exe, const wchar_t* args, HANDLE* process = nullptr) {
@@ -92,27 +146,49 @@ bool Start(const std::wstring& exe, const wchar_t* args, HANDLE* process = nullp
 }
 
 // Bloom asked to quit as its own install script asks it (--quit: it saves and asks
-// nothing), and ended if it is still there after kQuitWaitMs. True when one ran.
-bool QuitBloom(const std::wstring& exe) {
-    auto running = Running(exe);
+// nothing), and each one still there after kQuitWaitMs ended. False when one stays:
+// a Bloom run as administrator hears neither from here.
+bool QuitBloom(const std::wstring& exe, const std::vector<Proc>& running) {
     if (running.empty()) {
-        return false;
+        Note(L"quit: no Bloom running");
+        return true;
     }
     HANDLE asker = nullptr;
     if (Start(exe, L"--quit", &asker)) {
         WaitForSingleObject(asker, kQuitWaitMs);
         CloseHandle(asker);
+        Note(L"quit: asked " + exe);
+    } else {
+        Note(L"quit: --quit not started, error " + Num(GetLastError()));
     }
     ULONGLONG until = GetTickCount64() + kQuitWaitMs;
-    for (HANDLE p : running) {
-        ULONGLONG now = GetTickCount64();
-        if (WaitForSingleObject(p, now < until ? (DWORD)(until - now) : 0) == WAIT_TIMEOUT) {
-            TerminateProcess(p, 1);
-            WaitForSingleObject(p, 5000);
+    bool all = true;
+    for (const auto& p : running) {
+        std::wstring who = L"quit: pid " + Num(p.pid);
+        if (!p.handle) {
+            Note(who + L" not opened, left running");
+            all = false;
+            continue;
         }
-        CloseHandle(p);
+        ULONGLONG now = GetTickCount64();
+        if (WaitForSingleObject(p.handle, now < until ? (DWORD)(until - now) : 0) == WAIT_OBJECT_0) {
+            Note(who + L" ended");
+        } else {
+            HANDLE end = OpenProcess(PROCESS_TERMINATE, FALSE, p.pid);
+            DWORD error = end ? 0 : GetLastError();
+            if (end && TerminateProcess(end, 1) && WaitForSingleObject(p.handle, 5000) == WAIT_OBJECT_0) {
+                Note(who + L" ended by force");
+            } else {
+                Note(who + L" still running, error " + Num(error ? error : GetLastError()));
+                all = false;
+            }
+            if (end) {
+                CloseHandle(end);
+            }
+        }
+        CloseHandle(p.handle);
     }
-    return true;
+    return all;
 }
 
 // A version folder and the files in it (it has no subfolders).
@@ -175,9 +251,17 @@ DWORD Install(const std::wstring& target) {
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     std::wstring local = Env(L"LOCALAPPDATA");
-    std::wstring exe = local.empty() ? std::wstring() : BloomExe(local);
     std::wstring data = local + L"\\Bloom";
     std::wstring addon = data + L"\\addons\\" + kAddonId;
+    auto running = RunningBlooms();
+    std::wstring exe = local.empty() ? std::wstring() : BloomExe(local, running);
+    if (!local.empty() && Exists(addon)) {
+        g_log = addon + L"\\test-setup.log";
+    }
+    Note(std::wstring(L"test-setup ") + kAddonVersion + L", Bloom " + (exe.empty() ? L"not found" : exe));
+    for (const auto& p : running) {
+        Note(L"running: pid " + Num(p.pid) + L" " + (p.path.empty() ? L"(path not read)" : p.path));
+    }
     if (exe.empty() || !Exists(addon)) {
         Ask(L"Bloom이나 PillTaskbar 애드온을 찾지 못했습니다.\n\nBloom 설정에서 PillTaskbar를 켠 뒤 다시 실행해 "
             L"주세요.",
@@ -194,16 +278,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                              L"지우고 원래 버전으로 돌아갑니다.",
                          MB_YESNOCANCEL | MB_ICONQUESTION);
         if (answer == IDCANCEL) {
+            Note(L"cancelled");
             return 0;
         }
         remove = answer == IDNO;
     } else if (Ask(std::wstring(L"PillTaskbar 시험판 ") + kAddonVersion +
                        L"을 설치할까요?\n\nBloom이 잠시 종료되었다가 다시 시작됩니다.",
                    MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) {
+        Note(L"cancelled");
         return 0;
     }
 
-    QuitBloom(exe);
+    bool quit = QuitBloom(exe, running);
     DWORD error = 0;
     if (remove) {
         error = RemoveFolder(target) ? 0 : GetLastError();
@@ -212,24 +298,33 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         CreateDirectoryW(downloads.c_str(), nullptr);
         error = Install(target);
     }
-    // Back in the tray as at sign-in (--autostart), whatever happened above.
-    bool started = Start(exe, L"--autostart");
+    Note(std::wstring(remove ? L"remove: " : L"install: ") + (error ? L"error " + Num(error) : L"done"));
+    // Back in the tray as at sign-in (--autostart), whatever happened above; not while
+    // the old one still runs, which this start would only hand over to.
+    bool started = quit && Start(exe, L"--autostart");
+    Note(!quit     ? L"start: skipped, Bloom still running"
+         : started ? L"start: --autostart"
+                   : L"start: failed, error " + Num(GetLastError()));
 
+    std::wstring files =
+        L"\n\n작업표시줄을 확인한 뒤 아래 폴더의 runtime.log와 test-setup.log를 보내 주세요. 이 창에서 "
+        L"Ctrl+C를 누르면 내용이 복사됩니다.\n\n" +
+        addon;
     std::wstring text;
     if (error) {
-        wchar_t code[32];
-        wsprintfW(code, L"%lu", error);
         text = std::wstring(remove ? L"시험판을 지우지 못했습니다" : L"시험판을 설치하지 못했습니다") + L" (오류 " +
-               code + L").";
+               Num(error) + L")." + files;
+    } else if (!quit) {
+        text = std::wstring(remove ? L"시험판을 지웠지만" : L"시험판을 설치했지만") +
+               L" 실행 중인 Bloom을 끄지 못했습니다. Bloom이 관리자 권한으로 실행 중일 수 있습니다.\n\nBloom을 "
+               L"종료했다가 다시 켜 주세요. PC를 다시 시작해도 됩니다." +
+               (remove ? L"" : L" 그때 시험판이 적용됩니다." + files);
     } else if (remove) {
         text = L"시험판을 지웠습니다. Bloom이 원래 버전으로 다시 시작됩니다.";
     } else {
-        text =
-            L"설치했습니다. Bloom이 다시 시작되면 작업표시줄이 바뀝니다.\n\n작업표시줄을 확인한 뒤 아래 파일을 "
-            L"보내 주세요. 이 창에서 Ctrl+C를 누르면 경로가 복사됩니다.\n\n" +
-            addon + L"\\runtime.log";
+        text = L"설치했습니다. Bloom이 다시 시작되면 작업표시줄이 바뀝니다." + files;
     }
-    if (!started) {
+    if (quit && !started) {
         text += L"\n\nBloom을 다시 시작하지 못했습니다. 시작 메뉴에서 Bloom을 직접 열어 주세요.";
     }
     Ask(text, MB_OK | (error ? MB_ICONERROR : MB_ICONINFORMATION));
