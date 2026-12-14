@@ -4065,7 +4065,7 @@ double FrameMaxWidth(FrameworkElement const& container) {
 // The layout where the frame is the whole content (the tray in its list) was made
 // from other mods' notes, not on a build that has it: each taskbar logs how it comes
 // out, after the first layout passes, until it stays the same (kWholeLogLines
-// snapshots of three lines each).
+// snapshots of four lines each).
 
 constexpr int kWholeLogLines = 10;
 
@@ -4094,6 +4094,7 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
     std::wstring items;
     std::wstring run;
     int count = 0;
+    double wanted = 0;  // the visible items' desired widths together
     auto flush = [&] {
         if (count) {
             items += (items.empty() ? L"" : L", ") + run + (count > 1 ? L" x" + std::to_wstring(count) : L"");
@@ -4119,6 +4120,9 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
             count = 0;
         }
         count++;
+        if (child.Visibility() == Visibility::Visible) {
+            wanted += child.DesiredSize().Width;
+        }
         return false;
     });
     flush();
@@ -4149,14 +4153,14 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
                L" max " + len(e.MaxWidth()) + L", ha " + std::to_wstring((int)e.HorizontalAlignment()) + L", margin " +
                thickness(e.Margin());
     };
-    // How an element is asked to size down: "H 48 min 0 max inf, va 3, margin 0,0".
+    // How an element is asked to size down: "desired 56, H 48 min 0 max inf, va 3, margin 0,0".
     auto down = [&](FrameworkElement const& e) -> std::wstring {
         if (!e) {
             return L"-";
         }
-        return L"H " + len(e.Height()) + L" min " + len(e.MinHeight()) + L" max " + len(e.MaxHeight()) + L", va " +
-               std::to_wstring((int)e.VerticalAlignment()) + L", margin " + len(e.Margin().Top) + L"," +
-               len(e.Margin().Bottom);
+        return L"desired " + len(e.DesiredSize().Height) + L", H " + len(e.Height()) + L" min " + len(e.MinHeight()) +
+               L" max " + len(e.MaxHeight()) + L", va " + std::to_wstring((int)e.VerticalAlignment()) + L", margin " +
+               len(e.Margin().Top) + L"," + len(e.Margin().Bottom);
     };
     // What the tray item's composition transform is relative to (UnparentTrayItem).
     std::wstring drawn = L"-";
@@ -4169,6 +4173,16 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
                                                                                    : L"another visual";
         });
     }
+    // The RootGrid's own children (the list and what else the template has), which
+    // together make the width it asks for.
+    std::wstring parts;
+    core::FindChild(rootGrid, [&](FrameworkElement const& child) {
+        std::wstring cls(winrt::get_class_name(child));
+        parts += (parts.empty() ? L"" : L"; ") + std::wstring(child.Name()) + L"(" + cls.substr(cls.rfind(L'.') + 1) +
+                 L") " + (child.Visibility() == Visibility::Visible ? L"" : L"hidden ") + BoxIn(child, rootGrid) +
+                 L" (" + across(child) + L")";
+        return false;
+    });
     RECT window{}, rgn{};
     GetWindowRect(hwnd, &window);
     int region = GetWindowRgnBox(hwnd, &rgn);
@@ -4178,14 +4192,15 @@ std::wstring DescribeWholeFrame(HWND hwnd, FrameworkElement const& frame) {
     swprintf_s(head, L"window %ldx%ld region %s%ld,%ld-%ld,%ld, hidden %d; ", window.right - window.left,
                window.bottom - window.top, region == ERROR ? L"none " : L"", rgn.left, rgn.top, rgn.right, rgn.bottom,
                (int)autohide::Collapsed(hwnd));
-    // One snapshot in three lines, each well under the log's line limit.
+    // One snapshot in four lines, each well under the log's line limit.
     return std::wstring(id) + head + L"container " +
            (container ? std::wstring(winrt::get_class_name(container)) : std::wstring(L"none")) + L" " +
            BoxIn(container, container) + L"; frame " + BoxIn(frame, container) + L" (" + across(frame) + L"; " +
            down(frame) + L")\n" + id + L"RootGrid " + BoxIn(rootGrid, frame) + L" (" + across(rootGrid) + L"); list " +
            BoxIn(repeater, frame) + L" (" + across(repeater) + L"); tray item " + BoxIn(trayItem, frame) + L" (" +
            down(trayItem) + L", drawn from " + drawn + L"); tray " + BoxIn(tray, frame) + L" (" + down(tray) +
-           L"), its grid " + BoxIn(trayGrid, frame) + L" (" + down(trayGrid) + L")\n" + id + L"items " +
+           L"), its grid " + BoxIn(trayGrid, frame) + L" (" + down(trayGrid) + L")\n" + id + L"RootGrid holds " +
+           (parts.empty() ? L"none" : parts) + L"\n" + id + L"items wanting " + len(wanted) + L": " +
            (items.empty() ? L"none" : items);
 }
 
@@ -31568,10 +31583,12 @@ void Publish(Bar& bar) {
         return;
     }
     bar.keyed = false;
-    // A taskbar without a tray (a secondary monitor's) has its whole pill instead.
+    // A taskbar without a tray (a secondary monitor's) has its whole pill instead: the
+    // frame, or the RootGrid where the frame is the whole content (and the window's width).
     FrameworkElement piece = tray;
     if (!piece || piece.Visibility() != Visibility::Visible || piece.ActualWidth() <= 0) {
-        piece = frame;
+        auto pill = content == frame ? core::ChildNamed(frame, L"RootGrid") : FrameworkElement{nullptr};
+        piece = pill ? pill : frame;
     }
     if (piece.ActualWidth() <= 0 || piece.ActualHeight() <= 0) {
         return;  // not laid out yet
