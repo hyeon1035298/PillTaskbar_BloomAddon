@@ -17989,6 +17989,42 @@ void WINAPI HandleTaskGroupSwitchItemAdded_Hook(void* pThis, void* switchItem) {
     HandleTaskGroupSwitchItemAdded_Original(pThis, switchItem);
 }
 
+// An app's overlay icon (ITaskbarList3::SetOverlayIcon, such as an unread count) stays on
+// its window's task item, and the button shows the newest one in its group. When the
+// window closes or hides, the taskbar drops the item without redrawing the button, so in
+// a folder, where unrelated apps share one button, a closed app's count would stay on it
+// until another window joins. Under g_lock: folder windows whose overlay is set and not
+// cleared, noted when it is set (a closed window may leave g_running.windows before the
+// taskbar deletes it).
+std::unordered_set<HWND> g_overlaid;
+
+using HandleOverlayIcon_t = void(WINAPI*)(void* pThis, HWND window, HICON icon);
+HandleOverlayIcon_t HandleOverlayIcon_Original;
+void WINAPI HandleOverlayIcon_Hook(void* pThis, HWND window, HICON icon) {
+    AcquireSRWLockExclusive(&g_lock);
+    if (icon && g_running.windows.contains(window))
+        g_overlaid.insert(window);
+    else
+        g_overlaid.erase(window);
+    ReleaseSRWLockExclusive(&g_lock);
+    HandleOverlayIcon_Original(pThis, window, icon);
+}
+
+// A folder window going away clears its overlay first, as its app would have: the
+// taskbar then shows the overlay set before it, or none.
+using DeleteItem_t = void(WINAPI*)(void* pThis, HWND window);
+DeleteItem_t DeleteItem_Original;
+void WINAPI DeleteItem_Hook(void* pThis, HWND window) {
+    AcquireSRWLockExclusive(&g_lock);
+    bool overlaid = g_overlaid.erase(window) > 0;
+    ReleaseSRWLockExclusive(&g_lock);
+    if (overlaid && HandleOverlayIcon_Original) {
+        Wh_Log(L"folder window %p goes; clearing its overlay", window);
+        HandleOverlayIcon_Original(pThis, window, nullptr);
+    }
+    DeleteItem_Original(pThis, window);
+}
+
 // Has the hook count the resolves of `windows` (in g_watched) while it lives.
 struct WatchResolves {
     std::vector<HWND> windows;
@@ -22660,11 +22696,19 @@ void CollectTaskbarDll(std::vector<WindhawkUtils::SYMBOL_HOOK>& list) {
                     &HandleWindowResolved_Original, HandleWindowResolved_Hook, true});
     list.push_back({{LR"(protected: void __cdecl CTaskBand::HandleTaskGroupSwitchItemAdded(struct winrt::Windows::Internal::ComposableShell::Multitasking::ISwitchItem const &))"},
                     &HandleTaskGroupSwitchItemAdded_Original, HandleTaskGroupSwitchItemAdded_Hook, true});
+    list.push_back({{LR"(protected: void __cdecl CTaskBand::_HandleOverlayIcon(struct HWND__ *,struct HICON__ *))"},
+                    &HandleOverlayIcon_Original,
+                    HandleOverlayIcon_Hook,
+                    true});
+    list.push_back({{LR"(protected: void __cdecl CTaskBand::_DeleteItem(struct HWND__ *))"},
+                    &DeleteItem_Original,
+                    DeleteItem_Hook,
+                    true});
 }
 
 void TaskbarDllHooked() {
-    Wh_Log(L"Taskbar.dll hooks: %d, window resolve: %d", HandleItemResolved_Original != nullptr,
-           HandleWindowResolved_Original != nullptr);
+    Wh_Log(L"Taskbar.dll hooks: %d, window resolve: %d, overlays: %d", HandleItemResolved_Original != nullptr,
+           HandleWindowResolved_Original != nullptr, HandleOverlayIcon_Original && DeleteItem_Original);
 }
 
 // ---- Launch hook and mod lifecycle ----------------------------------------
