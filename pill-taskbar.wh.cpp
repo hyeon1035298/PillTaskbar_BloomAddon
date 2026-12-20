@@ -22965,6 +22965,7 @@ struct Log {
     bool skipLine = false;  // the last read ended inside a line too long to keep
 
     std::wstring sessionId, project, projectPath, model, effort;
+    bool t3Codex = false;            // the first session_meta, not a parent replayed by a fork
     std::wstring sandbox, approval;  // Codex: its turn's sandbox and approval policy
     std::wstring customTitle, aiTitle, summary;  // Claude, in that order of rank
 
@@ -23262,6 +23263,7 @@ void Metadata(Log& g, wdj::JsonObject const& record) {
         if (!g.sessionCreated) {
             g.sessionCreated = 1;  // seen, without a time
         }
+        g.t3Codex = Str(payload, L"originator") == L"T3 Code";
         g.SetProject(Str(payload, L"cwd"));
         auto source = Child(payload, L"source");
         auto sub = Child(source, L"subagent");
@@ -23974,8 +23976,10 @@ std::vector<std::wstring> CodexHomes() {
     return homes;
 }
 
-// Whether a Codex log is in the app's home, the only one whose threads the app shows.
-bool InCodexApp(std::wstring const& logPath) {
+// T3 Code can share the desktop app's Codex home. Ask Bloom about that session instead of
+// sending by window title. Bloom still verifies the native id and whether the thread accepts input.
+bool InCodexApp(std::wstring const& logPath, bool t3Codex) {
+    if (t3Codex) return false;
     std::wstring home = FullDir(CodexHome());
     if (home.empty()) return false;
     std::wstring sessions = home + L"\\sessions\\";
@@ -24216,6 +24220,7 @@ struct Row {
     std::wstring tool;  // the running tool's name
     std::wstring title, project, model, effort;
     std::wstring sessionId, projectPath;  // for its details
+    bool t3Codex = false;
     bool subagent = false;
     std::wstring agentId, role, parentId;
     std::vector<Row> agents;    // a session's subagents, live first
@@ -24435,6 +24440,7 @@ Row RowOf(Log const& g, int64_t now) {
     r.project = g.project;
     r.projectPath = g.projectPath;
     r.sessionId = g.sessionId;
+    r.t3Codex = g.t3Codex;
     r.subagent = g.subagent;
     r.agentId = g.agentId;
     r.role = g.role;
@@ -26782,7 +26788,8 @@ struct Chat {
     // The question the log says the session waits on, asked of Bloom once by its
     // call (`t3AskedFor`); what Bloom told of it (empty: none) and the choices
     // picked in it, each question's in Bloom's order. `t3StopAt` a stop pressed (ms).
-    std::wstring t3AskedFor;
+    std::wstring t3AskedFor, t3RequestId, t3DraftRequest;
+    std::wstring t3CheckId, t3SendId, t3SentFor;  // local pipe operations, and the question the send answered
     std::optional<std::vector<T3Question>> t3Questions;
     std::vector<std::vector<size_t>> t3Picks;
     uint64_t t3StopAt = 0;
@@ -26801,7 +26808,22 @@ struct Chat {
     uint32_t generation = 0;
 };
 
-// What one opening holds; reset as it closes, so nothing stays between openings.
+// The text box is shared by every session in the popup. Never carry its words into another session. A new
+// session has no log id, so keep its chosen destination with its draft. Nothing here goes to a file.
+struct ChatDraft {
+    std::wstring text, request, folder, model, mode, effort;
+    bool codex = false;
+    int ultracode = -1;
+};
+using ChatDrafts = std::unordered_map<std::wstring, ChatDraft>;
+
+std::wstring DraftKey(Chat const& c) {
+    if (c.fresh) return L"new";
+    if (c.key.empty() && c.logPath.empty()) return {};
+    return (c.codex ? L"x|" : L"c|") + c.key + L"|" + c.logPath;
+}
+
+// What one opening holds; reset as it closes. A settings change that has to hide the popup parks its drafts.
 struct Open {
     Colors colors{};
     bool dark = true;
@@ -26823,7 +26845,8 @@ struct Open {
     // The chat panel (with it on): made with the popup at no width, widened as
     // a session is picked.
     std::optional<Chat> chat;
-    uint32_t chatGeneration = 0;
+    ChatDrafts drafts;
+    bool listed = false;  // whether this opening was built with a session list
     Controls::Grid chatColumn{nullptr}, chatPanel{nullptr}, chatOverlay{nullptr};
     Controls::StackPanel chatHead{nullptr}, chatSaid{nullptr}, chatChips{nullptr};
     Controls::Border chatMeter{nullptr};
@@ -26859,6 +26882,9 @@ struct Open {
     uint64_t pendingUntil = 0;
 };
 [[clang::no_destroy]] std::optional<Open> g_open;
+[[clang::no_destroy]] std::optional<ChatDrafts> g_parkedDrafts;
+uint32_t g_chatGeneration = 0;  // never reset on reopen: late work must not land in another session
+uint64_t g_chatRequest = 0;
 // Set when the popup hooked the tray's hide timer itself (the folders, which do
 // it otherwise, are off); undone as the meter goes.
 bool g_ownsTimerHook = false;
@@ -26871,6 +26897,40 @@ uint32_t g_folderLookup = 0;
 
 bool Ours() {
     return folders::g_popup && folders::g_popup->model.folder == kKey && g_open;
+}
+
+void KeepDraft(Open& o) {
+    if (!o.chat || !o.chatBox) return;
+    auto const& c = *o.chat;
+    auto key = DraftKey(c);
+    if (key.empty()) return;
+    std::wstring text(o.chatBox.Text());
+    if (text.empty() || (c.t3SentAt && ai_sessions::Tidy(text) == c.t3Sent)) {
+        o.drafts.erase(key);
+        return;
+    }
+    o.drafts[key] = {std::move(text), c.t3DraftRequest, c.folder, c.model, c.mode, c.effort, c.codex, c.ultracode};
+}
+
+void RestoreDraft(Open& o) {
+    auto& c = *o.chat;
+    auto it = o.drafts.find(DraftKey(c));
+    if (it == o.drafts.end()) {
+        o.chatBox.Text(L"");
+        return;
+    }
+    auto& d = it->second;
+    if (c.fresh) {
+        c.codex = d.codex;
+        c.folder = d.folder;
+        c.model = d.model;
+        c.effort = d.effort;
+        c.mode = d.mode;
+        c.ultracode = d.ultracode;
+    }
+    c.t3DraftRequest = d.request;
+    o.chatBox.Text(d.text);
+    o.drafts.erase(it);
 }
 
 Colors const& C() {
@@ -28182,7 +28242,7 @@ void DrawSessions() {
 void TryPendingChat() {
     if (!Ours() || g_open->pendingChat.empty()) return;
     auto& o = *g_open;
-    if (GetTickCount64() > o.pendingUntil) {
+    if (!ChatOn() || !o.chatColumn || GetTickCount64() > o.pendingUntil) {
         o.pendingChat.clear();
         return;
     }
@@ -28230,6 +28290,12 @@ std::atomic<bool> g_chatLooking;
 
 bool ChatOn() {
     return SessionsOn() && settings::g.usage.chat;
+}
+
+// Enter and clicks are posted to let the input method finish. By then the row or even the popup may have changed.
+bool CurrentChat(uint32_t generation) {
+    return Ours() && settings::g.usage.enabled && ChatOn() && g_open->widening >= 0 && g_open->chat &&
+           g_open->chat->generation == generation;
 }
 
 struct Option {
@@ -30198,16 +30264,27 @@ void PickIn(app_drive::Change what, std::wstring const& value) {
 
 namespace wdj = winrt::Windows::Data::Json;
 
+// A session can be closed and opened again before a reply. Older Bloom versions send no operation id.
+bool T3Reply(const std::wstring& expected, const std::wstring& id) {
+    return !expected.empty() && (id.empty() || id == expected);
+}
+
+std::wstring T3Operation(std::wstring& id) {
+    id = std::to_wstring(++g_chatRequest);
+    return L",\"id\":\"" + id + L"\"";
+}
+
 // {"t":what,"session":…} for the open chat's session; false with no line to Bloom.
-bool AskT3(std::wstring_view what) {
+bool AskT3(std::wstring_view what, std::wstring operation = {}) {
     auto const& c = *g_open->chat;
     if (c.t3Id.empty()) return false;
-    return t3_link::Send(L"{\"t\":\"" + std::wstring(what) + L"\",\"session\":" + bloom_link::Quote(c.t3Id) + L"}");
+    return t3_link::Send(L"{\"t\":\"" + std::wstring(what) + L"\",\"session\":" + bloom_link::Quote(c.t3Id) +
+                         operation + L"}");
 }
 
 // The question the session waits on; the answer comes as `question`.
 bool AskT3Question() {
-    return AskT3(L"question");
+    return AskT3(L"question", T3Operation(g_open->chat->t3CheckId));
 }
 
 // Stops the session's turn; the answer comes as `stopped`.
@@ -30217,8 +30294,17 @@ bool StopT3() {
 
 // What Bloom told of a question, and the choices picked in it, go.
 void DropT3Question(Chat& c) {
+    c.t3CheckId.clear();
     c.t3Questions.reset();
+    c.t3RequestId.clear();
     c.t3Picks.clear();
+}
+
+bool SameQuestion(const T3Question& a, const T3Question& b) {
+    return a.text == b.text && a.header == b.header && a.multi == b.multi &&
+           std::ranges::equal(a.choices, b.choices, [](auto const& left, auto const& right) {
+               return left.label == right.label && left.about == right.about;
+           });
 }
 
 // The question the log says the open T3 chat's session waits on: Bloom is asked
@@ -30299,8 +30385,9 @@ void T3Can(Chat& c, bool say, bool stop) {
 void T3Said(Chat& c, bool ok, std::wstring const& word) {
     std::wstring sent = std::exchange(c.t3Sent, L"");
     c.t3SentAt = 0;
+    c.t3SendId.clear();
     if (ok) {
-        DropT3Question(c);
+        if (c.t3CheckId.empty() && c.t3SentFor == c.t3RequestId) DropT3Question(c);
     } else if (!c.t3AskedFor.empty() && !AskT3Question()) {
         DropT3Question(c);
     }
@@ -30331,6 +30418,10 @@ void SayT3(std::wstring const& text) {
     auto& c = *g_open->chat;
     if (text.empty() && !(T3Asking(c) && T3Picked(c))) return;
     if (c.t3SentAt) return SetStatus(L"이전 메시지를 보내는 중입니다", 2);
+    if (!c.t3DraftRequest.empty() && c.t3DraftRequest != c.t3RequestId) {
+        c.t3DraftRequest.clear();
+        return SetStatus(L"이미 종료된 질문입니다", 2);
+    }
     if (text.size() > kT3SayMax) return SetStatus(L"한 번에 20000자까지 보낼 수 있습니다", 2);
     std::wstring picks;
     if (T3Asking(c)) {
@@ -30342,12 +30433,14 @@ void SayT3(std::wstring const& text) {
             picks += L"]";
         }
         picks += L"]";
+        if (!c.t3RequestId.empty()) picks += L",\"requestId\":" + bloom_link::Quote(c.t3RequestId);
     }
     c.t3Sent = text;
+    c.t3SentFor = c.t3RequestId;
     c.t3SentAt = GetTickCount64();
     SetStatus(L"보내는 중…", 0);
     if (!t3_link::Send(L"{\"t\":\"say\",\"session\":" + bloom_link::Quote(c.t3Id) + L",\"text\":" +
-                       bloom_link::Quote(text) + picks + L"}")) {
+                       bloom_link::Quote(text) + picks + T3Operation(c.t3SendId) + L"}")) {
         return T3Said(c, false, L"bloom");
     }
     ArmT3Timer();
@@ -30408,11 +30501,12 @@ void T3Heard(std::wstring const& line) {
         // Also unasked, as Bloom's T3 link is turned on or off.
         T3Can(c, ai_sessions::True(m, L"say"), ai_sessions::True(m, L"stop"));
     } else if (t == L"said") {
-        if (!c.t3SentAt) return;
+        if (!c.t3SentAt || !T3Reply(c.t3SendId, ai_sessions::Str(m, L"id"))) return;
         bool ok = ai_sessions::True(m, L"ok");
         T3Said(c, ok, ai_sessions::Str(m, ok ? L"how" : L"why"));
     } else if (t == L"question") {
-        if (c.t3AskedFor.empty()) return;  // the log has moved on since it was asked
+        if (c.t3AskedFor.empty() || !T3Reply(c.t3CheckId, ai_sessions::Str(m, L"id"))) return;
+        c.t3CheckId.clear();
         std::vector<T3Question> questions;
         auto list = m.TryLookup(L"questions");
         if (list && list.ValueType() == wdj::JsonValueType::Array) {
@@ -30431,10 +30525,10 @@ void T3Heard(std::wstring const& line) {
             }
         }
         // The same question told again (a send that did not go) keeps its picks.
-        auto same = [](T3Question const& a, T3Question const& b) {
-            return a.text == b.text && a.multi == b.multi && a.choices.size() == b.choices.size();
-        };
-        bool kept = c.t3Questions && std::ranges::equal(*c.t3Questions, questions, same);
+        auto request = ai_sessions::Str(m, L"requestId");
+        bool kept =
+            c.t3RequestId == request && c.t3Questions && std::ranges::equal(*c.t3Questions, questions, SameQuestion);
+        c.t3RequestId = questions.empty() ? L"" : request;
         if (!kept) {
             c.t3Picks.assign(questions.size(), {});
             if (!questions.empty() && c.tone != 2) SetStatus(L"", 0);
@@ -30687,9 +30781,9 @@ void Widen(bool open) {
 // The panel for the session `r`, or for a new one with none.
 void OpenChat(ai_sessions::Row const* r) {
     auto& o = *g_open;
-    if (!o.chatColumn) return;
+    if (!ChatOn() || !o.chatColumn) return;
     Chat c;
-    c.generation = ++o.chatGeneration;
+    c.generation = ++g_chatGeneration;
     ++g_folderLookup;
     g_folderAsked.clear();
     if (r) {
@@ -30704,7 +30798,7 @@ void OpenChat(ai_sessions::Row const* r) {
         c.effort = r->effort;
         c.mode = c.codex ? r->sandbox : r->mode;
         c.ultracode = r->ultracode;
-        bool outside = c.codex ? !ai_sessions::InCodexApp(c.logPath) : c.record.empty();
+        bool outside = c.codex ? !ai_sessions::InCodexApp(c.logPath, r->t3Codex) : c.record.empty();
         if (outside) {
             c.cannot = c.codex ? L"Codex 앱의 세션이 아니라 여기서는 보낼 수 없습니다"
                                : L"Claude 앱의 세션이 아니라(터미널 등) 여기서는 보낼 수 없습니다";
@@ -30721,7 +30815,9 @@ void OpenChat(ai_sessions::Row const* r) {
         if (!folders.empty()) c.folder = folders.front();
     }
     bool wide = o.chat && o.widenTo > 0;
+    KeepDraft(o);
     o.chat = std::move(c);
+    RestoreDraft(o);
     if (o.chat->codex) LoadCodexModels();
     if (!o.chat->t3Id.empty()) {
         o.chat->t3Hold = t3_link::Want();
@@ -30738,6 +30834,7 @@ void OpenChat(ai_sessions::Row const* r) {
 void CloseChat() {
     auto& o = *g_open;
     if (!o.chat) return;
+    KeepDraft(o);
     o.chat->menu.clear();
     Widen(false);
     RenderSessions();
@@ -30808,7 +30905,10 @@ void WatchChat(Controls::Grid const& panel) {
             std::wstring tag = TagAt(e.OriginalSource());
             bool same = !tag.empty() && tag == g_open->chatPressed;
             g_open->chatPressed.clear();
-            if (same) core::Post([tag] { core::Guard(L"Usage chat click", [&] { ChatAct(tag); }); });
+            if (same && g_open->chat)
+                core::Post([tag, generation = g_open->chat->generation] {
+                    if (CurrentChat(generation)) ChatAct(tag);
+                });
         });
     }));
     auto hover = [](std::wstring tag) {
@@ -30979,12 +31079,21 @@ Controls::Grid BuildChat(folders::Popup& p) {
         core::Guard(L"Usage chat key", [&] {
             if (e.Key() != winrt::Windows::System::VirtualKey::Enter || (GetKeyState(VK_SHIFT) & 0x8000)) return;
             e.Handled(true);
-            core::Post([] { core::Guard(L"Usage chat send", [] { if (Ours() && g_open->chat) Send(); }); });
+            if (Ours() && g_open->chat)
+                core::Post([generation = g_open->chat->generation] {
+                    if (CurrentChat(generation)) Send();
+                });
         });
     }));
     folders::Keep(p, box.TextChanged(winrt::auto_revoke, [](auto&&, auto&&) {
         core::Guard(L"Usage chat text", [] {
-            if (Ours() && g_open->chat) DrawSendButton();
+            if (!Ours() || !g_open->chat) return;
+            auto& c = *g_open->chat;
+            if (g_open->chatBox.Text().empty())
+                c.t3DraftRequest.clear();
+            else if (c.t3DraftRequest.empty() && T3Asking(c))
+                c.t3DraftRequest = c.t3RequestId;
+            DrawSendButton();
         });
     }));
     folders::Keep(p, folderBox.KeyDown(winrt::auto_revoke, [](auto&&, Input::KeyRoutedEventArgs const& e) {
@@ -31250,6 +31359,11 @@ void Toggle(HWND taskbar, FrameworkElement const& anchor, std::optional<bool> on
     folders::Popup& p = folders::NewPopup(kKey, anchor);
     p.look.scale = 100;  // Bloom's sizes, not the folder popup's
     Open& open = g_open.emplace();
+    open.listed = SessionsOn();
+    if (ChatOn() && g_parkedDrafts) {
+        open.drafts = std::move(*g_parkedDrafts);
+        g_parkedDrafts.reset();
+    }
     open.dark = !p.light;
     open.colors = MakeColors(open.dark);
     auto root = anchor.XamlRoot();
@@ -31368,6 +31482,24 @@ void DropChatOpening() {
     g_chatOpening.reset();
 }
 
+// The list timer and the panel's input belong to the shape chosen when opening the flyout. The old shape
+// cannot be reused. Hide only our own popup (including during the app-drive hold), never the session itself.
+void OptionsChanged() {
+    if (!CanChat()) DropChatOpening();
+    if (!Ours() || folders::g_unloading) return;
+    auto& o = *g_open;
+    if (o.listed == SessionsOn() && bool(o.chatColumn) == ChatOn()) return;
+    o.pendingChat.clear();
+    KeepDraft(o);
+    if (!o.drafts.empty()) g_parkedDrafts = std::move(o.drafts);
+    StopSessions();
+    auto& p = *folders::g_popup;
+    if (p.flyout && p.flyout.IsOpen())
+        folders::HideSelf(p);
+    else
+        LetGo();
+}
+
 // Whether a taskbar sits at the top of its monitor, hidden or not.
 bool TaskbarAtTop(HWND taskbar) {
     RECT rc;
@@ -31438,6 +31570,7 @@ void OpenChatFor(bool codex, std::wstring const& id, POINT pt) {
 // with it, which the folders otherwise undo on their own unload.
 void Close() {
     DropChatOpening();
+    g_parkedDrafts.reset();
     LetGo();
     folders::DropGiveBack();
     if (g_ownsTimerHook) {
@@ -35973,6 +36106,9 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
         return TRUE;
     }
     auto const& now = settings::g;
+    // Reconcile an already open usage popup on its XAML thread, even for a settings-only early return below.
+    if (now.usage.sessions != was.usage.sessions || now.usage.chat != was.usage.chat)
+        core::Post(usage_detail::OptionsChanged);
     // Read where they are used, each time (tray.centerStill by center::LoadSettings
     // above): nothing goes on again for them.
     settings::Settings rest = now;
