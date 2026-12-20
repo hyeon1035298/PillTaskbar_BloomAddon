@@ -17881,12 +17881,67 @@ struct Resolves {
 std::unordered_map<HWND, Resolves> g_watched;
 CONDITION_VARIABLE g_resolved = CONDITION_VARIABLE_INIT;
 
+// An app's overlay icon (ITaskbarList3::SetOverlayIcon, such as an unread count) stays on
+// its window's task item, and the button shows the newest one in its group. When the item
+// leaves the group (its window closes, hides or resolves elsewhere), the taskbar does not
+// redraw the button, so in a folder, where unrelated apps share one button, an app's count
+// would stay on it after the app has gone until another window joins. Under g_lock: windows
+// whose overlay is set and not cleared -> the app ID of the folder group that shows it, or
+// empty outside folders. Noted when the overlay is set and kept as the window moves, apart
+// from g_running.windows, which a closed window may leave before the taskbar deletes it.
+std::unordered_map<HWND, std::wstring> g_overlaid;
+
+// Under g_lock: the app ID of the folder group `window` is in, or empty.
+std::wstring FolderIdOf(HWND window) {
+    auto it = g_running.windows.find(window);
+    if (it == g_running.windows.end()) return {};
+    if (g_running.loose.contains(window)) return g_running.looseFolder.appId;
+    auto member = g_running.members.find(it->second);
+    return member != g_running.members.end() ? member->second.appId : L"";
+}
+
+using HandleOverlayIcon_t = void(WINAPI*)(void* pThis, HWND window, HICON icon);
+HandleOverlayIcon_t HandleOverlayIcon_Original;
+void WINAPI HandleOverlayIcon_Hook(void* pThis, HWND window, HICON icon) {
+    AcquireSRWLockExclusive(&g_lock);
+    if (icon)
+        g_overlaid[window] = FolderIdOf(window);
+    else
+        g_overlaid.erase(window);
+    ReleaseSRWLockExclusive(&g_lock);
+    HandleOverlayIcon_Original(pThis, window, icon);
+}
+
+// Clears a folder window's overlay before its item leaves the folder, as its app would
+// have: the folder's button then shows the overlay set before it, or none. In a hook on
+// the taskbar thread, with its task band.
+void DropOverlay(void* taskBand, HWND window) {
+    if (!HandleOverlayIcon_Original) return;
+    Wh_Log(L"folder window %p leaves the folder's button; clearing its overlay", window);
+    HandleOverlayIcon_Original(taskBand, window, nullptr);
+}
+
+using DeleteItem_t = void(WINAPI*)(void* pThis, HWND window);
+DeleteItem_t DeleteItem_Original;
+void WINAPI DeleteItem_Hook(void* pThis, HWND window) {
+    AcquireSRWLockExclusive(&g_lock);
+    bool inFolder = false;
+    if (auto it = g_overlaid.find(window); it != g_overlaid.end()) {
+        inFolder = !it->second.empty();
+        g_overlaid.erase(it);
+    }
+    ReleaseSRWLockExclusive(&g_lock);
+    if (inFolder) DropOverlay(pThis, window);
+    DeleteItem_Original(pThis, window);
+}
+
 // Sends a resolved window to its folder's group: the folder's app ID and shortcut in place
 // of its own. Every resolve passes here, so the window record follows: a window that stops
-// being a member leaves its folder here.
-void JoinFolder(RESOLVEDWINDOW* window) {
+// being a member leaves its folder here. True when the window takes an overlay out of its
+// folder's group, which must go first (see g_overlaid).
+bool JoinFolder(RESOLVEDWINDOW* window) {
     if (!g_unloading && g_startPending.exchange(false)) BeginStart(false);
-    if (!window) return;
+    if (!window) return false;
     bool looseReady = g_looseReady;
     // By app ID only: matching the program too would pull in other apps that share it,
     // such as a browser's web apps.
@@ -17936,6 +17991,18 @@ void JoinFolder(RESOLVEDWINDOW* window) {
     } else if (!joined)
         left = g_running.windows.erase(window->hButtonWnd) > 0;
     if (!loose && !joined) g_running.loose.erase(window->hButtonWnd);
+    // An overlay brought in stays on the item and is noted with its folder; one taken out
+    // of a folder is cleared.
+    bool dropOverlay = false;
+    if (auto it = g_overlaid.find(window->hButtonWnd); it != g_overlaid.end()) {
+        std::wstring group = joins ? folderPin.appId : joined ? window->szAppIdStr : L"";
+        if (!it->second.empty() && _wcsicmp(it->second.c_str(), group.c_str()) != 0) {
+            g_overlaid.erase(it);
+            dropOverlay = true;
+        } else {
+            it->second = std::move(group);
+        }
+    }
     ReleaseSRWLockExclusive(&g_lock);
     if (watched) WakeAllConditionVariable(&g_resolved);
     if (loose) bloom_link::Nudge();
@@ -17951,6 +18018,7 @@ void JoinFolder(RESOLVEDWINDOW* window) {
     } else if (left && !g_unloading) {
         Wh_Log(L"window of %s leaves its folder", window->szAppIdStr);
     }
+    return dropOverlay;
 }
 
 // The taskbar resolves every window here first; it skips _HandleItemResolved for a window
@@ -17961,7 +18029,7 @@ HandleWindowResolved_t HandleWindowResolved_Original;
 void WINAPI HandleWindowResolved_Hook(void* pThis, RESOLVEDWINDOW* window) {
     if (window && !IsWindowVisible(window->hButtonWnd))
         Wh_Log(L"hidden window %p resolves as %s", window->hButtonWnd, window->szAppIdStr);
-    JoinFolder(window);
+    if (JoinFolder(window)) DropOverlay(pThis, window->hButtonWnd);
     HandleWindowResolved_Original(pThis, window);
 }
 
@@ -17971,7 +18039,7 @@ using HandleItemResolved_t = void(WINAPI*)(void* pThis, RESOLVEDWINDOW* window, 
 HandleItemResolved_t HandleItemResolved_Original;
 void WINAPI HandleItemResolved_Hook(void* pThis, RESOLVEDWINDOW* window, void* taskListUI,
                                     void* taskGroup, void* taskItem) {
-    JoinFolder(window);
+    if (JoinFolder(window)) DropOverlay(pThis, window->hButtonWnd);
     HandleItemResolved_Original(pThis, window, taskListUI, taskGroup, taskItem);
 }
 
@@ -17987,42 +18055,6 @@ void WINAPI HandleTaskGroupSwitchItemAdded_Hook(void* pThis, void* switchItem) {
     ReleaseSRWLockShared(&g_lock);
     if (grouped) return;
     HandleTaskGroupSwitchItemAdded_Original(pThis, switchItem);
-}
-
-// An app's overlay icon (ITaskbarList3::SetOverlayIcon, such as an unread count) stays on
-// its window's task item, and the button shows the newest one in its group. When the
-// window closes or hides, the taskbar drops the item without redrawing the button, so in
-// a folder, where unrelated apps share one button, a closed app's count would stay on it
-// until another window joins. Under g_lock: folder windows whose overlay is set and not
-// cleared, noted when it is set (a closed window may leave g_running.windows before the
-// taskbar deletes it).
-std::unordered_set<HWND> g_overlaid;
-
-using HandleOverlayIcon_t = void(WINAPI*)(void* pThis, HWND window, HICON icon);
-HandleOverlayIcon_t HandleOverlayIcon_Original;
-void WINAPI HandleOverlayIcon_Hook(void* pThis, HWND window, HICON icon) {
-    AcquireSRWLockExclusive(&g_lock);
-    if (icon && g_running.windows.contains(window))
-        g_overlaid.insert(window);
-    else
-        g_overlaid.erase(window);
-    ReleaseSRWLockExclusive(&g_lock);
-    HandleOverlayIcon_Original(pThis, window, icon);
-}
-
-// A folder window going away clears its overlay first, as its app would have: the
-// taskbar then shows the overlay set before it, or none.
-using DeleteItem_t = void(WINAPI*)(void* pThis, HWND window);
-DeleteItem_t DeleteItem_Original;
-void WINAPI DeleteItem_Hook(void* pThis, HWND window) {
-    AcquireSRWLockExclusive(&g_lock);
-    bool overlaid = g_overlaid.erase(window) > 0;
-    ReleaseSRWLockExclusive(&g_lock);
-    if (overlaid && HandleOverlayIcon_Original) {
-        Wh_Log(L"folder window %p goes; clearing its overlay", window);
-        HandleOverlayIcon_Original(pThis, window, nullptr);
-    }
-    DeleteItem_Original(pThis, window);
 }
 
 // Has the hook count the resolves of `windows` (in g_watched) while it lives.
