@@ -4,13 +4,20 @@
 // number of failed checks. The symbol tests write only under %TEMP%.
 
 #include "addon_protocol.h"
+#include "app_sound.h"
+#include "discord_call.h"
+#include "song_ground.h"
+#include "song_place.h"
 #include "autohide_rules.h"
 #include "args.h"
 #include "autohide.h"
 #include "commands.h"
 #include "json.h"
 #include "ported.h"
+#include "recovery.h"
+#include "standin.h"
 #include "state.h"
+#include "symbol_repair.h"
 #include "symbols.h"
 #include "taskbar.h"
 #include "util.h"
@@ -67,6 +74,32 @@ void TestArgs() {
     Check(DataDirFor(L"C:\\L\\Bloom") == L"C:\\L\\Bloom\\addons\\" ADDON_ID, L"args: data folder");
 }
 
+void TestStandIn() {
+    Args a;
+    Check(Parses(L"--serve 5 --bloom-local x", a) && !a.standIn, L"stand-in: off unless asked for");
+    Check(Parses(L"--serve 5 --bloom-local x --stand-in", a) && a.standIn, L"stand-in: --stand-in");
+    Check(!Parses(L"--stop --stand-in", a), L"stand-in: only with --serve");
+
+    for (int code : {addon::kExitNoSymbols, addon::kExitDownload, addon::kExitBlocked}) {
+        Check(StandsIn(true, code, false), L"stand-in: this build cannot have the injected one");
+        Check(!StandsIn(false, code, false), L"stand-in: never without the switch");
+        Check(!StandsIn(true, code, true), L"stand-in: never beside a runtime left in explorer");
+    }
+    for (int code : {addon::kExitOk, addon::kExitError, addon::kExitCrashes, addon::kExitWindhawk, addon::kExitRestart})
+        Check(!StandsIn(true, code, false), L"stand-in: not for this end");
+
+    Check(!StandInStartsAgain(0) && !StandInStartsAgain(kStandInSettledMs - 1),
+          L"stand-in: one that ends early stays away");
+    Check(StandInStartsAgain(kStandInSettledMs), L"stand-in: one that lasted is started again");
+    Check(StandInRetryMs(addon::kExitDownload) == kStandInRetryMs, L"stand-in: missing symbols are looked for again");
+    Check(!StandInRetryMs(addon::kExitNoSymbols) && !StandInRetryMs(addon::kExitBlocked),
+          L"stand-in: a final end is not");
+
+    Check(StandInArguments(L"D:\\a b\\Bloom") == L"--live --bloom-local \"D:\\a b\\Bloom\"", L"stand-in: arguments");
+    std::vector<std::wstring> split = SplitCommandLine(StandInArguments(L"D:\\a b\\"));
+    Check(split.size() == 3 && split[2] == L"D:\\a b", L"stand-in: a last backslash does not take the quote");
+}
+
 void TestCrashRules() {
     Check(IsCrashExitCode(0xC0000005), L"crash: access violation");
     Check(IsCrashExitCode(0xC0000409), L"crash: stack buffer overrun");
@@ -110,7 +143,383 @@ void TestCrashRules() {
     Check(c.size() == 1 && c[0] == t0 + 20 * m, L"crash: prune keeps the last 10 min");
 }
 
+void TestCrashRecovery() {
+    constexpr uint64_t minute = kTicksPerMinute;
+    constexpr uint64_t start = 133000000000000000ull;
+    auto first = AfterCrash({}, start, start + minute, start + minute, false);
+    auto second = AfterCrash(first, start + minute, start + 2 * minute, start + 2 * minute, false);
+    Check(!first.safeMode && !CrashPauseMs(first, start + minute), L"recovery: one indirect fault can restart");
+    Check(!second.safeMode && CrashPauseMs(second, start + 2 * minute) == 600000,
+          L"recovery: two early Windows faults break the loop but do not latch");
+    HostState again;
+    Check(ParseHostState(SerializeHostState(second), again) && CrashPauseMs(again, start + 11 * minute) == 60000 &&
+              !CrashPauseMs(again, start + 12 * minute),
+          L"recovery: host restart respects the pause, then a probe is allowed");
+    auto direct = AfterCrash({}, start, start + 6 * minute, start + 6 * minute, true);
+    Check(ParseHostState(SerializeHostState(direct), again) && again.addonCrashes.size() == 1 && !again.safeMode,
+          L"recovery: first direct fault survives a host restart even after a long run");
+    auto mixed = AfterCrash(again, start + 7 * minute, start + 8 * minute, start + 8 * minute, false);
+    Check(!mixed.safeMode && mixed.addonCrashes.size() == 1, L"recovery: indirect fault is not a second direct fault");
+    auto late = AfterCrash(mixed, start + 7 * minute, start + 8 * minute, start + 8 * minute, true, true);
+    Check(late.safeMode && late.crashes.size() == 2 && late.addonCrashes.size() == 2,
+          L"recovery: late event identifies an already counted fault without counting it twice");
+    Check(AfterCrash(again, start + 8 * minute, start + 9 * minute, start + 9 * minute, true).safeMode,
+          L"recovery: repeated add-on fault stays off");
+    Check(!AfterCrash(again, start + 16 * minute, start + 17 * minute, start + 17 * minute, true).safeMode,
+          L"recovery: direct faults outside the window do not latch");
+    Check(AfterCrash(late, 0, start + 25 * minute, start + 25 * minute, false).safeMode,
+          L"recovery: time alone cannot clear a confirmed stop");
+    Check(AfterCrash({}, start, start + 6 * minute, start + 6 * minute, false).crashes.empty(),
+          L"recovery: late unrelated exit leaves no strike");
+}
+
+void TestLifetimeRecovery() {
+    RuntimeState rs;
+    rs.state = L"refused";
+    rs.reason = L"restart";
+    Check(RuntimeRecovery(rs, false) == Recovery::NextProcess, L"recovery: refusal waits for a new shell");
+    rs.reason = L"windhawk";
+    Check(RuntimeRecovery(rs, false) == Recovery::Stop, L"recovery: a conflicting hook is not retried");
+    rs.state = L"stopped";
+    rs.reason = L"leaked";
+    Check(RuntimeRecovery(rs, false) == Recovery::NextProcess, L"recovery: never reuse a leaked image");
+    rs.pid = 8;
+    Check(!CleanLateUnload(rs, 8, false, false), L"recovery: even a signaled late unload may have leaked");
+    rs.reason.clear();
+    Check(CleanLateUnload(rs, 8, false, false) && !CleanLateUnload(rs, 8, true, false) &&
+              !CleanLateUnload(rs, 9, false, false) && !CleanLateUnload(rs, 8, false, true),
+          L"recovery: only a clean late unload of this process permits a new handshake");
+    rs.state = L"initFailed";
+    rs.reason = L"init";
+    Check(RuntimeRecovery(rs, false) == Recovery::TryOnce && RuntimeRecovery(rs, true) == Recovery::NextProcess,
+          L"recovery: one clean retry for a transient initialization failure");
+    Check(ReloadRecovery(rs, false, false) == Recovery::TryOnce &&
+              ReloadRecovery(rs, true, false) == Recovery::NextSettings,
+          L"recovery: a live settings watcher survives an exhausted reload retry");
+    rs.reason = L"symbols";
+    Check(ReloadRecovery(rs, false, true) == Recovery::NewSymbols &&
+              ReloadRecovery(rs, false, false) == Recovery::NextSettings,
+          L"recovery: a reload retracts a provisional core but keeps watching a real feature change");
+    rs.reason.clear();
+    Check(WaitForHandoff(WAIT_TIMEOUT, true, true) && !WaitForHandoff(WAIT_FAILED, true, true) &&
+              !WaitForHandoff(WAIT_TIMEOUT, false, true) && !WaitForHandoff(WAIT_TIMEOUT, true, false),
+          L"recovery: a slow handoff cannot wait past Stop or a lost client");
+    rs.state = L"off";
+    Check(RuntimeRecovery(rs, false) == Recovery::Keep, L"recovery: respect an intentional off");
+    Taskbar t{(HWND)1, 8, 12};
+    Check(SameTaskbar(t, t) && !SameTaskbar(t, {}) && !SameTaskbar(t, {(HWND)1, 8, 13}) &&
+              !SameTaskbar(t, {(HWND)2, 8, 12}) && !SameTaskbar(t, {(HWND)1, 9, 12}),
+          L"recovery: stale window, thread or process cannot receive the hook");
+    Check(PanelRecovery(true, true, true) == Recovery::Stop && PanelRecovery(true, true, false) == Recovery::TryOnce &&
+              PanelRecovery(false, true, true) == Recovery::Keep && PanelRecovery(true, false, false) == Recovery::Keep,
+          L"recovery: panel fault stops the panel only; an unrelated exit is not a permanent veto");
+}
+
+void TestTaskbarRecovery() {
+    using namespace taskbar_recovery;
+    SymbolReport report;
+    report.modules = {{L"taskbar.dll", L"taskbar.dll_A", addon::kExitOk, false, {}},
+                      {L"Taskbar.View.dll", L"taskbar.view.dll_B", addon::kExitOk, true, L"1"},
+                      {L"SystemTray.dll", L"systemtray.dll_C", addon::kExitDownload, false, {}}};
+    Check(CanStartPartial(report), L"recovery: the tray PDB must not gate a ready core and view");
+    auto broken = report;
+    broken.modules.back().exit = addon::kExitError;
+    Check(!CanStartPartial(broken), L"admission: writing a real table failed, not an unavailable optional PDB");
+    auto notice = TaskbarNotice(report, 123, 456, 0);
+    Check(Permitted(notice, 123, L"taskbar.dll_A") && Permitted(notice, 123, L"taskbar.view.dll_B") &&
+              !Permitted(notice, 123, L"systemtray.dll_C") && !Permitted(notice, 12, L"taskbar.dll_A") &&
+              !Permitted(notice, 123, L"taskbar.dll_") && !Permitted(notice, 123, L"taskbar.view.dll_D"),
+          L"recovery: deny stale, incomplete, wrong-process and failed tables");
+    Check(report.PortedKeys() == std::vector<std::wstring>{L"taskbar.view.dll_B"},
+          L"recovery: the good provisional group still requires a guard");
+    report.modules[1].exit = addon::kExitNoSymbols;
+    Check(CanStartPartial(report) && !RetryGroup(TaskbarNotice(report, 123, 457, 0), L"taskbar.view.dll"),
+          L"recovery: core can run on a build with neither independent DLL");
+    report.modules[0].exit = addon::kExitDownload;
+    Check(!CanStartPartial(report) && !CanStartPartial({}), L"recovery: never run without the core");
+    report.modules[0].exit = report.modules[1].exit = report.modules[2].exit = addon::kExitOk;
+    notice = TaskbarNotice(report, 123, 458, kTray);
+    Check(!RetryGroup(notice, L"systemtray.dll") && RetryGroup(notice, L"taskbar.view.dll") == kView &&
+              !Permitted(notice, 123, L"systemtray.dll_C"),
+          L"recovery: gate only the faulting group");
+    Check(RetryGroup(TaskbarNotice(report, 123, 459, 0), L"systemtray.dll") == kTray,
+          L"recovery: an approved tray becomes eligible again");
+    Check(RecoveryMask(notice, kView | kTray) == kView && !RecoveryMask(notice, 0) &&
+              RecoveryMask(TaskbarNotice(report, 123, 460, 0, true), 0) == kRebuild,
+          L"recovery: a rebuild cannot requeue a degraded group that got as far as hook creation");
+    Check(CanRetry(HookState::Unresolved, kView, kView) && !CanRetry(HookState::Unresolved, kView, kTray) &&
+              !CanRetry(HookState::Attempted, kView, kView) && !CanRetry(HookState::Failed, kView, kView) &&
+              !CanRetry(HookState::Applied, kView, kView),
+          L"recovery: never double-hook or replay a failed apply");
+    constexpr uint64_t start = 133000000000000000ull;
+    auto first = AfterCrash({}, start, start + kTicksPerMinute, start + kTicksPerMinute, false, false, kTray);
+    auto next = start + 2 * kTicksPerMinute;
+    auto same = AfterCrash(first, next, next, next, false, false, kTray);
+    auto mixed = AfterCrash(first, next, next, next, false, false, kView);
+    auto unknown = AfterCrash(first, next, next, next, false);
+    auto late = AfterCrash(unknown, next, next, next, false, true, kTray, first.lastFaultGroup);
+    Check(!unknown.heldGroup && late.heldGroup == kTray && late.crashes.size() == 2 &&
+              !AfterCrash(unknown, next, next, next, false, true, kView, first.lastFaultGroup).heldGroup,
+          L"recovery: a late tray event narrows the pause only for a matching pair");
+    HostState restored;
+    Check(ParseHostState(SerializeHostState(same), restored) && restored.heldGroup == kTray && !restored.safeMode &&
+              !mixed.heldGroup && !IsolatedGroup(restored, next + kCrashCountWindow),
+          L"recovery: repeated tray fault isolates the tray for one window, mixed faults do not");
+    auto again = AfterCrash(same, next, next + kTicksPerMinute, next + kTicksPerMinute, false, false, kTray);
+    Check(!again.heldGroup && CrashPauseMs(again, next + kTicksPerMinute),
+          L"recovery: continued crashes during isolation break the whole loop");
+    Check(
+        OnTrayChange(7, 7, true, false) == TrayChange::Refresh && OnTrayChange(7, 7, false, false) == TrayChange::None,
+        L"recovery: a same-process rebuild refreshes a live runtime only");
+    Check(OnTrayChange(7, 8, true, false) == TrayChange::Rediscover &&
+              OnTrayChange(7, 0, true, false) == TrayChange::Settle &&
+              OnTrayChange(7, 0, true, true) == TrayChange::None,
+          L"recovery: new process needs a new handshake; an absent tray gets one settling pass");
+}
+
+void TestSymbolRepair() {
+    using namespace taskbar_recovery;
+    SymbolReport current;
+    current.modules = {{L"taskbar.dll", L"taskbar.dll_A", addon::kExitDownload, false, {}},
+                       {L"Taskbar.View.dll", L"", addon::kExitNoSymbols, false, {}},
+                       {L"SystemTray.dll", L"systemtray.dll_C", addon::kExitDownload, false, {}}};
+    Check(CoreResult(current, addon::kExitNoSymbols) == addon::kExitDownload,
+          L"repair: a missing module cannot mask a retryable core PDB");
+    Check(EarlyCoreRetry(addon::kExitDownload, false, false) && !EarlyCoreRetry(addon::kExitDownload, true, false) &&
+              !EarlyCoreRetry(addon::kExitDownload, false, true) && !EarlyCoreRetry(addon::kExitBlocked, false, false),
+          L"repair: one early download retry, never against policy");
+    Check(DownloadGroups(current) == kTray && NextDownloadMs(kTray, true) == 3000 &&
+              NextDownloadMs(kTray, false) == 1800000 && NextDownloadMs(0, true) == INFINITE,
+          L"repair: bounded retry, normal download cadence, no clock for absent DLLs");
+    auto& core = current.modules.front();
+    core.exit = addon::kExitOk;
+    Check(ReuseTables(current, false, true) && !ReuseTables(current, true, true) &&
+              !ReuseTables(current, false, false) && !ReuseTables({}, false, true),
+          L"repair: a new explorer need not wait for a worker if its real tables still match");
+    SymbolReport repaired;
+    repaired.modules = {{L"taskbar.dll", L"taskbar.dll_X", addon::kExitOk, false, {}},
+                        {L"Taskbar.View.dll", L"taskbar.view.dll_B", addon::kExitOk, true, L"1"},
+                        {L"SystemTray.dll", L"", addon::kExitOk, false, {}}};
+    Check(MergeRepair(current, repaired) == kView && core.key == L"taskbar.dll_A" && DownloadGroups(current) == kTray &&
+              current.PortedKeys().size() == 1,
+          L"repair: a late package joins without changing the live core or accepting an empty key");
+    Check(FailedCoreKeys(current).empty(), L"repair: a bad core must not retract a good provisional view");
+    Check(!ReuseTables(current, false, true), L"repair: probation always goes through the resolver again");
+    core.ported = true;
+    Check(FailedCoreKeys(current) == std::vector<std::wstring>{L"taskbar.dll_A"},
+          L"repair: retract only the failing provisional core");
+    repaired.modules[2].key = L"systemtray.dll_C";
+    Check(MergeRepair(current, repaired) == kTray && !DownloadGroups(current) && !MergeRepair(current, repaired),
+          L"repair: a published PDB joins once, then the timer stops");
+    Check(TaskbarNotice(current, 7, 8, 0, true).starts_with(L"7:8:rebuild\n") &&
+              !TaskbarNotice(current, 7, 8, 0).contains(L":rebuild"),
+          L"repair: a symbol-only notice does not request an unconditional rebuild");
+}
+
+void TestAttachmentBreaker() {
+    // Isolating a group is the taskbar's alone: elsewhere nothing is ever held back.
+    if (!kPill) {
+        HostState held;
+        held.disabledGroup = taskbar_recovery::kTray;
+        Check(!IsolatedGroup(held, 0), L"breaker: an add-on without groups never holds one back");
+        return;
+    }
+    using namespace taskbar_recovery;
+    constexpr uint64_t t = 133000000000000000ull, m = kTicksPerMinute;
+    LoadedRecord l{17, t - m, t};
+    const std::wstring view = L"17:1\ntaskbar.view.dll_A\nembedded:taskbar.view.dll_A\n";
+    const std::wstring both = view + L"tray:taskbar.view.dll_A\n";
+    NoteAttachment(l, both, t);
+    HostState once = AttachmentCrash({}, l, t + m, t + m, false, 0);
+    HostState restored;
+    PruneCrashes(once.crashes, t + 15 * m);
+    Check(ParseHostState(SerializeHostState(once), restored) && restored.trips == 1 && restored.crashes.empty(),
+          L"breaker: the first Windows fault survives pruning and a new host");
+    LoadedRecord next{18, t + 14 * m, t + 15 * m};
+    NoteAttachment(next, both, next.at);
+    auto twice = AttachmentCrash(restored, next, t + 16 * m, t + 16 * m, false, 0);
+    Check(twice.safeMode && twice.trips == 2, L"breaker: two failed attachments latch even beyond the pause window");
+    HealthyRun(restored, next, next.at + kHealthyRun);
+    Check(!restored.trips && !AttachmentCrash(restored, l, t + m, t + m, false, 0).safeMode,
+          L"breaker: an actual healthy hour clears the first trip");
+    once = AttachmentCrash({}, l, t + m, t + m, false, kTray);
+    Check(IsolatedGroup(once, t + 2 * m) == kTray, L"breaker: probe a suspect group separately");
+    LoadedRecord isolated{18, t + m, t + 2 * m};
+    NoteAttachment(isolated, view, isolated.at);
+    Check(AttachmentCrash(once, isolated, t + 3 * m, t + 3 * m, false, kTray).safeMode,
+          L"breaker: a core fault in the disabled tray image must stop the whole loop");
+    HealthyRun(once, isolated, isolated.at + kHealthyRun);
+    Check(once.trips == 1, L"breaker: time with the suspect group off is not healthy time");
+    auto resume = t + 11 * m;
+    Check(NoteAttachment(isolated, both, resume) && isolated.at == t + 2 * m && isolated.added == kTray &&
+              CrashCounts(isolated.Attachment(), resume + m) && !CrashCounts(isolated.at, resume + m),
+          L"breaker: late approval opens a fresh window without moving the handshake");
+    Check(!NoteAttachment(isolated, both, resume + m) && isolated.Attachment() == resume,
+          L"breaker: repeated notices and rebuilds do not extend the window");
+    auto changed = isolated;
+    auto nextImage = L"17:2\ntaskbar.view.dll_A\nsystemtray.dll_C\n";
+    Check(NewlyApproved(view, both) == kTray && NewlyApproved(both, nextImage) == kTray && !NewlyApproved(both, both) &&
+              NoteAttachment(changed, nextImage, resume + m) && changed.added == kTray &&
+              changed.Attachment() == resume + m && changed.at == isolated.at,
+          L"breaker: a different PDB key is a fresh attachment even if the group mask was already set");
+    once.loaded = isolated;
+    Check(ParseHostState(SerializeHostState(once), restored) && restored.loaded &&
+              restored.loaded->Attachment() == resume && restored.loaded->at == t + 2 * m &&
+              restored.loaded->viewKey == L"taskbar.view.dll_A" && restored.loaded->added == kTray,
+          L"breaker: a leftover record retains both clocks and logical ownership");
+    twice = AttachmentCrash(restored, isolated, resume + m, resume + m, false, kTray);
+    Check(
+        !twice.safeMode && IsolatedGroup(twice, resume + 24 * kHealthyRun) == kTray && !CrashPauseMs(twice, resume + m),
+        L"breaker: a repeated tray fault latches only the tray");
+    HealthyRun(twice, isolated, resume + kHealthyRun);
+    Check(!twice.trips && IsolatedGroup(twice, resume + kHealthyRun) == kTray &&
+              !AttachmentCrash(twice, l, t + m, t + m, false, kView).safeMode,
+          L"breaker: a healthy remainder earns its own first retry without re-enabling the disabled group");
+    Check(PanelExit(twice, t, t + m, true, false) == Recovery::TryOnce &&
+              ParseHostState(SerializeHostState(twice), restored) &&
+              PanelExit(restored, t + 12 * m, t + 13 * m, true, false) == Recovery::Stop && restored.panelTrips == 2 &&
+              !restored.safeMode,
+          L"breaker: second indirect panel fault stops only panel");
+    ResetBreakers(restored);
+    Check(!restored.trips && !restored.disabledGroup && !restored.panelTrips && !restored.safeMode &&
+              !restored.retryAfter,
+          L"breaker: explicit reset clears both latches and the pause");
+    restored.retryAfter = t + 24 * kHealthyRun;
+    Check(!CrashPauseMs(restored, t), L"breaker: a clock rollback does not renew the pause");
+    HostState panel;
+    Check(PanelExit(panel, t, t + 5 * m, true, false) == Recovery::TryOnce && panel.panelTrips == 1,
+          L"panel: an indirect crash at the five-minute boundary counts");
+    Check(PanelExit(panel, t + 10 * m, t + 15 * m + 1, true, false) == Recovery::Keep && panel.panelTrips == 1,
+          L"panel: an indirect crash past five minutes does not count");
+    panel = {};
+    Check(PanelExit(panel, t, t + 6 * m, true, true) == Recovery::Stop && panel.panelTrips == 2,
+          L"panel: a direct add-on fault still stops the panel outside the window");
+}
+
+void TestGroupUpdate() {
+    using namespace taskbar_recovery;
+    HostState s;
+    s.version = L"1";
+    s.disabledGroup = s.tripGroup = s.heldGroup = kTray;
+    s.trips = 2;
+    s.panelTrips = 1;
+    s.reason = L"crashDisabled";
+    SymbolReport report;
+    report.modules = {{L"Taskbar.View.dll", L"taskbar.view.dll_A", 0, false, {}},
+                      {L"SystemTray.dll", L"systemtray.dll_B", 0, false, {}}};
+    auto key = [&] { return GroupImageKey(report, kTray); };
+    Check(RefreshDisabledGroup(s, L"1", key()) && s.disabledGroup == kTray && s.disabledKey == L"systemtray.dll_B",
+          L"breaker: a legacy latch learns its first known image without releasing the group");
+    report.modules[0].key = L"taskbar.view.dll_C";
+    Check(!RefreshDisabledGroup(s, L"1", key()) && !RefreshDisabledGroup(s, L"1") && s.disabledGroup == kTray,
+          L"breaker: a different view or no package is not a changed split tray");
+    HostState next;
+    Check(ParseHostState(SerializeHostState(s), next) && next.disabledKey == s.disabledKey &&
+              RefreshDisabledGroup(next, L"2") && !next.disabledGroup && !next.trips && next.panelTrips == 1,
+          L"breaker: an add-on update releases the group, not the panel breaker");
+    report.modules[0].embeddedTray = true;
+    Check(key() == L"taskbar.view.dll_C" && RefreshDisabledGroup(s, L"1", key()) && !s.disabledGroup &&
+              s.disabledKey.empty() && !s.heldGroup && !s.trips && s.reason.empty() && s.panelTrips == 1,
+          L"breaker: moving the tray into the view changes its owning image");
+}
+
+void TestHealthWait() {
+    using namespace taskbar_recovery;
+    constexpr uint64_t t = 133000000000000000ull, m = kTicksPerMinute;
+    HostState s;
+    s.phase = L"running";
+    s.loaded = LoadedRecord{17, t - m, t};
+    Check(HealthWaitMs(s, true, t, t) == INFINITE, L"health: no deadline without a strike");
+    s.trips = 1;
+    s.tripGroup = kTray;
+    Check(HealthWaitMs(s, true, 0, t) == INFINITE, L"health: a withheld tray is not a healthy tray");
+    NoteAttachment(*s.loaded, L"17:1\nsystemtray.dll_A\n", t + 10 * m);
+    s.panelTrips = 1;
+    Check(HealthWaitMs(s, true, t, t + 59 * m) == 60000 && !HealthWaitMs(s, true, t, t + kHealthyRun),
+          L"health: the first live deadline wakes the host once");
+    PanelExit(s, t, t + kHealthyRun, false, false);
+    Check(!s.panelTrips && HealthWaitMs(s, true, t, t + kHealthyRun) == 600000,
+          L"health: attachment earns its own hour, not the panel's");
+    HealthyRun(s, *s.loaded, t + 70 * m);
+    HostState after;
+    Check(ParseHostState(SerializeHostState(s), after) && !after.trips && !after.panelTrips &&
+              HealthWaitMs(after, true, t, t + 70 * m) == INFINITE,
+          L"health: shutdown after the deadline leaves no stored strike or timer");
+}
+
+void TestSharedImage() {
+    using namespace taskbar_recovery;
+    addon::Config config{};
+    config.size = sizeof(config);
+    config.protocol = addon::kProtocol;
+    config.hookProtocol = addon::kHookProtocol;
+    wcsncpy(config.version, addon::kVersion, ARRAYSIZE(config.version) - 1);
+    Check(addon::CompatibleConfig(config, sizeof(config)) &&
+              !addon::CompatibleConfig(config, offsetof(addon::Config, hookProtocol)),
+          L"shared: full private handshake, never a truncated one");
+    config.size = offsetof(addon::Config, hookProtocol);
+    Check(!addon::CompatibleConfig(config, sizeof(config)), L"shared: older host rejected despite mapping padding");
+    config.size = sizeof(config);
+    config.hookProtocol = 0;
+    Check(!addon::CompatibleConfig(config, sizeof(config)), L"shared: incompatible hook protocol rejected");
+    config.hookProtocol = addon::kHookProtocol;
+    config.version[0] = L'?';
+    Check(!addon::CompatibleConfig(config, sizeof(config)), L"shared: mixed add-on versions rejected");
+    SymbolReport r;
+    r.modules = {{L"taskbar.dll", L"taskbar.dll_A", 0, true, L"layout"},
+                 {L"Taskbar.View.dll", L"taskbar.view.dll_B", 0, false, {}, false, true}};
+    const auto key = r.modules.back().key;
+    auto view = TaskbarNotice(r, 17, 1, kTray);
+    auto tray = TaskbarNotice(r, 17, 2, kView);
+    Check(EmbeddedTray(view, 17, key) && Approved(view, 17, key, kView) && !Approved(view, 17, key, kTray) &&
+              RecoveryMask(view, kView | kTray) == kView,
+          L"shared: withholding tray permits view alone");
+    Check(!Approved(tray, 17, key, kView) && Approved(tray, 17, key, kTray) &&
+              RecoveryMask(tray, kView | kTray) == kTray && !Approved(tray, 18, key, kTray) &&
+              !Approved(tray, 17, L"taskbar.view.dll_C", kTray),
+          L"shared: tray approval binds the physical PDB key and process, never grants view");
+    Check(!Approved(L"17:0\ntaskbar.view.dll_B\n", 17, key, kTray), L"shared: legacy view permit cannot grant tray");
+    OffsetsFile table;
+    table.entries = {{L"winrt::Taskbar::implementation::TaskbarFrame", 100},
+                     {L"winrt::SystemTray::implementation::IconView", 200}};
+    LoadedRecord l{17, 1, 2};
+    NoteAttachment(l, TaskbarNotice(r, 17, 3, 0), l.at);
+    Check(FaultGroup(l, L"taskbar.view.dll", FunctionOwner(table, 100)) == kView &&
+              FaultGroup(l, L"taskbar.view.dll", FunctionOwner(table, 200)) == kTray &&
+              !FaultGroup(l, L"taskbar.view.dll", FunctionOwner(table, 300)),
+          L"shared: distinguish view and tray, fail closed on unknown functions");
+    table.entries.push_back({L"winrt::Taskbar::implementation::Other", 200});
+    Check(!FunctionOwner(table, 200), L"shared: folded functions have no unique owner");
+    Check(r.Source() == L"ported" && CanStartPartial(r) && !ReuseTables(r, false, true) &&
+              r.PortedKeys() == std::vector<std::wstring>{L"taskbar.dll_A"},
+          L"shared: layout core on probation, never reused without another PDB probe");
+    auto repaired = r;
+    r.modules.back().unavailable = r.modules.back().retryPdb = true;
+    Check(r.Source() == L"partial" && !Permitted(TaskbarNotice(r, 17, 4, 0), 17, key) && DownloadGroups(r) == kView &&
+              MergeRepair(r, repaired) == (kView | kTray),
+          L"shared: unavailable table grants nothing, one repaired image admits both groups");
+    r.modules.clear();
+    r.modules.push_back({L"taskbar.dll", L"", 0, false, {}, true});
+    Check(CanStartPartial(r) && r.Source() == L"none" && !DownloadGroups(r) &&
+              MergeRepair(r, repaired) == (kView | kTray) && r.Source() == L"partial",
+          L"shared: no fabricated key or polling for absent DLLs; a late package can still join");
+}
+
 void TestExplorerReady() {
+    Check(MissingLoad(WAIT_TIMEOUT, WAIT_TIMEOUT, false) == LateStart::Retry &&
+              MissingLoad(WAIT_TIMEOUT, WAIT_TIMEOUT, true) == LateStart::Fail &&
+              MissingLoad(WAIT_OBJECT_0, WAIT_TIMEOUT, false) == LateStart::Wait &&
+              MissingLoad(WAIT_TIMEOUT, WAIT_OBJECT_0, false) == LateStart::Wait &&
+              MissingLoad(WAIT_FAILED, WAIT_TIMEOUT, false) == LateStart::Wait,
+          L"late start: bound the never-loaded case only, without racing a late handshake");
+    Taskbar tree{(HWND)1, 8, 12, (HWND)2};
+    Check(SameTree(tree, tree) && !SameTree(tree, {(HWND)1, 8, 12, (HWND)3}) &&
+              !SameTree(tree, {(HWND)4, 8, 12, (HWND)2}),
+          L"taskbar: unchanged display and wake notifications should not rebuild the same XAML tree");
+    wchar_t windows[MAX_PATH];
+    Check(GetWindowsDirectoryW(windows, ARRAYSIZE(windows)) && ExplorerImage(JoinPath(windows, L"Explorer.EXE")) &&
+              !ExplorerImage(JoinPath(windows, L"System32\\explorer.exe")) && !ExplorerImage(L"explorer.exe"),
+          L"taskbar: a matching file name or tray window class is not the shell image");
     Check(!ExplorerReady(false, 240), L"taskbar: 240 ms after explorer started is too early");
     Check(!ExplorerReady(true, kExplorerSettleMs - 1), L"taskbar: island, still settling");
     Check(ExplorerReady(true, kExplorerSettleMs), L"taskbar: island and settled");
@@ -282,6 +691,69 @@ void TestIslandWanted() {
     json::Parse("{\"autohide.enabled\": 0}", values);
     Check(!IslandWanted(values, schema), L"island: needs the auto-hide part too");
     Check(!IslandWanted(json::Value{}, json::Value{}), L"island: no default known is off");
+}
+
+// Where a song is between two tellings of its player, and what the taskbar writes of it.
+void TestSongPlace() {
+    using bloom::ClockWords, bloom::SongPlace, bloom::SongTickMs;
+    constexpr int64_t kSecond = 10'000'000, kTold = 1000 * kSecond;
+    SongPlace song{.length = 200, .at = 50, .told = kTold, .playing = true};
+    Check(song.Now(kTold + 30 * kSecond) == 80 && song.Share(kTold + 50 * kSecond) == 0.5, L"song: goes on by itself");
+    Check(song.Now(kTold + 900 * kSecond) == 200 && song.Now(kTold - kSecond) == 50, L"song: stays inside itself");
+    SongPlace later = song;
+    later.at = 80.4, later.told = kTold + 30 * kSecond;
+    Check(song.Tells(later, later.told), L"song: a place it has come to by itself is nothing new");
+    later.at = 120;
+    Check(!song.Tells(later, later.told), L"song: one it was moved to is");
+    later = song, later.playing = false;
+    Check(!song.Tells(later, kTold) && later.Now(kTold + 30 * kSecond) == 50, L"song: at rest it stays");
+    Check(SongPlace{}.Share(kTold) == 0 && SongTickMs(0, 100) == 2000, L"song: without a length there is no share");
+    Check(SongTickMs(150, 100) == 1500 && SongTickMs(20, 100) == 1000 && SongTickMs(3600, 100) == 2000,
+          L"song: moves on as often as it is seen to");
+    Check(ClockWords(7) == L"0:07" && ClockWords(756) == L"12:36" && ClockWords(3756) == L"1:02:36" &&
+              ClockWords(-3) == L"0:00",
+          L"song: the time in words");
+}
+
+// Which use of the microphone is a call in Discord, and one call over a change of the microphone.
+void TestDiscordCall() {
+    using namespace bloom::call;
+    constexpr uint64_t kSecond = 10'000'000, kNow = 5000 * kSecond;
+    const std::wstring app = L"C:\\Apps\\Discord\\app-1\\Discord.exe", other = L"C:\\Apps\\Recorder.exe";
+    auto runs = [](const std::wstring&) { return true; };
+    Check(!Running({{app, 100, 200}, {other, 300, 0}}, runs), L"call: an ended use and another program's are none");
+    auto call = Running({{other, 900, 0}, {app, 300, 0}, {L"D:\\x\\discordptb.exe", 400, 0}}, runs);
+    Check(call && call->start == 400, L"call: the latest of Discord's own");
+    Check(!Running({{app, 300, 0}}, [](const std::wstring&) { return false; }),
+          L"call: none of a Discord that is gone");
+
+    Follower follower;
+    Call first{app, kNow - 60 * kSecond};
+    Check(follower.Next(first, kNow) == first && !follower.Ending(), L"call: shown as it begins");
+    Check(follower.Next(std::nullopt, kNow) == first && follower.Ending(), L"call: still there right after its end");
+    Call again{app, kNow + kSecond};
+    Check(follower.Next(again, kNow + 2 * kSecond) == first, L"call: another microphone does not begin it anew");
+    follower.Next(std::nullopt, kNow + 10 * kSecond);
+    Check(!follower.Next(std::nullopt, kNow + 16 * kSecond) && !follower.Ending(),
+          L"call: gone once its end has stood");
+    Check(follower.Next(Call{app, kNow + 20 * kSecond}, kNow + 20 * kSecond)->start == kNow + 20 * kSecond,
+          L"call: the next one counts from its own beginning");
+}
+
+// The colours a song's or a call's window lies on let its words be read, whatever the cover.
+void TestSongGround() {
+    using namespace bloom::ground;
+    auto dark = [](const Pixels& pixels) {
+        return pixels.size() == size_t(kSeen * kSeen) && std::ranges::all_of(pixels, [](uint32_t c) {
+                   return c >> 24 == 0xFF && bloom::Luminance(c) <= impl::kLightest + 0.002;
+               });
+    };
+    Check(dark(Song({})) && dark(Call()), L"ground: without a cover, and a call's");
+    Check(dark(Song(Pixels(kSide * kSide, 0xFFFFFFFF))) && dark(Song(Pixels(kSide * kSide, 0xFFFFE040))),
+          L"ground: a white and a yellow cover are held down");
+    Check(Song(Pixels(kSide * kSide, 0xFF2050C0)) != Song({}), L"ground: takes the cover's colour");
+    Check(bloom::sound::Loudness(0) == 0 && bloom::sound::Loudness(1) == 1 && bloom::sound::Loudness(0.05f) > 0.2,
+          L"sound: a quiet voice is seen on its gauge");
 }
 
 // The auto-hide rules the mod applies on both ways a taskbar comes out (the
@@ -1014,6 +1486,105 @@ void TestPrepare() {
     RemoveTree(data);
 }
 
+// Exercise the same asynchronous path a late module uses, with a local
+// image standing in for the package. No DLL is loaded and no network is used.
+void TestRepairWorker() {
+    std::wstring dir = TestDir(L"repair");
+    wchar_t sys[MAX_PATH];
+    GetSystemDirectoryW(sys, MAX_PATH);
+    SymbolOptions o;
+    o.noDownload = o.noWindhawkCache = true;
+    o.dataDir = dir;
+    o.symbolList = JoinPath(dir, addon::kSymbolList);
+    WriteText(o.symbolList, "test symbol\n");
+    o.modules = {{L"SystemTray.dll", JoinPath(sys, L"kernel32.dll")}};
+    CodeView cv;
+    SymbolRepair worker;
+    auto run = [&]() {
+        if (!worker.Start(o)) return SymbolReport{};
+        WaitForSingleObject(worker.Thread(), INFINITE);
+        return worker.Take();
+    };
+    auto before = run();
+    Check(DownloadGroups(before) == taskbar_recovery::kTray, L"repair worker: missing table stays withheld");
+    if (ReadCodeView(o.modules.front().path, cv)) {
+        OffsetsFile offsets{L"systemtray.dll", cv.timeDateStamp, cv.sizeOfImage, {{L"test symbol", cv.sizeOfHeaders}}};
+        auto path = JoinPath(JoinPath(dir, addon::kOffsetsDir), OffsetsFileName(offsets.module, cv));
+        WriteText(path, FormatOffsets(offsets));
+        auto after = run();
+        Check(MergeRepair(before, after) == taskbar_recovery::kTray && !worker.Thread() &&
+                  taskbar_recovery::Permitted(TaskbarNotice(before, 123, 1, 0), 123, ModuleKey(offsets.module, cv)),
+              L"repair worker: cached matching table is prepared, merged and approved");
+        Check(RealTablesUnchanged(before, o.modules, dir, o.symbolList),
+              L"repair worker: a fresh read confirms the matching real table");
+        auto targets = o.modules;
+        targets.push_back({L"Taskbar.View.dll", JoinPath(dir, L"absent.dll")});
+        Check(RealTablesUnchanged(before, targets, dir, o.symbolList),
+              L"repair worker: absent XAML package does not invalidate the real tables");
+        targets.back().path = targets.front().path;
+        Check(!RealTablesUnchanged(before, targets, dir, o.symbolList),
+              L"repair worker: a newly available module must be prepared before reuse");
+        ++offsets.timeDateStamp;
+        WriteText(path, FormatOffsets(offsets));
+        Check(!RealTablesUnchanged(before, o.modules, dir, o.symbolList),
+              L"repair worker: the same key with a changed stamp cannot be reused");
+    } else {
+        Check(false, L"repair worker: could not identify the test image");
+    }
+    RemoveTree(dir);
+}
+
+// Every add-on is built with this host; only the taskbar's runs without some of its tables.
+void TestTableAdmission() {
+    if (!kPill) return;
+    using namespace taskbar_recovery;
+    auto dir = TestDir(L"table-admission");
+    auto offsets = JoinPath(dir, addon::kOffsetsDir);
+    CreateDirs(offsets);
+    wchar_t sys[MAX_PATH];
+    GetSystemDirectoryW(sys, MAX_PATH);
+    SymbolOptions o;
+    o.noDownload = o.noWindhawkCache = true;
+    o.dataDir = dir;
+    o.symbolList = JoinPath(dir, addon::kSymbolList);
+    WriteText(o.symbolList, "root\nlegacy spelling\nnew spelling\nwinrt::SystemTray::implementation::IconView\n");
+    WriteText(JoinPath(dir, kSymbolsMeta),
+              "root\treq\nlegacy spelling\topt\nnew spelling\topt\n"
+              "winrt::SystemTray::implementation::IconView\topt\n");
+    auto module = JoinPath(sys, L"kernel32.dll");
+    o.modules = {
+        {L"taskbar.dll", module}, {L"Taskbar.View.dll", module}, {L"SystemTray.dll", JoinPath(dir, L"absent.dll")}};
+    CodeView cv;
+    if (ReadCodeView(module, cv)) {
+        auto write = [&](const std::wstring& name, bool root, bool tray) {
+            std::optional<DWORD> address = cv.sizeOfHeaders;
+            OffsetsFile table{name,
+                              cv.timeDateStamp,
+                              cv.sizeOfImage,
+                              {{L"root", root ? address : std::nullopt},
+                               {L"legacy spelling", address},
+                               {L"new spelling", std::nullopt},
+                               {L"winrt::SystemTray::implementation::IconView", tray ? address : std::nullopt}}};
+            WriteText(JoinPath(offsets, OffsetsFileName(name, cv)), FormatOffsets(table));
+        };
+        write(L"taskbar.dll", true, false);
+        write(L"taskbar.view.dll", false, true);
+        SymbolReport result;
+        Check(PrepareSymbols(o, &result) == addon::kExitOk && result.modules.size() == 2 && CanStartPartial(result) &&
+                  result.Source() == L"pdb" && result.modules[1].embeddedTray &&
+                  RetryGroup(TaskbarNotice(result, 7, 1, kView), L"systemtray.dll") == kTray,
+              L"admission: one optional spelling, absent separate tray, embedded group on cached image");
+        write(L"taskbar.dll", false, false);
+        write(L"taskbar.view.dll", false, false);
+        Check(PrepareSymbols(o, &result) == addon::kExitOk && result.modules.size() == 2 && CanStartPartial(result) &&
+                  result.Source() == L"partial" && !result.modules[1].embeddedTray,
+              L"admission: missing mandatory root is partial; generic helper is not tray ownership");
+    } else {
+        Check(false, L"admission: could not identify the test image");
+    }
+    RemoveTree(dir);
+}
+
 // An add-on that hooks no symbols: no modules, or a symbols.txt with no names, is ok
 // at once, without looking at a module (gone.dll is never read) or the offsets folder.
 void TestPrepareNothing() {
@@ -1042,7 +1613,16 @@ void TestPrepareNothing() {
 
 int RunSelfTest() {
     TestArgs();
+    TestStandIn();
     TestCrashRules();
+    TestCrashRecovery();
+    TestAttachmentBreaker();
+    TestHealthWait();
+    TestGroupUpdate();
+    TestSharedImage();
+    TestLifetimeRecovery();
+    TestTaskbarRecovery();
+    TestSymbolRepair();
     TestExplorerReady();
     TestTime();
     TestJson();
@@ -1051,6 +1631,9 @@ int RunSelfTest() {
     TestPtr64();
     TestWindhawkRule();
     TestIslandWanted();
+    TestSongPlace();
+    TestDiscordCall();
+    TestSongGround();
     TestAutohideRules();
     TestDownloadMapping();
     TestSymbolsMeta();
@@ -1063,6 +1646,8 @@ int RunSelfTest() {
     TestPortIdentity();
     TestPrepare();
     TestPrepareNothing();
+    TestRepairWorker();
+    TestTableAdmission();
     Print(Format(L"self-test: %d checks, %d failed", g_checks, g_failures));
     return g_failures;
 }

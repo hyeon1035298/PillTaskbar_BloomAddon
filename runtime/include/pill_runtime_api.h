@@ -33,6 +33,13 @@ typedef struct tagWH_HOOK_SYMBOLS_OPTIONS {
     PCWSTR symbolServer;
     BOOL noUndecoratedSymbols;
     PCWSTR onlineCacheUrl;
+    // Optional tail: a module can absorb another module's controls. Report
+    // whether this table has an address in the requested C++ namespace.
+    PCWSTR symbolNamespace;
+    BOOL* namespacePresent;
+    // Logical ownership is independent of the physical DLL on older builds.
+    DWORD hookGroup;
+    BOOL* unresolved;  // safe to retry: no hook operation attempted
 } WH_HOOK_SYMBOLS_OPTIONS;
 
 typedef struct tagWH_DISASM_RESULT {
@@ -77,7 +84,7 @@ typedef struct tagPILL_ADDON_DEFAULT {
 
 // What a mod DLL hands the runtime. The runtime calls these in Windhawk's order:
 // init, apply queued hooks, afterInit ... beforeUninit, disable hooks, uninit.
-#define PILL_ADDON_API_VERSION 1
+#define PILL_ADDON_API_VERSION 2
 typedef struct tagPILL_ADDON_CALLBACKS {
     DWORD size;
     DWORD apiVersion;
@@ -96,6 +103,13 @@ typedef struct tagPILL_ADDON_CALLBACKS {
     // resume_background, resume_after and resume_on_signal are not counted: the mod
     // must finish them inside Wh_ModUninit.
     DWORD (*liveObjects)(void);
+    // Optional tail: a change to prefs.json in the same directory as values.json.
+    void (*prefsChanged)(void);
+    // Optional tail: reasons this generation must remain mapped (addon_stop.h).
+    DWORD (*stopFlags)(void);
+    // Optional tail: a shell rebuild or newly prepared taskbar modules.
+    // Returns only groups whose hooks actually went live.
+    DWORD (*taskbarChanged)(DWORD retry);
 } PillAddonCallbacks;
 
 #define PILL_ADDON_ENTRY_NAME "PillAddonGetCallbacks"

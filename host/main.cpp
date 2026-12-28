@@ -18,7 +18,7 @@ namespace {
 
 const wchar_t kUsage[] =
     L"usage:\n"
-    L"  " ADDON_NAME L"Host --serve <BloomPid> --bloom <exe> --bloom-local <dir> [--reset-safe-mode] [--log]\n"
+    L"  " ADDON_NAME L"Host --serve <BloomPid> --bloom <exe> --bloom-local <dir> [--reset-safe-mode] [--stand-in] [--log]\n"
     L"                  [--mod <file>|none] [--dry-run]\n"
     L"  " ADDON_NAME L"Host --stop\n"
     L"  " ADDON_NAME L"Host --safe-mode [--bloom-local <dir>]\n"

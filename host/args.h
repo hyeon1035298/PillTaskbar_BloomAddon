@@ -27,6 +27,7 @@ struct Args {
     bool noDownload = false;
     bool noWindhawkCache = false;
     bool dryRun = false;
+    bool standIn = false;     // --stand-in: the pill of its own where this one cannot run (standin.h)
     std::wstring error;       // why parsing failed
 };
 

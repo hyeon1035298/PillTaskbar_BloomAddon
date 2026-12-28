@@ -6,15 +6,21 @@
 
 #include <algorithm>
 #include <deque>
+#include <utility>
 
 #include "addon_protocol.h"
+#include "../own/src/names.h"
 #include "autohide.h"
 #include "commands.h"
 #include "eventlog.h"
 #include "inject.h"
 #include "panel.h"
+#include "pe.h"
 #include "ported.h"
+#include "recovery.h"
+#include "standin.h"
 #include "state.h"
+#include "symbol_repair.h"
 #include "symbols.h"
 #include "taskbar.h"
 #include "util.h"
@@ -25,11 +31,18 @@ namespace host {
 namespace {
 
 constexpr DWORD kBloomGraceMs = 10000;
-constexpr DWORD kAfterCrashDelayMs = 5000;
+// This overlaps the XAML readiness gate. A delayed Application Error event
+// gets one more chance to arrive before another process is touched.
+constexpr DWORD kAfterCrashDelayMs = 1000;
+constexpr DWORD kRetryStartMs = 1000;
+constexpr DWORD kLateLoadGraceMs = 30000;
+constexpr DWORD kRebuildSettleMs = 350;
 constexpr DWORD kRuntimeStartMs = 60000;
 constexpr DWORD kTaskbarPollMs = 1000;
 // How often a new taskbar is looked at while it is not ready yet.
 constexpr DWORD kTaskbarReadyPollMs = 250;
+// How often a stand-in taskbar that is on its way is looked for.
+constexpr DWORD kStandInPollMs = 100;
 // While the runtime is in, the host waits for a change in the data folder or in
 // Windhawk's registry (Look) and nothing ticks. This is how often it looks by the
 // clock for what no wait can be put on: the same mod is on in Windhawk's registry and
@@ -140,18 +153,32 @@ class Host {
 public:
     explicit Host(const Args& a) : args_(a) {
         exeDir_ = ExeDir();
+        args_.standIn &= HasStandIn();
         dataDir_ = FullPath(DataDirFor(a.bloomLocal));
     }
 
-    int Run();
+    int Serve();
     int DryRun();
+    bool RepairStopped() const { return repair_.Stopped(); }
 
     // Window procedure side. False refuses the line.
     bool OnCommand(std::wstring line);
     void OnTaskbarCreated() { taskbarCreated_ = true; }
+    void OnSettingsChange() {
+        int mode = GetSystemMetrics(SM_CONVERTIBLESLATEMODE);
+        if (std::exchange(slateMode_, mode) != mode) OnTaskbarCreated();
+    }
     UINT taskbarCreatedMsg = 0;
 
 private:
+    int Run();
+    // Shows the stand-in taskbar for an injected one that ended with this code, until Bloom
+    // or a command ends it. The exit code, or kContinue: try the injected one again.
+    int StandIn(int code);
+    Handle WaitForStandIn();
+    // Bloom's process ended: a new one gets kBloomGraceMs to take this host over.
+    void OnBloomExit();
+    bool BloomStaysAway() const { return graceStart_ && GetTickCount64() - graceStart_ >= kBloomGraceMs; }
     int AcquireInstance();
     bool CreateHostWindow();
     void ProcessCommands();
@@ -173,14 +200,23 @@ private:
     bool QuarantineOnCrash();
     // initFailed for symbols while ported offsets are in: 14 pdbMissing, not 11.
     int PortedSymbolsFailed();
-    // phase running, with reason "degraded" while the runtime names unhooked modules.
+    // A crash-disabled group is distinct from a missing table.
     void ShowDegraded(const RuntimeState& rs);
     int StartExplorer(const Taskbar& t);
     int Inject();
     int WaitRuntimeReady();
+    int AwaitExplorer(const std::wstring& reason, bool retry = false);
+    void LateUnload();
+    bool TrayStillCurrent();
+    bool PublishTaskbar(bool rebuild = false);
+    void Rebuild();
+    void RequestRepair(DWORD groups, DWORD delay);
+    void BeginRepair();
+    void EndRepair();
     int OnExplorerExit();
     int RecheckPendingCrash();
     bool FaultInAddon(const AppCrash& c) const;
+    DWORD CrashGroup(const LoadedRecord& l, const AppCrash& c) const;
     // With a runtime in: reads its state and Windhawk's registry again. kContinue, or the
     // exit code when the runtime had to come out.
     int Look();
@@ -189,7 +225,9 @@ private:
         return addon::kInShellHost && !havePanel_ && !panelOff_ && haveExplorer_ && ex_.runtimeIn &&
                !args_.mod.empty() && state_.state().phase == L"running";
     }
+    ULONGLONG PanelDue() const { return std::max(panelResumeAt_, panelTriedAt_ + PanelRetryMs(panelMisses_)); }
     void StartPanel();
+    void WatchPanel(Explorer panel);
     void OnPanelExit();
     void StopPanel(DWORD timeoutMs = addon::kUnloadWaitMs);
     bool TaskbarReady(const Taskbar& t);
@@ -213,11 +251,24 @@ private:
     bool leaving_ = false;
     ULONGLONG leaveBy_ = 0;           // with leaving_: every unload on the way out ends by then
     bool taskbarCreated_ = false;
+    int slateMode_ = GetSystemMetrics(SM_CONVERTIBLESLATEMODE);
+    ULONGLONG rebuildAt_ = kNoLook;
+    ULONGLONG resumeGroupAt_ = kNoLook;
+    bool settlingRebuild_ = false;
     bool wakeOnTaskbar_ = false;      // only the main loop's wait returns on TaskbarCreated
 
     Explorer ex_;
     bool haveExplorer_ = false;
+    bool waitingUnload_ = false;
+    ULONGLONG missingLoadAt_ = kNoLook;
+    bool retriedStart_ = false;
     SymbolReport symbols_;            // the last PrepareSymbols
+    std::wstring approved_;           // the exact notice committed before injection
+    SymbolRepair repair_;
+    bool waitForRepair_ = false;
+    DWORD degraded_ = 0, repairGroups_ = 0;
+    ULONGLONG repairAt_ = kNoLook;
+    bool retriedDownload_ = false;
     bool delayNext_ = false;          // the last explorer crashed: wait after the new taskbar
     ULONGLONG injectNotBefore_ = 0;
     DWORD settlingPid_ = 0;           // the explorer whose new taskbar is not ready yet
@@ -229,15 +280,18 @@ private:
     WindhawkWatch windhawkWatch_;     // Windhawk's mods in the registry
     ULONGLONG watchQuietUntil_ = 0;   // both stay out of the main wait until this tick
     struct Pending {
-        DWORD pid = 0;
-        uint64_t created = 0, injectedAt = 0;
+        LoadedRecord loaded;
+        HostState before;
+        uint64_t diedAt = 0;
+        bool resetSinceExit = false;
     } pendingCrash_;                  // an exit whose crash event may still be on its way
 
     // ShellHost, for Quick Settings (panel.h). Its taskbar field holds ShellHost's window.
     Explorer panel_;
-    bool havePanel_ = false;          // panel_ holds a runtime and is watched
+    bool havePanel_ = false;          // panel_ is watched, even after a refusal
     bool panelOff_ = false;           // given up on for this host run
     ULONGLONG panelTriedAt_ = 0;
+    ULONGLONG panelResumeAt_ = 0;
     size_t panelMisses_ = 0;          // tries in a row that left no runtime in ShellHost
 };
 
@@ -254,7 +308,11 @@ LRESULT CALLBACK HostWndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return FALSE;
     }
-    // TaskbarCreated only wakes the main loop; it looks for Shell_TrayWnd itself.
+    // The broadcast is only a hint. Confirm the window again in the main
+    // loop, not from a nested wait or while Windows is sending the message.
+    if (kPill && g_host && msg == WM_SETTINGCHANGE) g_host->OnSettingsChange();
+    if (kPill && g_host && (msg == WM_DISPLAYCHANGE || (msg == WM_POWERBROADCAST && wp == PBT_APMRESUMEAUTOMATIC)))
+        g_host->OnTaskbarCreated();
     if (g_host && msg && msg == g_host->taskbarCreatedMsg) {
         g_host->OnTaskbarCreated();
         return 0;
@@ -310,14 +368,28 @@ int Host::AcquireInstance() {
     // A Stop that comes meanwhile ends this host without serving, once the old one is
     // gone, so whoever asked for it can count on no host being left. A Stop left from
     // before cannot be told apart from a new one; then only the mutex is waited for.
-    ULONGLONG deadline = GetTickCount64() + kOldHostExitMs;
     if (stopEvent_ && !staleStop) {
         HANDLE both[] = {stopEvent_.get(), mutex_.get()};
         DWORD r = WaitForMultipleObjects(2, both, FALSE, kOldHostExitMs);
+        if (r == WAIT_TIMEOUT) {
+            Handle client;
+            std::wstring why;
+            if (WaitForHandoff(r, true, OpenBloom(args_.bloomPid, args_.bloomExe, client, why))) {
+                // No parallel owners and no stream of short-lived hosts while
+                // another add-on delays the old runtime's teardown.
+                Log(L"old host still busy; waiting for its mutex, Stop or Bloom");
+                HANDLE handoff[] = {stopEvent_.get(), mutex_.get(), client.get()};
+                r = WaitForMultipleObjects(3, handoff, FALSE, INFINITE);
+                if (r == WAIT_OBJECT_0 + 2) return addon::kExitOk;
+            }
+        }
         if (r == WAIT_OBJECT_0) {
             Log(L"stop asked for while waiting for the old host; ending once it has exited");
-            r = WaitForSingleObject(mutex_.get(), MsUntil(deadline));
-            if (r != WAIT_OBJECT_0 && r != WAIT_ABANDONED) Log(L"the old host did not stop");
+            r = WaitForSingleObject(mutex_.get(), addon::kUnloadWaitMs);
+            if (r != WAIT_OBJECT_0 && r != WAIT_ABANDONED) {
+                Log(L"the old host did not stop");
+                return addon::kExitError;
+            }
             return addon::kExitOk;
         }
         if (r != WAIT_OBJECT_0 + 1 && r != WAIT_ABANDONED_0 + 1) {
@@ -366,7 +438,19 @@ void Host::ProcessCommands() {
                 stopAsked_ = safeModeAsked_ = true;
                 break;
             case Command::Serve:
-                TakeOverBloom(a.bloomPid, a.bloomExe);
+                if (TakeOverBloom(a.bloomPid, a.bloomExe) && a.resetSafeMode) {
+                    auto& s = state_.state();
+                    DWORD resume = IsolatedGroup(s, NowTicks());
+                    ResetBreakers(s);
+                    pendingCrash_.resetSinceExit = true;
+                    panelOff_ = false;
+                    panelResumeAt_ = 0;
+                    state_.Save();
+                    if (resume && ex_.runtimeIn) {
+                        PublishTaskbar();
+                        RequestRepair(resume, kRetryStartMs);
+                    }
+                }
                 break;
             default: Log(L"ignored a forwarded command"); break;
         }
@@ -411,10 +495,9 @@ int Host::Wait(const std::vector<HANDLE>& handles, DWORD ms, bool honorStop) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
-            if (wakeOnTaskbar_ && taskbarCreated_) {
-                taskbarCreated_ = false;
-                return kWaitTimeout;
-            }
+            // TakeOverBloom replaces a handle in the main wait. Rebuild the
+            // wait set before using it again, including during a long pause.
+            if (wakeOnTaskbar_ && (taskbarCreated_ || !commands_.empty())) return kWaitTimeout;
             continue;
         }
         if (r < WAIT_OBJECT_0 + all.size()) continue;  // the stop event: handled above
@@ -428,10 +511,12 @@ addon::Config Host::MakeConfig() const {
     addon::Config c{};
     c.size = sizeof(c);
     c.protocol = addon::kProtocol;
+    c.hookProtocol = addon::kHookProtocol;
     // A test build (a version like 0.4.6-t01) logs from the start: it is made to be
     // looked at on someone else's PC, where nothing turns the log on.
     bool test = wcschr(addon::kVersion, L'-') != nullptr;
     c.flags = args_.log || test ? addon::kConfigLog : 0;
+    if (kPill) c.flags |= taskbar_recovery::kRequireReady;
     c.hostPid = GetCurrentProcessId();
     wcsncpy(c.version, addon::kVersion, ARRAYSIZE(c.version) - 1);
     wcsncpy(c.dataDir, dataDir_.c_str(), ARRAYSIZE(c.dataDir) - 1);
@@ -441,6 +526,7 @@ addon::Config Host::MakeConfig() const {
 
 void Host::Leave() {
     if (leaving_) return;
+    repair_.Cancel();
     leaving_ = true;
     leaveBy_ = GetTickCount64() + addon::kUnloadWaitMs;
     // Every way out takes ShellHost's runtime out too; asked now, it unloads while
@@ -450,6 +536,7 @@ void Host::Leave() {
 
 int Host::Finish(int code, const std::wstring& reason) {
     Leave();
+    if (!StandsIn(args_.standIn, code, ex_.runtimeIn)) StopStandIn();  // one an earlier host left
     StopPanel(MsUntil(leaveBy_));
     HostState& s = state_.state();
     if (code == addon::kExitCrashes) s.safeMode = true;
@@ -463,6 +550,9 @@ int Host::Finish(int code, const std::wstring& reason) {
 // Takes the runtime out (if one is in) and ends the host.
 int Host::Shutdown(int code) {
     Leave();
+    bool residual = waitingUnload_ || state_.state().reason == L"restart";
+    if (ex_.runtimeIn && state_.state().loaded && state_.state().phase == L"running")
+        HealthyRun(state_.state(), *state_.state().loaded, NowTicks());
     state_.SetPhase(L"stopping");
     std::wstring reason;
     // A stop that cut the hook wait short can race a runtime that was just arriving.
@@ -472,7 +562,7 @@ int Host::Shutdown(int code) {
     // One that reports later still finds Unload on and leaves again: nobody would ask it
     // once the host is gone.
     if (haveExplorer_ && !ex_.runtimeIn && ex_.injectedAt) AskUnload(ex_);
-    if (!ex_.runtimeIn) state_.state().loaded.reset();
+    if (!ex_.runtimeIn && !residual) state_.state().loaded.reset();
     // Explorer's runtime and ShellHost's are asked at once and share one budget: Bloom
     // kills a host that has not ended soon after kUnloadWaitMs, and waiting for one
     // after the other could leave the ShellHost runtime without a host.
@@ -504,11 +594,13 @@ bool Host::CountLeftoverLoaded() {
     AppCrash c;
     bool quarantined = false;
     if (FindAppCrashEvent(l.pid, l.created, l.at, NowTicks(), c)) {
+        DWORD group = CrashGroup(l, c);
         quarantined = QuarantineOnCrash();
-        if (CrashCounts(l.at, c.time, FaultInAddon(c))) {
-            Log(L"explorer %lu crashed after the last injection (found in the event log)", l.pid);
-            if (RecordCrash(s, c.time, NowTicks())) s.safeMode = true;
-        }
+        Log(L"explorer %lu crashed after the last injection (found in the event log)", l.pid);
+        s = AttachmentCrash(s, l, c.time, NowTicks(), FaultInAddon(c), group);
+    } else if (s.phase == L"running") {
+        // The last recorded live write is evidence; time powered off is not.
+        HealthyRun(s, l, s.at);
     }
     s.loaded.reset();
     state_.Save();
@@ -533,19 +625,21 @@ bool Host::QuarantineOnCrash() {
 // its real PDB lost a required name since an older build, the mod needs an update:
 // that stays noSymbols, and the ported offsets stay.
 int Host::PortedSymbolsFailed() {
+    auto failed = kPill ? FailedCoreKeys(symbols_) : symbols_.PortedKeys();
+    if (failed.empty()) return addon::kExitNoSymbols;
     std::vector<std::wstring> keys;
     for (auto& m : symbols_.modules)
         if (m.exit == addon::kExitOk) keys.push_back(m.key);
     for (auto& m : symbols_.modules) {
-        if (m.exit != addon::kExitOk || m.ported) continue;
+        if (m.exit != addon::kExitOk || m.ported || (kPill && taskbar_recovery::Group(Lower(m.module)))) continue;
         std::wstring lost = LostRequiredName(dataDir_, exeDir_, m.key, keys);
         if (lost.empty()) continue;
         Log(L"%ls no longer has the required %ls (its real PDB says so); not the ported offsets' fault",
             m.module.c_str(), lost.c_str());
         return addon::kExitNoSymbols;
     }
-    for (auto& k : RetractPorted(dataDir_, symbols_.PortedKeys(),
-                                 L"the runtime found required symbols missing in the ported offsets", NowTicks()))
+    for (auto& k : RetractPorted(dataDir_, failed, L"the runtime found required symbols missing in the ported offsets",
+                                 NowTicks()))
         Log(L"the runtime found required symbols missing in the ported offsets %ls; dropped them", k.c_str());
     HostState& hs = state_.state();
     hs.symbolsSource.clear();
@@ -554,10 +648,20 @@ int Host::PortedSymbolsFailed() {
 }
 
 void Host::ShowDegraded(const RuntimeState& rs) {
-    std::wstring want = rs.degraded.empty() ? L"" : L"degraded";
+    if (kPill && rs.state == L"running") {
+        DWORD groups = 0;
+        for (const auto& name : rs.degraded) groups |= taskbar_recovery::Group(name);
+        // A later load may be the first time the package path is known.
+        // Only an edge, not every subsequent log write, requests another try.
+        RequestRepair(groups & ~degraded_ & ~DownloadGroups(symbols_), kRetryStartMs);
+        degraded_ = groups;
+    }
     HostState& s = state_.state();
+    std::wstring want = s.disabledGroup ? L"crashDisabled" : rs.degraded.empty() ? L"" : L"degraded";
     if (s.phase == L"running" && s.reason == want) return;
-    if (!rs.degraded.empty()) {
+    if (s.disabledGroup) {
+        Log(L"running without group %lu after repeated crashes", s.disabledGroup);
+    } else if (!rs.degraded.empty()) {
         std::wstring list;
         for (auto& d : rs.degraded) list += (list.empty() ? L"" : L", ") + d;
         Log(L"running without %ls: required symbols missing there", list.c_str());
@@ -598,11 +702,11 @@ int Host::Symbols(const std::vector<std::wstring>& explorerModules, bool forDryR
         ProcessCommands();
         return forDryRun || !StopPending();
     };
-    return PrepareSymbols(o, &symbols_);
+    return PrepareStartupSymbols(o, symbols_);
 }
 
 int Host::StartExplorer(const Taskbar& t) {
-    if (!OpenExplorer(t, ex_)) {
+    if (!OpenExplorer(t, ex_) || !ExplorerImage(ProcessImagePath(ex_.process.get()))) {
         Log(L"could not open explorer %lu (%lu)", t.pid, GetLastError());
         return kContinue;
     }
@@ -613,13 +717,48 @@ int Host::StartExplorer(const Taskbar& t) {
         Log(L"Windhawk: %ls", wh.detail.c_str());
         return addon::kExitWindhawk;
     }
-    int r = Symbols(mods, false);
+    int r = addon::kExitOk;
+    if (repair_.Thread()) {
+        bool guarded = FileExists(JoinPath(dataDir_, kPortedGuardFile));
+        if (!ReuseTables(
+                symbols_, guarded,
+                RealTablesUnchanged(symbols_, AddonModules(mods), dataDir_, JoinPath(exeDir_, addon::kSymbolList)))) {
+            waitForRepair_ = true;
+            ex_ = Explorer{};
+            return kContinue;
+        }
+        Log(L"real tables unchanged; reattaching without waiting for optional symbols");
+    } else {
+        r = Symbols(mods, false);
+    }
     if (r == kSymbolsStopped) return kContinue;  // the main loop sees the stop
     HostState& hs = state_.state();
-    if (r != addon::kExitOk) {
+    // Without a single address the injected one has no pill to show, only what needs none (auto-hide
+    // timers, folders): the stand-in shows one.
+    if (args_.standIn && !symbols_.modules.empty() && symbols_.Source() == L"none" && CanStartPartial(symbols_))
+        return Finish(addon::kExitNoSymbols, L"noSymbols");
+    if (r != addon::kExitOk && !(kPill && CanStartPartial(symbols_))) {
         hs.symbolsSource.clear();
         hs.portedFrom.clear();
+        if (kPill) r = CoreResult(symbols_, r);
+        // A build without SystemTray.dll can still be waiting for a core
+        // PDB. A missing DLL's exit 11 must not mask a retryable 14.
+        if (kPill && EarlyCoreRetry(r, retriedDownload_, args_.noDownload)) {
+            retriedDownload_ = true;
+            injectNotBefore_ = GetTickCount64() + kEarlyRetryMs;
+            state_.SetPhase(L"waiting", symbols_.reason.empty() ? L"download" : symbols_.reason);
+            Log(L"core symbols unavailable; one early retry in %lu ms", kEarlyRetryMs);
+            ex_ = Explorer{};
+            return kContinue;
+        }
         return symbols_.reason.empty() ? r : Finish(r, symbols_.reason);
+    }
+    degraded_ = repairGroups_ = 0;
+    RefreshDisabledGroup(hs, addon::kVersion, GroupImageKey(symbols_, hs.disabledGroup));
+    repairAt_ = kNoLook;
+    if (!repair_.Thread()) {
+        retriedDownload_ = true;
+        if (kPill && !args_.noDownload) RequestRepair(DownloadGroups(symbols_), kEarlyRetryMs);
     }
     // Preparing symbols can take minutes. An explorer that ended meanwhile is neither
     // hooked nor counted as a crash (nothing was injected); the main loop looks for the
@@ -630,9 +769,10 @@ int Host::StartExplorer(const Taskbar& t) {
         state_.SetPhase(L"waiting");
         return kContinue;
     }
+    StopStandIn();  // the injected one goes in now
     std::vector<std::wstring> ported = symbols_.PortedKeys();
     // No modules in the report: the add-on hooks no symbols, so there is no source.
-    hs.symbolsSource = symbols_.modules.empty() ? L"" : ported.empty() ? L"pdb" : L"ported";
+    hs.symbolsSource = symbols_.Source();
     hs.portedFrom = symbols_.PortedFrom();
     // Armed before ported offsets reach explorer, and kept until none are left.
     if (!SetGuard(dataDir_, ported, NowTicks()) && !ported.empty()) {
@@ -650,29 +790,265 @@ int Host::StartExplorer(const Taskbar& t) {
             HostState& s = state_.state();
             uint64_t at = s.loaded && s.loaded->pid == t.pid && s.loaded->created == ex_.created ? s.loaded->at
                                                                                                   : NowTicks();
-            s.loaded = LoadedRecord{t.pid, ex_.created, at};
+            if (!s.loaded || s.loaded->pid != t.pid || s.loaded->created != ex_.created)
+                s.loaded = LoadedRecord{t.pid, ex_.created, at};
             ex_.injectedAt = at;
             ex_.runtimeIn = true;
             Log(L"runtime %ls already in explorer %lu (%ls); taking it over", rs.version.c_str(), t.pid,
                 rs.state.c_str());
             haveExplorer_ = true;
+            if (kPill && !PublishTaskbar()) return addon::kExitError;
             if (rs.state == L"starting") return WaitRuntimeReady();
             ShowDegraded(rs);
             KeepAutoHideForIsland(dataDir_);
             TrimMemory();
             return kContinue;
         }
-        if (!known || rs.state != L"stopped") {
-            Log(L"explorer %lu has runtime %ls; unloading it first", t.pid,
-                known ? rs.version.c_str() : L"(unknown)");
-            if (!OpenEvents(ex_, false) || !UnloadRuntime(ex_, addon::kUnloadWaitMs, Waiter())) {
-                Log(L"the old runtime did not unload");
-                return Finish(addon::kExitError, L"unloadTimeout");
-            }
+        if (known && RuntimeRecovery(rs, false) == Recovery::NextProcess && rs.reason != L"symbols") {
+            if (OpenEvents(ex_, false)) ex_.runtimeIn = true;
+            return AwaitExplorer(L"restart");
+        }
+        Log(L"explorer %lu has runtime %ls; unloading it first", t.pid, known ? rs.version.c_str() : L"(unknown)");
+        if (!OpenEvents(ex_, false) || !UnloadRuntime(ex_, addon::kUnloadWaitMs, Waiter())) {
+            Log(L"the old runtime did not unload");
+            return AwaitExplorer(L"unloadTimeout");
         }
     }
+    if (!TrayStillCurrent()) return kContinue;
+    if (kPill && !PublishTaskbar()) return addon::kExitError;
     haveExplorer_ = true;
     return Inject();
+}
+
+bool Host::PublishTaskbar(bool rebuild) {
+    auto& s = state_.state();
+    uint64_t now = NowTicks();
+    DWORD held = IsolatedGroup(s, now);
+    resumeGroupAt_ = held && !s.disabledGroup ? GetTickCount64() + CrashPauseMs(s, now) : kNoLook;
+    auto notice = TaskbarNotice(symbols_, ex_.taskbar.pid, now, held, rebuild);
+    // Publish only after writing the extended crash window. A fault can
+    // happen on the runtime's first instruction after receiving the notice.
+    auto before = s.loaded;
+    if (ex_.runtimeIn && s.loaded && NoteAttachment(*s.loaded, notice, now) && !state_.Save()) {
+        s.loaded = before;
+        return false;
+    }
+    if (WriteFileAtomic(JoinPath(dataDir_, taskbar_recovery::kReadyFile), Narrow(notice))) {
+        approved_ = std::move(notice);
+        return true;
+    }
+    DWORD error = GetLastError();
+    s.loaded = before;
+    state_.Save();
+    Log(L"could not publish the taskbar's approved symbol keys (%lu)", error);
+    return false;
+}
+
+void Host::RequestRepair(DWORD groups, DWORD delay) {
+    const auto& s = state_.state();
+    // An absent package can first reveal a changed key on a later load.
+    if (!s.disabledGroup || !GroupImageKey(symbols_, s.disabledGroup).empty()) groups &= ~IsolatedGroup(s, NowTicks());
+    if (!groups || delay == INFINITE) return;
+    repairGroups_ |= groups;
+    repairAt_ = std::min(repairAt_, GetTickCount64() + delay);
+}
+
+void Host::BeginRepair() {
+    DWORD groups = std::exchange(repairGroups_, 0u);
+    repairAt_ = kNoLook;
+    SymbolOptions options;
+    options.dataDir = dataDir_;
+    options.symbolList = JoinPath(exeDir_, addon::kSymbolList);
+    options.noDownload = args_.noDownload;
+    options.noWindhawkCache = args_.noWindhawkCache;
+    bool refresh = false;
+    for (const auto& target : AddonModules(ProcessModules(ex_.taskbar.pid))) {
+        DWORD group = taskbar_recovery::Group(Lower(target.name));
+        if (!(group & groups) && !(group == taskbar_recovery::kView && (groups & taskbar_recovery::kTray) &&
+                                   ex_.runtimeIn && state_.state().loaded && state_.state().loaded->embedded))
+            continue;
+        bool known = false;
+        for (auto& m : symbols_.modules) {
+            if (!EqualsNoCase(m.module, target.name)) continue;
+            known = true;
+            if (m.Ready()) {
+                // A late package can differ from the startup fallback path.
+                // Never rewrite a table that might have active hooks.
+                CodeView cv;
+                if (!ReadCodeView(target.path, cv) || ModuleKey(m.module, cv) == m.key) {
+                    refresh = true;
+                    continue;
+                }
+                m.exit = addon::kExitNoSymbols;
+            }
+            options.modules.push_back(target);
+        }
+        if (!known && FileExists(target.path)) options.modules.push_back(target);
+    }
+    if (refresh) PublishTaskbar();
+    if (options.modules.empty()) return;
+    if (!repair_.Start(std::move(options))) {
+        Log(L"could not start symbol repair (%lu)", GetLastError());
+        if (!args_.noDownload) RequestRepair(groups & DownloadGroups(symbols_), kDownloadRetryMs);
+    }
+}
+
+void Host::EndRepair() {
+    waitForRepair_ = false;
+    auto result = repair_.Take();
+    if (!haveExplorer_ || !ex_.runtimeIn || WaitForSingleObject(ex_.process.get(), 0) != WAIT_TIMEOUT) return;
+    SymbolReport updated = symbols_;
+    DWORD recovered = MergeRepair(updated, result);
+    auto keys = updated.PortedKeys();
+    // Keep every key on probation from this process, even when an older
+    // package path has ceased to be the one we would select today.
+    PortGuard guard;
+    if (ReadGuard(dataDir_, guard)) {
+        for (const auto& key : guard.keys)
+            if (std::find(keys.begin(), keys.end(), key) == keys.end()) keys.push_back(key);
+    }
+    if (recovered && !keys.empty() && !SetGuard(dataDir_, keys, NowTicks())) {
+        Log(L"could not arm the guard for repaired offsets; keeping the old groups");
+        RequestRepair(recovered, kDownloadRetryMs);
+    } else {
+        symbols_ = std::move(updated);
+        auto& s = state_.state();
+        bool changed = RefreshDisabledGroup(s, addon::kVersion, GroupImageKey(symbols_, s.disabledGroup));
+        if (recovered) {
+            s.symbolsSource = symbols_.Source();
+            s.portedFrom = symbols_.PortedFrom();
+            state_.Save();
+            if (!PublishTaskbar()) RequestRepair(recovered, kEarlyRetryMs);
+        } else if (changed) {
+            state_.Save();
+        }
+    }
+    DWORD pending = args_.noDownload ? 0 : DownloadGroups(symbols_);
+    RequestRepair(pending, NextDownloadMs(pending, !retriedDownload_));
+    retriedDownload_ = true;
+    TrimMemory();
+}
+
+void Host::Rebuild() {
+    rebuildAt_ = kNoLook;
+    if (waitingUnload_) return;
+    Taskbar t;
+    FindTaskbar(t);
+    switch (OnTrayChange(ex_.taskbar.pid, t.pid, ex_.runtimeIn, settlingRebuild_)) {
+        case TrayChange::Settle:
+            settlingRebuild_ = true;
+            rebuildAt_ = GetTickCount64() + kRetryStartMs;
+            break;
+        case TrayChange::Rediscover:
+            // The old process may outlive its tray. Never target two owners.
+            if (ex_.runtimeIn && !UnloadRuntime(ex_, addon::kUnloadWaitMs, Waiter())) {
+                ex_.runtimeIn = false;
+                retriedStart_ = false;  // the replacement owner has its own startup budget
+                waitingUnload_ = true;
+                state_.SetPhase(L"waiting", L"unloadTimeout");
+                break;
+            }
+            if (WaitForSingleObject(ex_.process.get(), 0) == WAIT_OBJECT_0) break;
+            ex_ = Explorer{};
+            haveExplorer_ = retriedStart_ = false;
+            state_.state().loaded.reset();
+            state_.SetPhase(L"waiting");
+            break;
+        case TrayChange::Refresh:
+            // A resolution change, resume or identical TaskbarCreated
+            // broadcast must not take a live taskbar apart and repaint it.
+            if (SameTree(ex_.taskbar, t)) break;
+            if (!t.island && ex_.taskbar.island && !settlingRebuild_) {
+                settlingRebuild_ = true;
+                rebuildAt_ = GetTickCount64() + kRetryStartMs;
+                break;
+            }
+            ex_.taskbar = t;
+            Log(L"taskbar rebuilt in explorer %lu; refreshing the current runtime", t.pid);
+            PublishTaskbar(true);
+            RequestRepair(degraded_ & ~DownloadGroups(symbols_), kRetryStartMs);
+            break;
+        case TrayChange::None:
+            break;
+    }
+}
+
+// The shell may have recreated the tray on a different thread during a
+// download or an unload. Never aim a hook at the old thread in that case.
+bool Host::TrayStillCurrent() {
+    Taskbar current;
+    if (WaitForSingleObject(ex_.process.get(), 0) == WAIT_TIMEOUT && FindTaskbar(current) &&
+        SameTaskbar(ex_.taskbar, current)) {
+        ex_.taskbar = current;
+        return true;
+    }
+    Log(L"taskbar changed during startup; finding its owner again");
+    haveExplorer_ = false;
+    ex_ = Explorer{};
+    state_.state().loaded.reset();
+    state_.SetPhase(L"waiting");
+    return false;
+}
+
+// A refusing runtime has to be released, but its process is still the one
+// signal that says it is safe to try a different generation. Keep its handle
+// in the normal Stop/Bloom wait rather than returning a terminal exit code.
+int Host::AwaitExplorer(const std::wstring& reason, bool retry) {
+    bool timeout = reason == L"unloadTimeout";
+    if (ex_.runtimeIn && !UnloadRuntime(ex_, addon::kUnloadWaitMs, Waiter())) {
+        retry = false;
+        timeout = true;
+    }
+    // A crash during teardown is still a crash with our code in the process.
+    if (WaitForSingleObject(ex_.process.get(), 0) == WAIT_OBJECT_0) return OnExplorerExit();
+    ex_.mapping.Reset();
+    ex_.runtimeIn = false;
+    bool requiresRestart = reason == L"restart" || reason == L"leaked";
+    waitingUnload_ = timeout && ex_.unloaded && !requiresRestart;
+    auto& loaded = state_.state().loaded;
+    if (!waitingUnload_ && !requiresRestart) {
+        ex_.injectedAt = 0;
+        loaded.reset();
+    } else if (loaded && loaded->pid == ex_.taskbar.pid && loaded->created == ex_.created) {
+        ex_.injectedAt = loaded->at;
+    }
+    haveExplorer_ = !retry;
+    if (retry) {
+        retriedStart_ = true;
+        ex_ = Explorer{};
+        injectNotBefore_ = GetTickCount64() + kRetryStartMs;
+    }
+    Log(L"%ls; waiting for %ls", reason.c_str(),
+        waitingUnload_ ? L"the late unload"
+        : retry        ? L"one clean retry"
+                       : L"the next explorer");
+    if (retry || waitingUnload_)
+        state_.SetPhase(L"waiting", waitingUnload_ ? L"unloadTimeout" : reason);
+    else
+        state_.SetPhase(L"failed", L"restart");
+    return kContinue;
+}
+
+// A peer may hold the suspension mutex past the host budget. The runtime
+// signals Unloaded after its final state write and after resetting Loaded.
+// A signal alone does not make a leaked image safe to reuse.
+void Host::LateUnload() {
+    waitingUnload_ = false;
+    missingLoadAt_ = kNoLook;
+    RuntimeState rs;
+    DWORD pid = ex_.taskbar.pid;
+    if (!state_.ReadRuntime(rs) || !CleanLateUnload(rs, pid, RuntimeLoadedIn(pid), retriedStart_)) {
+        Log(L"late unload not safe to retry; waiting for a new explorer");
+        state_.SetPhase(L"failed", L"restart");
+        return;
+    }
+    Log(L"late unload completed cleanly; checking the tray again");
+    retriedStart_ = true;
+    ex_ = Explorer{};
+    haveExplorer_ = false;
+    state_.state().loaded.reset();
+    state_.SetPhase(L"waiting");
+    injectNotBefore_ = GetTickCount64() + kRetryStartMs;
 }
 
 int Host::Inject() {
@@ -681,6 +1057,7 @@ int Host::Inject() {
     // down is still counted at the next start.
     ex_.injectedAt = NowTicks();
     s.loaded = LoadedRecord{ex_.taskbar.pid, ex_.created, ex_.injectedAt};
+    if (kPill) NoteAttachment(*s.loaded, approved_, ex_.injectedAt);
     state_.SetPhase(L"injecting");
     Log(L"injecting into explorer %lu, thread %lu", ex_.taskbar.pid, ex_.taskbar.tid);
 
@@ -697,18 +1074,25 @@ int Host::Inject() {
         case HookResult::ExplorerGone: return kContinue;  // the main loop handles both
         case HookResult::HookFailed:
         case HookResult::NotLoaded: {
-            s.loaded.reset();
+            if (hr == HookResult::HookFailed) s.loaded.reset();
             ex_.mapping.Reset();
             std::wstring which;
             if (FindCodeIntegrityBlock(AddonDlls(), which)) {
                 Log(L"code integrity blocked %ls", which.c_str());
                 return addon::kExitBlocked;
             }
+            if (!TrayStillCurrent()) return kContinue;
             if (hr == HookResult::HookFailed)
                 Log(L"could not hook the taskbar thread (%lu)", err);
             else
                 Log(L"the runtime did not report Loaded within 10 s");
-            return addon::kExitError;
+            // NotLoaded has already requested Unload. A slow control thread
+            // may still start; do not race it with a second handshake.
+            if (hr == HookResult::NotLoaded) {
+                missingLoadAt_ = GetTickCount64() + kLateLoadGraceMs;
+                return AwaitExplorer(L"unloadTimeout");
+            }
+            return AwaitExplorer(L"error", !retriedStart_);
         }
     }
     Log(L"runtime loaded");
@@ -727,6 +1111,7 @@ int Host::WaitRuntimeReady() {
             if (rs.state != last) Log(L"runtime state: %ls%ls%ls", rs.state.c_str(), rs.reason.empty() ? L"" : L" ",
                                       rs.reason.c_str());
             last = rs.state;
+            if (rs.version != addon::kVersion) return AwaitExplorer(L"restart");
             if (rs.state == L"running" || rs.state == L"off" || rs.state == L"reloading") {
                 ex_.mapping.Reset();
                 ShowDegraded(rs);
@@ -735,6 +1120,10 @@ int Host::WaitRuntimeReady() {
                 TrimMemory();
                 return kContinue;
             }
+            Recovery action = RuntimeRecovery(rs, retriedStart_);
+            if (action == Recovery::TryOnce || (action == Recovery::NextProcess && rs.reason != L"symbols"))
+                return AwaitExplorer(rs.state == L"refused" || rs.reason == L"leaked" ? L"restart" : L"error",
+                                     action == Recovery::TryOnce);
             // The host ends from here on: marked leaving before the unload pumps messages,
             // so a --serve forwarded meanwhile is refused and not lost with this host.
             if (rs.state == L"initFailed") {
@@ -750,12 +1139,6 @@ int Host::WaitRuntimeReady() {
                 UnloadRuntime(ex_, MsUntil(leaveBy_), Waiter());
                 if (!ex_.runtimeIn) state_.state().loaded.reset();
                 if (rs.reason == L"windhawk") return addon::kExitWindhawk;
-                if (rs.reason == L"restart") return addon::kExitRestart;
-                return addon::kExitError;
-            }
-            if (rs.state == L"stopped") {
-                ex_.runtimeIn = false;
-                state_.state().loaded.reset();
                 return addon::kExitError;
             }
         }
@@ -763,42 +1146,88 @@ int Host::WaitRuntimeReady() {
         if (r == 0 || r == kWaitStop) return kContinue;  // the main loop handles both
     }
     Log(L"the runtime did not leave starting within %lu s", kRuntimeStartMs / 1000);
-    Leave();
-    UnloadRuntime(ex_, MsUntil(leaveBy_), Waiter());
-    if (!ex_.runtimeIn) state_.state().loaded.reset();
-    return addon::kExitError;
+    return AwaitExplorer(L"error", !retriedStart_);
+}
+
+DWORD Host::CrashGroup(const LoadedRecord& l, const AppCrash& c) const {
+    auto module = Lower(c.module);
+    if (!l.embedded || module != L"taskbar.view.dll" || c.offset > MAXDWORD) return FaultGroup(l, module, 0);
+    // Event 1000 gives an instruction, not a function start. Use the exact
+    // same image's unwind ranges, never the nearest lower name. Read the
+    // table before quarantining it. A changed package cannot supply proof.
+    DWORD owner = 0;
+    for (const auto& target : AddonModules({})) {
+        if (!EqualsNoCase(target.name, module)) continue;
+        CodeView cv;
+        if (!ReadCodeView(target.path, cv) || ModuleKey(module, cv) != l.viewKey) break;
+        auto dir = JoinPath(dataDir_, addon::kOffsetsDir);
+        std::string bytes;
+        OffsetsFile table;
+        if (!ReadFileBytes(JoinPath(dir, l.viewKey + L".txt"), bytes) || !ParseOffsets(bytes, table) ||
+            !OffsetsMatch(table, module, cv, {}))
+            break;
+        DWORD start = (DWORD)c.offset;
+        port::PeImage image;
+        std::wstring error;
+        if (image.Load(target.path, error)) {
+            for (const auto& f : image.pdata)
+                if (f.begin <= c.offset && c.offset < f.end && !f.chained) {
+                    start = f.begin;
+                    break;
+                }
+        }
+        owner = FunctionOwner(table, start);
+        break;
+    }
+    return FaultGroup(l, module, owner);
+}
+
+// Use the time of death, not the end of a potentially slow event-log lookup.
+uint64_t ExitTicks(HANDLE process) {
+    FILETIME created, exited, kernel, user;
+    return GetProcessTimes(process, &created, &exited, &kernel, &user) ? ToTicks(exited) : NowTicks();
 }
 
 int Host::OnExplorerExit() {
     DWORD code = 0;
     GetExitCodeProcess(ex_.process.get(), &code);
-    FILETIME created, exited, kernel, user;
-    uint64_t diedAt = GetProcessTimes(ex_.process.get(), &created, &exited, &kernel, &user) ? ToTicks(exited)
-                                                                                             : NowTicks();
+    uint64_t diedAt = ExitTicks(ex_.process.get());
     HostState& s = state_.state();
     bool ours = ex_.injectedAt != 0;
     // The event names the faulting module, so it is read for crash exit codes too.
     AppCrash c;
     bool found = ours && FindAppCrashEvent(ex_.taskbar.pid, ex_.created, ex_.injectedAt, NowTicks(), c);
-    bool crash = IsCrashExitCode(code) || found;
+    auto loaded = s.loaded.value_or(LoadedRecord{ex_.taskbar.pid, ex_.created, ex_.injectedAt});
+    bool crash = IsCrashExitCode(code) || found ||
+                 (ours && code == ERROR_RESTART_APPLICATION && CrashCounts(loaded.Attachment(), diedAt));
     Log(L"explorer %lu exited with 0x%08lX%ls", ex_.taskbar.pid, code, crash ? L" (crash)" : L"");
     s.loaded.reset();
     pendingCrash_ = {};
-    bool counts = ours && crash && CrashCounts(ex_.injectedAt, diedAt, found && FaultInAddon(c));
+    bool direct = found && FaultInAddon(c);
+    bool counts = ours && crash && CrashCounts(loaded.Attachment(), diedAt, direct);
+    DWORD group = counts ? CrashGroup(loaded, c) : 0;
     bool quarantined = ours && crash && QuarantineOnCrash();
-    if (ours && !found && !counts) pendingCrash_ = {ex_.taskbar.pid, ex_.created, ex_.injectedAt};
+    if (ours && !found) pendingCrash_ = {loaded, s, diedAt};
+    if (counts)
+        s = AttachmentCrash(s, loaded, diedAt, NowTicks(), direct, group);
+    else if (ours && s.phase == L"running")
+        HealthyRun(s, loaded, diedAt);
     ex_ = Explorer{};
     haveExplorer_ = false;
+    waitingUnload_ = false;
+    missingLoadAt_ = kNoLook;
+    retriedStart_ = false;
+    retriedDownload_ = false;
     delayNext_ = false;
     injectNotBefore_ = 0;
     if (counts) {
-        if (RecordCrash(s, diedAt, NowTicks())) {
-            Log(L"explorer crashed twice within 10 minutes; safe mode on");
+        if (s.safeMode && found) {
+            Log(L"repeated attachment crashes; safe mode on");
             return Finish(addon::kExitCrashes);
         }
         delayNext_ = true;
     }
-    if (quarantined) return Finish(addon::kExitDownload, L"portCrashed");
+    if (quarantined && !kPill) return Finish(addon::kExitDownload, L"portCrashed");
     state_.SetPhase(L"waiting");
     return kContinue;
 }
@@ -808,20 +1237,31 @@ int Host::OnExplorerExit() {
 int Host::RecheckPendingCrash() {
     Pending p = pendingCrash_;
     pendingCrash_ = {};
-    if (!p.pid) return kContinue;
+    const auto& l = p.loaded;
+    if (!l.pid) return kContinue;
     AppCrash c;
-    if (!FindAppCrashEvent(p.pid, p.created, p.injectedAt, NowTicks(), c)) return kContinue;
-    Log(L"explorer %lu did crash (event log)", p.pid);
+    auto& s = state_.state();
+    if (!FindAppCrashEvent(l.pid, l.created, l.at, NowTicks(), c))
+        return s.safeMode ? Finish(addon::kExitCrashes) : kContinue;
+    Log(L"explorer %lu did crash (event log)", l.pid);
+    DWORD group = CrashGroup(l, c);
     bool quarantined = QuarantineOnCrash();
-    if (CrashCounts(p.injectedAt, c.time, FaultInAddon(c))) {
-        if (RecordCrash(state_.state(), c.time, NowTicks())) {
-            Log(L"explorer crashed twice within 10 minutes; safe mode on");
+    bool direct = FaultInAddon(c);
+    // Quarantine suspect offsets even after a reset, but never replay
+    // an older death over the user's new breaker state.
+    if (!p.resetSinceExit && CrashCounts(l.Attachment(), p.diedAt, direct)) {
+        // Replay this death from its pre-exit snapshot: a delayed module
+        // name may narrow a provisional latch but is not a second exit.
+        p.before.panelTrips = s.panelTrips;
+        s = AttachmentCrash(std::move(p.before), l, p.diedAt, NowTicks(), direct, group);
+        if (s.safeMode) {
+            Log(L"repeated attachment crashes; safe mode on");
             return Finish(addon::kExitCrashes);
         }
         state_.Save();
         delayNext_ = true;
     }
-    return quarantined ? Finish(addon::kExitDownload, L"portCrashed") : kContinue;
+    return quarantined && !kPill ? Finish(addon::kExitDownload, L"portCrashed") : kContinue;
 }
 
 // Logs where a crash event puts the fault and says whether that is in the add-on's own
@@ -844,9 +1284,28 @@ int Host::Look() {
     if (!dataWatch_) dataWatch_.Open(dataDir_);
     bool watched = windhawkWatch_.Arm() && dataWatch_;
     RuntimeState rs;
-    if (state_.state().phase == L"running" && state_.ReadRuntime(rs) && rs.pid == ex_.taskbar.pid &&
-        rs.state == L"running")
-        ShowDegraded(rs);
+    auto& s = state_.state();
+    if ((s.phase == L"running" || s.phase == L"waiting" || s.phase == L"failed") && state_.ReadRuntime(rs) &&
+        rs.pid == ex_.taskbar.pid && rs.version == addon::kVersion && rs.at + 2 * kTicksPerSecond >= ex_.injectedAt) {
+        bool provisionalCore = kPill && rs.reason == L"symbols" && !FailedCoreKeys(symbols_).empty();
+        auto action = ReloadRecovery(rs, retriedStart_, provisionalCore);
+        if (action == Recovery::Stop)
+            return Shutdown(rs.reason == L"windhawk" ? addon::kExitWindhawk : addon::kExitError);
+        if (action == Recovery::NewSymbols) {
+            Leave();
+            if (!UnloadRuntime(ex_, MsUntil(leaveBy_), Waiter())) return Finish(addon::kExitError, L"unloadTimeout");
+            s.loaded.reset();
+            return PortedSymbolsFailed();
+        }
+        if (action == Recovery::NextSettings) {
+            std::wstring reason = rs.reason == L"symbols" ? L"noSymbols" : L"error";
+            if (s.phase != L"failed" || s.reason != reason) state_.SetPhase(L"failed", reason);
+        } else if (action != Recovery::Keep) {
+            return AwaitExplorer(rs.reason.empty() ? L"error" : rs.reason, action == Recovery::TryOnce);
+        } else if (rs.state == L"running" || rs.state == L"off") {
+            ShowDegraded(rs);
+        }
+    }
     WindhawkConflict wh = CheckWindhawkRegistry();
     if (wh.any()) {
         Log(L"Windhawk: %ls; unloading", wh.detail.c_str());
@@ -856,10 +1315,14 @@ int Host::Look() {
     return kContinue;
 }
 
-// Puts the runtime into ShellHost once explorer's runs, for an add-on that lists
-// ShellHost.exe in ADDON_TARGETS. Quick Settings is all it places, so whatever goes
-// wrong here only turns this off for the host run (logged); explorer's runtime and the
-// exit code stay as they are.
+// A refusal is specific to this ShellHost, not every future ShellHost. Watch
+// its process even when it has no runtime, without repeating a failed load.
+void Host::WatchPanel(Explorer panel) {
+    panel.mapping.Reset();
+    panel_ = std::move(panel);
+    havePanel_ = true;
+}
+
 void Host::StartPanel() {
     Taskbar t;
     if (!FindShellHost(t)) return;  // not running now: looked for again later
@@ -873,38 +1336,40 @@ void Host::StartPanel() {
                     (rs.state == L"running" || rs.state == L"reloading" || rs.state == L"off");
         if (!OpenEvents(p, false)) {
             Log(L"ShellHost %lu has a runtime whose events cannot be opened", t.pid);
-            panelOff_ = true;
+            WatchPanel(std::move(p));
             return;
         }
         if (live) {
             p.runtimeIn = true;
-            panel_ = std::move(p);
-            havePanel_ = true;
+            p.injectedAt = rs.at;
+            WatchPanel(std::move(p));
             Log(L"runtime already in ShellHost %lu; taking it over", t.pid);
             return;
         }
         if (!UnloadRuntime(p, addon::kUnloadWaitMs, Waiter())) {
             Log(L"the old runtime in ShellHost %lu did not unload", t.pid);
-            panelOff_ = true;
+            WatchPanel(std::move(p));
             return;
         }
     }
     Log(L"injecting into ShellHost %lu, thread %lu", t.pid, t.tid);
     addon::Config c = MakeConfig();
-    c.flags |= addon::kConfigPanel;
+    c.flags = (c.flags & ~taskbar_recovery::kRequireReady) | addon::kConfigPanel;
     if (!CreateConfig(p, c) || !OpenEvents(p, true)) {
         Log(L"could not create the ShellHost objects (%lu)", GetLastError());
-        panelOff_ = true;
+        WatchPanel(std::move(p));
         return;
     }
     p.injectedAt = NowTicks();
     DWORD err = 0;
     HookResult hr = HookUntilLoaded(p, RuntimePath(), Waiter(), err);
-    if (hr == HookResult::ExplorerGone) return;  // ShellHost exited: tried again once it is back
+    if (hr == HookResult::ExplorerGone) {
+        WatchPanel(std::move(p));
+        return;
+    }
     if (hr == HookResult::Stopped) {
         if (p.runtimeIn) {  // Finish takes it out
-            panel_ = std::move(p);
-            havePanel_ = true;
+            WatchPanel(std::move(p));
         }
         return;
     }
@@ -913,7 +1378,8 @@ void Host::StartPanel() {
             Log(L"could not hook ShellHost (%lu)", err);
         else
             Log(L"the runtime did not report Loaded in ShellHost within 10 s");
-        panelOff_ = true;
+        p.injectedAt = 0;
+        WatchPanel(std::move(p));
         return;
     }
     ULONGLONG start = GetTickCount64();
@@ -922,9 +1388,7 @@ void Host::StartPanel() {
         if (state_.ReadRuntime(rs, true) && rs.pid == t.pid && rs.at + 2 * kTicksPerSecond >= p.injectedAt &&
             rs.state != L"starting") {
             if (rs.state == L"running" || rs.state == L"off" || rs.state == L"reloading") {
-                p.mapping.Reset();
-                panel_ = std::move(p);
-                havePanel_ = true;
+                WatchPanel(std::move(p));
                 Log(L"runtime in ShellHost %lu: %ls", t.pid, rs.state.c_str());
                 TrimMemory();  // the second injection is behind the host too
                 return;
@@ -937,28 +1401,36 @@ void Host::StartPanel() {
             break;
         }
         int r = Wait({p.process.get()}, 250, true);
-        if (r == 0) return;  // ShellHost exited
-        if (r == kWaitStop) {
-            panel_ = std::move(p);  // Finish takes it out
-            havePanel_ = true;
+        if (r == 0 || r == kWaitStop) {
+            WatchPanel(std::move(p));
             return;
         }
     }
-    UnloadRuntime(p, addon::kUnloadWaitMs, Waiter());
-    panelOff_ = true;
+    if (UnloadRuntime(p, addon::kUnloadWaitMs, Waiter()) && WaitForSingleObject(p.process.get(), 0) == WAIT_TIMEOUT)
+        p.injectedAt = 0;
+    WatchPanel(std::move(p));
 }
 
 void Host::OnPanelExit() {
     DWORD code = 0;
     GetExitCodeProcess(panel_.process.get(), &code);
-    bool crash = IsCrashExitCode(code);
+    uint64_t diedAt = ExitTicks(panel_.process.get());
+    AppCrash event;
+    bool found = panel_.injectedAt &&
+                 FindAppCrashEvent(panel_.taskbar.pid, panel_.created, panel_.injectedAt, NowTicks(), event);
+    bool crash = IsCrashExitCode(code) || found || code == ERROR_RESTART_APPLICATION;
+    auto action = PanelExit(state_.state(), panel_.injectedAt, diedAt, crash, found && FaultInAddon(event));
+    state_.Save();
     Log(L"ShellHost %lu exited with 0x%08lX%ls", panel_.taskbar.pid, code, crash ? L" (crash)" : L"");
     panel_ = Explorer{};
     havePanel_ = false;
     // Never a crash loop for the sake of a panel's place.
-    if (crash) {
-        Log(L"not putting the runtime into ShellHost again in this host run");
+    if (action == Recovery::Stop) {
+        Log(L"panel circuit breaker tripped; not putting the runtime into ShellHost again");
         panelOff_ = true;
+    } else if (action == Recovery::TryOnce) {
+        panelResumeAt_ = GetTickCount64() + kCrashCountWindow / kTicksPerMs;
+        Log(L"panel paused after an unattributed ShellHost crash");
     }
 }
 
@@ -966,6 +1438,7 @@ void Host::OnPanelExit() {
 // together with explorer's (Leave) and part of the budget is gone.
 void Host::StopPanel(DWORD timeoutMs) {
     if (!havePanel_) return;
+    if (panel_.runtimeIn && panel_.injectedAt) PanelExit(state_.state(), panel_.injectedAt, NowTicks(), false, false);
     havePanel_ = false;
     if (panel_.runtimeIn) {
         if (UnloadRuntime(panel_, timeoutMs, Waiter()))
@@ -996,7 +1469,7 @@ bool Host::TaskbarReady(const Taskbar& t) {
     return false;
 }
 
-int Host::Run() {
+int Host::Serve() {
     int r = AcquireInstance();
     if (r != kContinue) return r;
     g_host = this;
@@ -1004,7 +1477,89 @@ int Host::Run() {
         Log(L"could not create the host window (%lu)", GetLastError());
         return addon::kExitError;
     }
+    do {
+        r = Run();
+        if (StandsIn(args_.standIn, r, ex_.runtimeIn)) r = StandIn(r);
+    } while (r == kContinue);
+    return r;
+}
 
+void Host::OnBloomExit() {
+    Log(L"Bloom %lu exited; waiting %lu ms for a new one", args_.bloomPid, kBloomGraceMs);
+    bloom_.Reset();
+    graceStart_ = GetTickCount64();
+}
+
+Handle Host::WaitForStandIn() {
+    ULONGLONG until = GetTickCount64() + kStandInBackMs;
+    while (true) {
+        // A stop waits too: one that is on its way could not be told to go and would stay alone.
+        Handle bar = OpenStandIn();
+        if (bar || !MsUntil(until)) return bar;
+        Wait({}, kStandInPollMs, false);
+    }
+}
+
+int Host::StandIn(int code) {
+    std::wstring reason = state_.state().reason;
+    // Commands are this host's again; the explorer it gave up on is not.
+    leaving_ = false;
+    ex_ = Explorer{};
+    haveExplorer_ = false;
+    std::wstring why;
+    if (!bloom_ && !graceStart_ && !OpenBloom(args_.bloomPid, args_.bloomExe, bloom_, why)) {
+        Log(L"%ls", why.c_str());
+        return code;
+    }
+    ULONGLONG started = 0;
+    const ULONGLONG retry = StandInRetryMs(code), retryAt = retry ? GetTickCount64() + retry : 0;
+    Handle bar = OpenStandIn();  // one from before this try, or left by an earlier host, goes on
+    while (true) {
+        if (StopPending() || BloomStaysAway()) {
+            StopStandIn();
+            return Shutdown();
+        }
+        // Not while Bloom is away: a try begins with a look at its process.
+        if (retryAt && !graceStart_ && !MsUntil(retryAt)) {
+            Log(L"trying the injected taskbar again");
+            return kContinue;
+        }
+        // Its own guard starts it again after a crash.
+        if (!bar && started) bar = WaitForStandIn();
+        if (!bar) {
+            if (StopPending()) continue;
+            ULONGLONG now = GetTickCount64();
+            if ((started && !StandInStartsAgain(now - started)) || !StartStandIn(exeDir_, args_.bloomLocal)) {
+                Log(L"no stand-in taskbar; Windows' own stays");
+                args_.standIn = false;  // one that comes after all is ended too
+                return Finish(code, reason);
+            }
+            started = now;
+            continue;
+        }
+        if (state_.state().phase != L"running") {
+            state_.SetPhase(L"running", kStandInReason);
+            Log(L"the stand-in taskbar runs");
+            TrimMemory();
+        }
+        std::vector<HANDLE> hs{bar.get()};
+        if (bloom_ && !graceStart_) hs.push_back(bloom_.get());
+        DWORD timeout = graceStart_ ? MsUntil(graceStart_ + kBloomGraceMs) : retryAt ? MsUntil(retryAt) : INFINITE;
+        int r = Wait(hs, timeout, true);
+        if (r == 1) OnBloomExit();
+        if (r == 0) {
+            DWORD end = 0;
+            GetExitCodeProcess(bar.get(), &end);
+            Log(L"the stand-in taskbar ended with %lu", end);
+            bar.Reset();
+            if (end == own::kStopped && !OpenStandIn()) return Shutdown();  // somebody asked it to go
+            if (!started) started = GetTickCount64();
+        }
+    }
+}
+
+int Host::Run() {
+    int r = kContinue;
     state_.Init(dataDir_, false);
     state_.Load();
     HostState& s = state_.state();
@@ -1012,16 +1567,16 @@ int Host::Run() {
     s.symbolsSource.clear();
     s.portedFrom.clear();
     if (args_.resetSafeMode) {
-        s.safeMode = false;
-        s.crashes.clear();
+        ResetBreakers(s);
         Log(L"safe mode and crash list cleared");
     }
     bool portCrashed = CountLeftoverLoaded();
+    panelOff_ = s.panelTrips >= 2;
     if (s.safeMode) {
         Log(L"safe mode is on; not injecting");
         return Finish(addon::kExitCrashes);
     }
-    if (portCrashed) return Finish(addon::kExitDownload, L"portCrashed");
+    if (portCrashed && !kPill) return Finish(addon::kExitDownload, L"portCrashed");
     state_.SetPhase(L"starting");
 
     std::wstring why;
@@ -1044,13 +1599,39 @@ int Host::Run() {
         ProcessCommands();
         if (StopPending()) return Shutdown();
         ULONGLONG now = GetTickCount64();
-        if (graceStart_ && now - graceStart_ >= kBloomGraceMs) {
+        if (BloomStaysAway()) {
             Log(L"Bloom did not come back; stopping");
             return Shutdown();
         }
         Taskbar t;
         bool settling = false;
-        if (!haveExplorer_ && FindTaskbar(t)) {
+        if (now >= missingLoadAt_) {
+            missingLoadAt_ = kNoLook;
+            auto action = MissingLoad(WaitForSingleObject(ex_.loaded.get(), 0),
+                                      WaitForSingleObject(ex_.unloaded.get(), 0), retriedStart_);
+            if (action != LateStart::Wait && WaitForSingleObject(ex_.process.get(), 0) == WAIT_TIMEOUT) {
+                Log(L"the removed taskbar hook never signalled Loaded or Unloaded");
+                waitingUnload_ = haveExplorer_ = false;
+                ex_ = Explorer{};
+                s.loaded.reset();
+                if (action == LateStart::Fail) return Finish(addon::kExitError);
+                retriedStart_ = true;
+                injectNotBefore_ = now + kRetryStartMs;
+                state_.SetPhase(L"waiting");
+            }
+        }
+        if (std::exchange(taskbarCreated_, false) && haveExplorer_ && kPill) {
+            settlingRebuild_ = false;
+            rebuildAt_ = now + kRebuildSettleMs;
+        }
+        if (!haveExplorer_) rebuildAt_ = kNoLook;
+        if (now >= rebuildAt_) Rebuild();
+        if (!haveExplorer_ || !ex_.runtimeIn) resumeGroupAt_ = kNoLook;
+        if (now >= resumeGroupAt_) {
+            PublishTaskbar();
+            RequestRepair(degraded_ | DownloadGroups(symbols_), kRetryStartMs);
+        }
+        if (!haveExplorer_ && !waitForRepair_ && FindTaskbar(t)) {
             if (delayNext_ && !injectNotBefore_) {
                 injectNotBefore_ = now + kAfterCrashDelayMs;
                 Log(L"new taskbar after a crash; waiting %lu ms", kAfterCrashDelayMs);
@@ -1059,9 +1640,15 @@ int Host::Run() {
             if (now >= injectNotBefore_ && !settling) {
                 r = RecheckPendingCrash();
                 if (r != kContinue) return r;
-                if (!delayNext_ || injectNotBefore_) {
+                uint64_t at = NowTicks();
+                if (DWORD pause = CrashPauseMs(s, at); pause && !IsolatedGroup(s, at)) {
+                    Log(L"repeated crashes without two add-on faults; waiting %lu ms", pause);
+                    injectNotBefore_ = now + pause;
+                    state_.SetPhase(L"waiting", L"crashes");
+                } else if (!delayNext_ || injectNotBefore_) {
                     delayNext_ = false;
                     injectNotBefore_ = 0;
+                    if (s.phase == L"failed") state_.SetPhase(L"waiting");
                     r = StartExplorer(t);
                     if (r != kContinue) {
                         Leave();
@@ -1082,7 +1669,8 @@ int Host::Run() {
             }
         }
 
-        if (PanelWanted() && GetTickCount64() - panelTriedAt_ >= PanelRetryMs(panelMisses_)) {
+        if (haveExplorer_ && ex_.runtimeIn && !repair_.Thread() && GetTickCount64() >= repairAt_) BeginRepair();
+        if (PanelWanted() && GetTickCount64() >= PanelDue()) {
             panelTriedAt_ = GetTickCount64();
             StartPanel();
             // Not in (ShellHost is not there, or went away meanwhile): each try in a row
@@ -1105,13 +1693,23 @@ int Host::Run() {
             panelIdx = (int)hs.size();
             hs.push_back(panel_.process.get());
         }
-        DWORD timeout = haveExplorer_ ? INFINITE : kTaskbarPollMs;
+        int lateUnloadIdx = -1, repairIdx = -1;
+        if (waitingUnload_) {
+            lateUnloadIdx = (int)hs.size();
+            hs.push_back(ex_.unloaded.get());
+        }
+        if (repair_.Thread()) {
+            repairIdx = (int)hs.size();
+            hs.push_back(repair_.Thread());
+        }
+        DWORD timeout = haveExplorer_ || waitForRepair_ ? INFINITE : kTaskbarPollMs;
         if (haveExplorer_ && ex_.runtimeIn) {
             // No tick of its own: the wait ends on a change in the data folder or in
             // Windhawk's registry, at the time Look set for itself (if any), or when
             // ShellHost is due to be looked for.
             if (lookAt_ != kNoLook) timeout = MsUntil(lookAt_);
-            if (PanelWanted()) timeout = std::min<DWORD>(timeout, MsUntil(panelTriedAt_ + PanelRetryMs(panelMisses_)));
+            if (!repair_.Thread() && repairAt_ != kNoLook) timeout = std::min<DWORD>(timeout, MsUntil(repairAt_));
+            if (PanelWanted()) timeout = std::min<DWORD>(timeout, MsUntil(PanelDue()));
             if (DWORD quiet = MsUntil(watchQuietUntil_)) {
                 timeout = std::min<DWORD>(timeout, quiet);
             } else {
@@ -1126,20 +1724,39 @@ int Host::Run() {
             }
         }
         if (graceStart_) timeout = std::min<DWORD>(timeout, (DWORD)(kBloomGraceMs - std::min<ULONGLONG>(now - graceStart_, kBloomGraceMs)));
-        if (injectNotBefore_ > now) timeout = std::min<DWORD>(timeout, (DWORD)(injectNotBefore_ - now));
+        if (!haveExplorer_ && injectNotBefore_ > now)
+            timeout = std::min<DWORD>(graceStart_ ? timeout : INFINITE, MsUntil(injectNotBefore_));
         if (settling) timeout = std::min<DWORD>(timeout, kTaskbarReadyPollMs);
-        wakeOnTaskbar_ = !haveExplorer_;
-        r = Wait(hs, timeout, true);
+        if (rebuildAt_ != kNoLook) timeout = std::min<DWORD>(timeout, MsUntil(rebuildAt_));
+        if (missingLoadAt_ != kNoLook) timeout = std::min<DWORD>(timeout, MsUntil(missingLoadAt_));
+        if (resumeGroupAt_ != kNoLook) timeout = std::min<DWORD>(timeout, MsUntil(resumeGroupAt_));
+        uint64_t panelAt = havePanel_ && panel_.runtimeIn ? panel_.injectedAt : 0;
+        DWORD health = HealthWaitMs(s, haveExplorer_ && ex_.runtimeIn, panelAt, NowTicks());
+        timeout = std::min(timeout, health);
+        wakeOnTaskbar_ = !haveExplorer_ || kPill;
+        r = wakeOnTaskbar_ && taskbarCreated_ ? kWaitTimeout : Wait(hs, timeout, true);
         wakeOnTaskbar_ = false;
+        if (r == kWaitTimeout && health != INFINITE && timeout == health) {
+            auto at = NowTicks();
+            auto trips = s.trips, panelTrips = s.panelTrips;
+            if (haveExplorer_ && ex_.runtimeIn && s.phase == L"running" && s.loaded &&
+                WaitForSingleObject(ex_.process.get(), 0) == WAIT_TIMEOUT)
+                HealthyRun(s, *s.loaded, at);
+            if (panelAt && WaitForSingleObject(panel_.process.get(), 0) == WAIT_TIMEOUT)
+                PanelExit(s, panelAt, at, false, false);
+            if (trips != s.trips || panelTrips != s.panelTrips) state_.Save();
+        }
         if (r >= 0 && r == bloomIdx) {
-            Log(L"Bloom %lu exited; waiting %lu ms for a new one", args_.bloomPid, kBloomGraceMs);
-            bloom_.Reset();
-            graceStart_ = GetTickCount64();
+            OnBloomExit();
         } else if (r >= 0 && r == explorerIdx) {
             r = OnExplorerExit();
             if (r != kContinue) return r;
         } else if (r >= 0 && r == panelIdx) {
             OnPanelExit();
+        } else if (r >= 0 && r == repairIdx) {
+            EndRepair();
+        } else if (r >= 0 && r == lateUnloadIdx) {
+            LateUnload();
         }
         bool changed = r >= 0 && (r == dataIdx || r == windhawkIdx);
         if (changed) {
@@ -1173,7 +1790,7 @@ int Host::DryRun() {
                      crash ? Format(L"found (fault in %ls at offset 0x%llX%ls), %ls",
                                     c.module.empty() ? L"(unknown)" : c.module.c_str(), c.offset,
                                     in ? L", the add-on's own" : L"",
-                                    CrashCounts(s.loaded->at, c.time, in) ? L"counts" : L"does not count")
+                                    CrashCounts(s.loaded->Attachment(), c.time, in) ? L"counts" : L"does not count")
                                  .c_str()
                            : L"not found"));
     }
@@ -1237,8 +1854,17 @@ int Host::DryRun() {
         Print(L"would do: exit 10 (safe mode is on)");
     } else if (wh.any()) {
         Print(L"would do: exit 12 without injecting");
-    } else if (r != addon::kExitOk) {
-        Print(Format(L"would do: exit %d (symbols)", r));
+    } else if (!args_.resetSafeMode && CrashPauseMs(s, NowTicks()) && !IsolatedGroup(s, NowTicks())) {
+        Print(L"would do: wait out the crash window before injecting");
+    } else if (r != addon::kExitOk && !(kPill && CanStartPartial(symbols_))) {
+        int code = kPill ? CoreResult(symbols_, r) : r;
+        if (kPill && EarlyCoreRetry(code, false, args_.noDownload))
+            Print(L"would do: retry the core PDB once before handing a download failure back to Bloom");
+        else
+            Print(Format(L"would do: exit %d (symbols)", code));
+    } else if (loaded && known && rs.pid == t.pid && RuntimeRecovery(rs, false) == Recovery::NextProcess &&
+               rs.reason != L"symbols") {
+        Print(L"would do: release the refused runtime and wait for a new explorer");
     } else if (loaded && known && rs.pid == t.pid && rs.version == addon::kVersion) {
         Print(L"would do: take over the running runtime");
     } else {
@@ -1262,7 +1888,11 @@ int RunServe(const Args& a) {
     OpenLog(dataDir);
     Log(L"start: --serve%ls, version %ls", a.dryRun ? L" --dry-run" : L"", addon::kVersion);
     Host h(a);
-    return a.dryRun ? h.DryRun() : h.Run();
+    int code = a.dryRun ? h.DryRun() : h.Serve();
+    // A stalled WinHTTP read cannot hold up a completed unload. As with
+    // porting, stop the worker with the process before destroying its data.
+    if (!h.RepairStopped()) ExitProcess((UINT)code);
+    return code;
 }
 
 }  // namespace host

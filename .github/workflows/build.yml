@@ -68,6 +68,11 @@ jobs:
       - name: Host self-test
         run: build/addon/PillTaskbarHost.exe --self-test
 
+      # The colours and sizes in common/bloom_look.h: words read on everything they lie on, in every
+      # style, theme and accent. The exit code is the number of failed checks.
+      - name: Look checks
+        run: bash tools/look-check.sh
+
       - name: Write SOURCE.txt
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -82,7 +87,7 @@ jobs:
           out="dist/PillTaskbar_BloomAddon"
           mkdir -p "$out"
           cp LICENSE "$out/"
-          for f in PillTaskbarHost.exe PillTaskbarRuntime.dll PillTaskbar.dll symbols.txt symbols-meta.txt \
+          for f in PillTaskbarHost.exe PillTaskbarRuntime.dll PillTaskbar.dll PillBar.exe PillGuard.exe PillPages.exe symbols.txt symbols-meta.txt \
                    port-sources.txt addon.json settings.schema.json THIRD_PARTY.md THIRD_PARTY_NOTICES.txt SOURCE.txt; do
             if [ -f "build/addon/$f" ]; then
               cp "build/addon/$f" "$out/"

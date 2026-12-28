@@ -4,6 +4,7 @@
 
 #include "addon_protocol.h"
 #include "commands.h"
+#include "standin.h"
 #include "state.h"
 #include "symbols.h"
 #include "taskbar.h"
@@ -32,6 +33,7 @@ int RunStop(const Args&) {
         return addon::kExitOk;
     }
     Log(L"no host running");
+    StopStandIn();
     return UnloadOrphanRuntime() ? addon::kExitOk : addon::kExitError;
 }
 
@@ -40,6 +42,7 @@ int RunSafeMode(const Args& a) {
         StopRunningHost(L"--safe-mode");
     } else {
         Log(L"no host running");
+        StopStandIn();
         UnloadOrphanRuntime();
     }
     // Whatever the host managed, the file ends up saying safe mode.
@@ -104,13 +107,13 @@ int RunResolveSymbols(const Args& a) {
     for (auto& m : rep.modules)
         Print(Format(L"%ls: %ls", m.module.c_str(),
                      m.exit != addon::kExitOk ? Format(L"exit %d", m.exit).c_str()
+                     : m.unavailable          ? L"no offsets; independent features only"
                      : m.ported               ? (L"ported from " + m.portedFrom).c_str()
                                               : L"ok"));
     std::wstring reason = r == addon::kExitOk ? L"" : !rep.reason.empty() ? rep.reason : ExitReason(r);
     Print(Format(L"symbols: exit %d%ls%ls", r, reason.empty() ? L"" : L", ", reason.c_str()));
     // Not a running host: no explorer uses these offsets yet, so the guard stays as it is.
-    state.state().symbolsSource =
-        r != addon::kExitOk || rep.modules.empty() ? L"" : rep.PortedKeys().empty() ? L"pdb" : L"ported";
+    state.state().symbolsSource = r == addon::kExitOk ? rep.Source() : L"";
     state.state().portedFrom = r == addon::kExitOk ? rep.PortedFrom() : L"";
     state.SetPhase(r == addon::kExitOk ? L"stopped" : L"failed", reason);
     return r;

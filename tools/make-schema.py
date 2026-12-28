@@ -37,7 +37,9 @@ Folded text ("key: >-" and the more indented lines under it) reads as one line.
 
 names-en.tsv holds the English text, one "<id>\t<text>" row per Korean text:
 "group:<group>" and "group:<group>#about" for groups, "<group.key>" and
-"<group.key>#about" for leaves, "<group.key>=<option>" for option labels.
+"<group.key>#about" for leaves, "<group.key>=<option>" for option labels. A row may go
+on with the Japanese and the Chinese text, "\t<ja>\t<zh>": Bloom has its own for the
+English texts it uses too, and shows the English where neither has one.
 
 An optional "==BloomFileSettings==" block after the settings holds, as a JSON list
 in a comment, items Bloom keeps in a file of the add-on's data folder rather than
@@ -227,14 +229,14 @@ def read_names(path):
             line = line.rstrip("\n")
             if not line.strip():
                 continue
-            if line.count("\t") != 1:
-                raise SystemExit(f"{path}:{n}: expected <id><TAB><english>")
-            key, english = line.split("\t")
-            if not key or not english.strip():
+            if line.count("\t") not in (1, 3):
+                raise SystemExit(f"{path}:{n}: expected <id><TAB><english>, or that and <TAB><ja><TAB><zh>")
+            key, *texts = line.split("\t")
+            if not key or not all(t.strip() for t in texts):
                 raise SystemExit(f"{path}:{n}: empty id or text")
             if key in names:
                 raise SystemExit(f"{path}:{n}: {key} appears twice")
-            names[key] = english
+            names[key] = dict(zip(("en", "ja", "zh"), texts))
     return names
 
 
@@ -249,7 +251,7 @@ def build_schema(items, groups, found, names, files=()):
         used.add(english_id)
         if english_id not in names:
             missing.append(english_id)
-        return {"ko": korean, "en": names.get(english_id, "")}
+        return {"ko": korean, **names.get(english_id, {"en": ""})}
 
     out_groups = []
     for g in groups:

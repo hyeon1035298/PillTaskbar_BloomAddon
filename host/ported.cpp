@@ -22,6 +22,12 @@
 
 namespace host {
 
+bool PillSymbolModule(const std::wstring& module) {
+    return EqualsNoCase(addon::kId, L"pill-taskbar") &&
+           (EqualsNoCase(module, L"taskbar.dll") || EqualsNoCase(module, L"Taskbar.View.dll") ||
+            EqualsNoCase(module, L"SystemTray.dll"));
+}
+
 namespace {
 
 std::vector<std::wstring> Lines(const std::string& utf8) {
@@ -244,12 +250,17 @@ std::vector<Candidate> MergeCandidates(const std::vector<Candidate>& local, cons
     return out;
 }
 
-std::vector<Candidate> FilterCandidates(const std::vector<Candidate>& all, const PortSources& src,
-                                        const std::wstring& module, const FileVersion& newVersion, size_t max) {
+std::vector<Candidate> FilterCandidates(const std::vector<Candidate>& all,
+                                        const PortSources& src,
+                                        const std::wstring& module,
+                                        const FileVersion& newVersion,
+                                        size_t max,
+                                        bool acrossBranches) {
     std::wstring mod = Lower(module);
     std::vector<Candidate> out;
     for (auto& c : all) {
-        if (!c.version.valid || !c.version.SameBranch(newVersion) || c.version.Value() >= newVersion.Value())
+        if (!c.version.valid || (!acrossBranches && !c.version.SameBranch(newVersion)) ||
+            c.version.Value() >= newVersion.Value())
             continue;
         if (SourceDenied(src, mod, c.key)) continue;
         out.push_back(c);
@@ -399,7 +410,7 @@ bool BuildPortedOffsets(const std::wstring& module, const CodeView& cv, const st
         }
         PortedName n{wanted[i].name, results[i].outcome, results[i].rva, results[i].evidence};
         if (n.outcome == port::Outcome::Ported) {
-            if (!old.count(n.name)) {
+            if (!old.count(n.name) && !results[i].fromLayout) {
                 n.outcome = port::Outcome::NotFound;
                 n.evidence = L"host: not in the old PDB";
             } else if (n.rva < cv.sizeOfHeaders || n.rva >= cv.sizeOfImage) {
@@ -415,8 +426,11 @@ bool BuildPortedOffsets(const std::wstring& module, const CodeView& cv, const st
         if (names[i].outcome == port::Outcome::Ported) byRva[names[i].rva].push_back(i);
     for (auto& [rva, idx] : byRva) {
         if (idx.size() < 2) continue;
-        uint32_t first = old[names[idx[0]].name];
-        bool folded = std::all_of(idx.begin(), idx.end(), [&](size_t i) { return old[names[i].name] == first; });
+        auto first = old.find(names[idx[0]].name);
+        bool folded = first != old.end() && std::all_of(idx.begin(), idx.end(), [&](size_t i) {
+                          auto it = old.find(names[i].name);
+                          return it != old.end() && it->second == first->second;
+                      });
         if (folded) continue;
         for (size_t i : idx) {
             names[i].outcome = port::Outcome::Ambiguous;
@@ -925,12 +939,18 @@ private:
     PortStatus Fetch(const std::wstring& file, const std::wstring& key, const std::wstring& dest, uint64_t maxBytes,
                      std::wstring& why);
     PortStatus TryOne(Candidate& c, PortReport& rep, std::wstring& why);
+    PortStatus Resolve(PortReport& rep,
+                       std::wstring& why,
+                       const Candidate* source = nullptr,
+                       const std::wstring& oldDll = {},
+                       const std::wstring& oldPdb = {});
     void RememberFailure(const std::wstring& why, uint64_t retry = kPortFailRetry);
 
     const PortRequest& req_;
     std::wstring offsetsDir_, tmp_, key_;
     std::wstring identity_;  // engine run identity for .portfail
     std::vector<bool> required_;
+    port::Layout layout_ = port::Layout::None;
     std::map<std::wstring, std::wstring> fetched_;  // old DLL key -> verified path
 };
 
@@ -950,7 +970,8 @@ PortStatus Porter::Fetch(const std::wstring& file, const std::wstring& key, cons
         case Download::Ok: return PortStatus::Written;
         case Download::NotFound: return PortStatus::Unported;
         case Download::Stopped: return PortStatus::Stopped;
-        case Download::Failed: return PortStatus::Failed;
+        case Download::Failed:
+            return PortStatus::SourceOffline;
     }
     return PortStatus::Failed;
 }
@@ -1071,7 +1092,16 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
     }
     st = GetOldPdb(oldCv, oldPdb, why);
     if (st != PortStatus::Written) return st;
+    return Resolve(rep, why, &c, oldDll, oldPdb);
+}
 
+PortStatus Porter::Resolve(PortReport& rep,
+                           std::wstring& why,
+                           const Candidate* source,
+                           const std::wstring& oldDll,
+                           const std::wstring& oldPdb) {
+    const std::wstring key = source ? source->key : BinaryKey(req_.cv.timeDateStamp, req_.cv.sizeOfImage);
+    const std::wstring version = source ? source->version.Text() : L"layout";
     // Reading the old PDB and the engine take seconds: on the worker, which gets its
     // own copy of everything it reads. The main thread does not touch e until the
     // worker is done.
@@ -1086,31 +1116,34 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
     auto e = std::make_shared<Engine>();
     e->oldPdb = oldPdb;
     e->in.oldDll = oldDll;
+    e->in.layout = layout_;
     e->in.newDll = req_.module.path;
     // A NEW file replaced since the host read its CodeView fails the try rather than
     // label one build's addresses with another.
     e->in.expectNew = ExpectedNew(req_.cv);
-    if (!RunOnWorker([e](const std::atomic<bool>& cancel) {
-            e->ok = port::ResolveAll(e->oldPdb, e->in.oldDll, e->in.oldSymbols, e->error, &cancel);
-        }, req_.idle)) {
-        why = c.key + L": stopped";
+    if (source && !RunOnWorker(
+                      [e](const std::atomic<bool>& cancel) {
+                          e->ok = port::ResolveAll(e->oldPdb, e->in.oldDll, e->in.oldSymbols, e->error, &cancel);
+                      },
+                      req_.idle)) {
+        why = key + L": stopped";
         return PortStatus::Stopped;
     }
     port::Input& in = e->in;
-    if (!e->ok) {
+    if (source && !e->ok) {
         // dbghelp or the files on this PC: no verdict on the build.
-        why = c.key + L": " + e->error;
+        why = key + L": " + e->error;
         return PortStatus::Failed;
     }
     // A local offsets file is only a hint which build the PC had: the old PDB must
     // give every address it holds.
-    if (c.local) {
+    if (source && source->local) {
         std::string text;
         OffsetsFile f;
         std::unordered_map<std::wstring, uint32_t> old;
         for (auto& s : in.oldSymbols) old.emplace(s.name, s.rva);
-        if (!ReadFileBytes(c.localFile, text)) {
-            why = c.key + L": could not read the local offsets file";
+        if (!ReadFileBytes(source->localFile, text)) {
+            why = key + L": could not read the local offsets file";
             return PortStatus::Failed;
         }
         bool same = ParseOffsets(text, f);
@@ -1119,7 +1152,7 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
             if (rva ? (it == old.end() || it->second != *rva) : it != old.end()) same = false;
         }
         if (!same) {
-            why = c.key + L": the old PDB does not give the addresses of the local offsets file";
+            why = key + L": the old PDB does not give the addresses of the local offsets file";
             return PortStatus::Unported;
         }
     }
@@ -1130,11 +1163,11 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
             e->ok = port::Run(e->in, e->results, e->stats, e->error);
             e->in.cancel = nullptr;
         }, req_.idle)) {
-        why = c.key + L": stopped";
+        why = key + L": stopped";
         return PortStatus::Stopped;
     }
     if (!e->ok) {
-        why = c.key + L": the engine failed: " + e->error;
+        why = key + L": the engine failed: " + e->error;
         return PortStatus::Failed;
     }
     const std::vector<port::Result>& results = e->results;
@@ -1144,23 +1177,33 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
     std::vector<std::wstring> missing;
     size_t ported = 0;
     bool ok = BuildPortedOffsets(req_.module.name, req_.cv, in.wanted, in.oldSymbols, results, out, names, missing);
+    // No older PDB is needed to know what owns the primary taskbar root.
+    // Require it even when the source predates the name or there is no source.
+    if (ok && layout_ == port::Layout::Taskbar) {
+        for (size_t i = 0; i < names.size(); ++i)
+            if (required_[i] && names[i].outcome != port::Outcome::Ported) missing.push_back(names[i].name);
+        ok = missing.empty();
+    }
     for (auto& n : names) ported += n.outcome == port::Outcome::Ported;
     Log(L"%ls: from %ls, %zu of %zu names ported (%u and %u functions, %llu ms)", req_.module.name.c_str(),
-        c.version.Text().c_str(), ported, names.size(), stats.functionsOld, stats.functionsNew,
-        (unsigned long long)stats.ms);
+        version.c_str(), ported, names.size(), stats.functionsOld, stats.functionsNew, (unsigned long long)stats.ms);
+    if (ok && !ported) {
+        why = version + L": no names proven";
+        return PortStatus::Unported;
+    }
     if (!ok) {
         std::wstring list;
         for (size_t i = 0; i < missing.size() && i < 8; i++) list += (i ? L"; " : L"") + missing[i];
         if (missing.size() > 8) list += Format(L"; and %zu more", missing.size() - 8);
-        why = c.version.Text() + L": required names not ported: " + list;
+        why = version + L": required names not ported: " + list;
         return PortStatus::Unported;
     }
     Sidecar sc;
     sc.engine = port::kEngineVersion;
     sc.hostVersion = addon::kVersion;
-    sc.sourceVersion = c.version.Text();
-    sc.sourceKey = c.key;
-    sc.sourceKind = c.local ? L"local" : L"shipped";
+    sc.sourceVersion = version;
+    sc.sourceKey = key;
+    sc.sourceKind = !source ? L"layout" : source->local ? L"local" : L"shipped";
     sc.sources = identity_;
     sc.date = NowTicks();
     sc.lastProbe = req_.simulated ? 0 : sc.date;
@@ -1173,6 +1216,7 @@ PortStatus Porter::TryOne(Candidate& c, PortReport& rep, std::wstring& why) {
     }
     DeleteFileW(JoinPath(offsetsDir_, key_ + kPortFailExt).c_str());
     rep.sourceVersion = sc.sourceVersion;
+    rep.table = std::move(out);
     rep.detail = Format(L"ported %zu of %zu names from %ls (%ls); provisional until the PDB is published", ported,
                         names.size(), sc.sourceVersion.c_str(), sc.sourceKind.c_str());
     return PortStatus::Written;
@@ -1197,6 +1241,14 @@ PortStatus Porter::Run(PortReport& rep) {
     std::string text;
     required_ = ParseSymbolsMeta(ReadFileBytes(JoinPath(req_.exeDir, kSymbolsMeta), text) ? text : std::string(),
                                  req_.names);
+    const bool pill = PillSymbolModule(mod);
+    if (pill) layout_ = EqualsNoCase(mod, L"taskbar.dll") ? port::Layout::Taskbar : port::Layout::Xaml;
+    // A copy of the STL release routine in the XAML package does not own
+    // the taskbar.dll shared_ptr. Only its taskbar.dll entry is required.
+    if (layout_ == port::Layout::Xaml) {
+        for (size_t i = 0; i < req_.names.size(); ++i)
+            if (req_.names[i] == L"public: void __cdecl std::_Ref_count_base::_Decref(void)") required_[i] = false;
+    }
     PortSources src;
     if (!ReadPortSources(req_.exeDir, src)) Log(L"%ls is broken; using local sources only", kPortSources);
     std::vector<Candidate> all = MergeCandidates(LocalCandidates(offsetsDir_, mod, req_.cv), src, mod);
@@ -1225,6 +1277,7 @@ PortStatus Porter::Run(PortReport& rep) {
     // A local file of a build the list does not know: its version is in its DLL.
     size_t probes = 0;
     std::wstring why, probeFailed;
+    bool localProbeFailed = false;
     for (auto& c : all) {
         if (c.version.valid || probes >= kMaxVersionProbes || SourceDenied(src, mod, c.key)) continue;
         probes++;
@@ -1236,26 +1289,42 @@ PortStatus Porter::Run(PortReport& rep) {
         }
         // One build out of reach is no reason not to try the others; it stays of
         // unknown version, so the filter drops it.
-        if (st == PortStatus::Failed) {
+        if (st == PortStatus::Failed || st == PortStatus::SourceOffline) {
             Log(L"%ls: %ls; skipping that build", mod.c_str(), w.c_str());
             probeFailed = w;
+            localProbeFailed |= st == PortStatus::Failed;
         } else if (st != PortStatus::Written) {
             Log(L"%ls: %ls", mod.c_str(), w.c_str());
         }
     }
     std::vector<Candidate> picked = FilterCandidates(all, src, mod, newVersion, kMaxPortSources);
+    // XAML package versions change major.minor.build on routine updates.
+    // Prefer the same branch, but permit an older verified image when there
+    // is none. Never promote a candidate with an unknown version.
+    if (picked.empty() && pill) picked = FilterCandidates(all, src, mod, newVersion, kMaxPortSources, true);
     if (picked.empty()) {
         why = L"no older published build of " + newVersion.Text() + L"'s branch to port from";
     }
     for (auto& c : picked) {
         std::wstring w;
         PortStatus st = TryOne(c, rep, w);
-        if (st == PortStatus::Written || st == PortStatus::Stopped || st == PortStatus::Failed) {
+        if (st == PortStatus::SourceOffline && pill) {
+            probeFailed = w;
+            break;
+        }
+        if (st != PortStatus::Unported) {
             if (st != PortStatus::Written) rep.detail = w;
             return st;
         }
         Log(L"%ls: %ls", mod.c_str(), w.c_str());
         why = w;
+    }
+    if (pill && !req_.noDownload) {
+        PortStatus st = Resolve(rep, why);
+        if (st != PortStatus::Unported) {
+            if (st != PortStatus::Written) rep.detail = why;
+            return st;
+        }
     }
     // A skipped build was never judged, so this is no verdict on the candidates: it is
     // remembered only for kPortProbeFailRetry, which keeps every start from downloading
@@ -1263,7 +1332,9 @@ PortStatus Porter::Run(PortReport& rep) {
     if (!probeFailed.empty()) {
         if (!req_.noDownload) RememberFailure(why + L"; " + probeFailed, kPortProbeFailRetry);
         rep.detail = L"not ported; " + probeFailed;
-        return PortStatus::Failed;
+        // An old source being offline must not veto independent operation
+        // after the target returned 404. Local failures still block the run.
+        return localProbeFailed ? PortStatus::Failed : PortStatus::SourceOffline;
     }
     RememberFailure(why);
     rep.detail = L"not ported: " + why;

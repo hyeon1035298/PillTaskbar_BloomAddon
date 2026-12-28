@@ -155,6 +155,9 @@ struct SymbolOptions {
     // --resolve-symbols --simulate-404 <module>: that module's own PDB counts as not
     // published (no cache, no download), so porting can be tried on a published build.
     std::wstring simulate404;
+    // At startup, try the real PDB before admitting an incomplete group.
+    // Optional 404s can then be ported by the running host's repair worker.
+    bool deferOptionalPort = false;
     ProgressFn progress;
     IdleFn idle;  // none: the main thread just waits for the worker
 };
@@ -166,6 +169,11 @@ struct ModuleReport {
     int exit = 0;         // kExitOk or why this module has no offsets
     bool ported = false;  // its offsets came from porting (a .ported sidecar)
     std::wstring portedFrom;  // file version of the build they came from
+    bool unavailable = false;     // no usable offsets; independent features only
+    bool embeddedTray = false;    // proved by the table, not by absence of SystemTray.dll
+    bool retryPdb = false;        // no trusted address yet after a 404
+    bool incompleteRoot = false;  // usable independent entries but not a whole primary root
+    bool Ready() const { return !exit && !unavailable && !key.empty(); }
 };
 struct SymbolReport {
     std::vector<ModuleReport> modules;
@@ -174,6 +182,7 @@ struct SymbolReport {
     std::wstring reason;
     std::vector<std::wstring> PortedKeys() const;
     std::wstring PortedFrom() const;  // the versions ported from, comma separated
+    std::wstring Source() const;
 };
 
 // Every module is tried; the result is the worst of theirs (WorstExit): kExitOk,

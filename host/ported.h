@@ -23,6 +23,9 @@
 
 namespace host {
 
+// Only these modules have a mod-side fallback for an unpublished PDB.
+bool PillSymbolModule(const std::wstring& module);
+
 // Next to the host exe.
 constexpr wchar_t kSymbolsMeta[] = L"symbols-meta.txt";
 constexpr wchar_t kPortSources[] = L"port-sources.txt";
@@ -90,10 +93,14 @@ std::vector<Candidate> LocalCandidates(const std::wstring& offsetsDir, const std
 // a local file whose key is shipped takes the line's version and hash.
 std::vector<Candidate> MergeCandidates(const std::vector<Candidate>& local, const PortSources& src,
                                        const std::wstring& module);
-// Keeps those of the new build's branch, older than it, not denied, with a known
-// version; newest first, at most max.
-std::vector<Candidate> FilterCandidates(const std::vector<Candidate>& all, const PortSources& src,
-                                        const std::wstring& module, const FileVersion& newVersion, size_t max);
+// Older, not denied, with a known version; newest first, at most max. Same
+// branch unless the caller explicitly allows a different one.
+std::vector<Candidate> FilterCandidates(const std::vector<Candidate>& all,
+                                        const PortSources& src,
+                                        const std::wstring& module,
+                                        const FileVersion& newVersion,
+                                        size_t max,
+                                        bool acrossBranches = false);
 // The candidate keys joined, the identity of one port attempt.
 std::wstring CandidateSet(const std::vector<Candidate>& c);
 
@@ -214,14 +221,15 @@ bool FileSha256(const std::wstring& path, std::wstring& hex);
 
 // --- one module ---
 enum class PortStatus {
-    Written,      // offsets and sidecar written
-    Unported,     // a verdict on the sources: a 404, a hash, signature, version or key
-                  // mismatch, a local file that disagrees, required names not ported
-    Skipped,      // a recent .portfail for the same engine and sources
-    Quarantined,  // this build crashed explorer with ported offsets before
-    Failed,       // no conclusion, nothing remembered: a download failed (not a 404) or
-                  // a local step did (reading a file, dbghelp, the engine, writing)
-    Stopped,      // progress asked to stop
+    Written,        // offsets and sidecar written
+    Unported,       // a verdict on the sources: a 404, a hash, signature, version or key
+                    // mismatch, a local file that disagrees, required names not ported
+    Skipped,        // a recent .portfail for the same engine and sources
+    Quarantined,    // this build crashed explorer with ported offsets before
+    SourceOffline,  // target PDB returned 404, but an older source could not be downloaded
+    Failed,         // no conclusion, nothing remembered: a download failed (not a 404) or
+                    // a local step did (reading a file, dbghelp, the engine, writing)
+    Stopped,        // progress asked to stop
 };
 struct PortRequest {
     std::wstring dataDir;
@@ -243,6 +251,7 @@ struct PortRequest {
 struct PortReport {
     std::wstring sourceVersion;
     std::wstring detail;  // for the log
+    OffsetsFile table;    // on Written: the table which passed the porter's checks
 };
 PortStatus PortModule(const PortRequest& req, PortReport& report);
 // The NEW build port::Run must find: the CodeView its offsets will be labelled with

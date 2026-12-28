@@ -27,7 +27,7 @@
 - **위치**: 작업표시줄을 화면 위, 아래, 왼쪽, 오른쪽에 두고, 알약을 가장자리의 왼쪽, 가운데, 오른쪽에 붙입니다.
   Windows 설정은 바꾸지 않아서 끄면 Windows 설정 위치로 돌아갑니다.
 - **트레이**: 볼륨, 네트워크 같은 시스템 아이콘과 알림 벨을 숨기고, 시계를 시간만 보이게 합니다.
-  빠른 설정(Win+A)과 알림 센터·달력(Win+N, 시계)은 화면 오른쪽 끝이 아니라 알약 트레이 쪽에 열립니다.
+  빠른 설정(Win+A), 알림 센터와 달력(Win+N, 시계)은 화면 오른쪽 끝이 아니라 알약 트레이 쪽에 열립니다.
   작업표시줄이 위에 있으면 알림 센터도 아래로 내려가지 않고 위쪽에 붙습니다.
   빠른 설정은 ShellHost.exe가 띄우므로 모드가 그 프로세스에도 올라갑니다(거기서는 패널 자리만 정합니다).
   알림 센터는 오른쪽에서 밀려 들어오지 않고 제자리에 나타납니다. ShellExperienceHost.exe에는 모드를 넣지 않고,
@@ -40,9 +40,12 @@
   어디에서 나올지, 나오고 들어가는 지연과 애니메이션 길이를 정할 수 있습니다. Bloom 런처가 열려 있는 동안에는
   숨은 작업표시줄도 나와 있습니다. 알림 센터(Win+N, 시계)가 열려 있으면 작업표시줄과 한 덩어리로 움직입니다.
   포인터가 둘 중 어디에 있든 작업표시줄이 나와 있고, 둘 다 벗어나 작업표시줄이 들어가면 알림 센터도 닫힙니다.
-- **미디어**: 재생 중인 곡의 앨범 아트, 제목, 이전/재생/다음 단추를 트레이 앞에 보여 줍니다.
-- **사용량**: Bloom이 내보낸 AI 사용량을 트레이 앞에 작은 막대로 보여 줍니다. Bloom 파일이 없으면
-  아무것도 보이지 않습니다.
+- **미디어**: 재생 중인 곡의 앨범 아트와 제목을 시계 옆에 보여 줍니다. 포인터를 올리면 이전/재생/다음 버튼이 나오고,
+  누르면 재생 위치, 볼륨, 출력 장치를 바꾸는 창이 열립니다.
+- **Discord 통화**: 통화하는 동안 통화 시간과 마이크 버튼을 시계 옆에 보여 주고, 누르면 통화 창이 열립니다. 통화인지는
+  Windows의 마이크 사용 기록으로만 알고, Discord의 계정과 데이터는 읽지 않습니다. 마이크와 소리는 Windows 볼륨 믹서에서 끕니다.
+- **사용량**: Bloom이 내보낸 AI 사용량을 트레이 앞에 보여 줍니다. 스타일에 따라 작은 막대나 고리로
+  그립니다. Bloom 파일이 없으면 아무것도 보이지 않습니다.
 - **숨김 아일랜드**: 작업표시줄이 자동 숨김으로 숨어 있는 동안 모니터마다 그 가장자리(위, 아래, 왼쪽 또는 오른쪽) 가운데에 작은 검은 아일랜드를 둡니다.
   아일랜드를 클릭하면(설정에 따라 포인터를 대기만 해도) 아일랜드가 작업표시줄 모양으로 커지며 작업표시줄이 나오고,
   작업표시줄이 들어가면 다시 아일랜드로 줄어듭니다. 아일랜드 위에 포인터를 올리면 아일랜드가 설정한 만큼 투명해집니다.
@@ -82,15 +85,9 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     - left: 왼쪽
     - center: 가운데
     - right: 오른쪽
-  - style: bloom
-    $name: 모양
-    $options:
-    - bloom: Bloom (유리에 옅은 윤곽선)
-    - glass: 글래스모피즘 (빛을 받는 가장자리, 위 반사광과 아래 집광)
-    - windowGlass: WindowGlass (테두리 없는 유리)
   - theme: system
     $name: 테마
-    $description: 작업표시줄과 아이콘, 사용량, 폴더의 라이트·다크 테마입니다. Bloom 애드온으로 쓰면 Bloom의 테마를 따릅니다
+    $description: 작업표시줄, 아이콘, 사용량, 폴더의 라이트와 다크 테마입니다. Bloom 애드온으로 쓰면 Bloom의 테마를 따릅니다
     $options:
     - system: Windows 작업표시줄 테마
     - dark: 다크
@@ -103,7 +100,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     $description: Bloom 애드온으로 쓰면 Bloom의 스타일을 따릅니다
     $options:
     - default: 기본
-    - dew: 이슬
+    - dew: 글래스
   - cornerRadius: 25
     $name: 모서리 (px)
   - blur: 12
@@ -151,10 +148,10 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     - h12: 12시간 (오후 6:24)
   - panelsNearTray: true
     $name: Windows 패널을 트레이 쪽에 열기
-    $description: 빠른 설정(Win+A)과 알림 센터·달력(Win+N, 시계)을 화면 오른쪽 끝이 아니라 알약 트레이 쪽에 엽니다. 작업표시줄이 위에 있으면 알림 센터도 위쪽에 붙습니다. 끄면 Windows 기본 위치에 열립니다
+    $description: 빠른 설정(Win+A), 알림 센터와 달력(Win+N, 시계)을 화면 오른쪽 끝이 아니라 알약 트레이 쪽에 엽니다. 작업표시줄이 위에 있으면 알림 센터도 위쪽에 붙습니다. 끄면 Windows 기본 위치에 열립니다
   - centerStill: true
     $name: 알림 센터 슬라이드 끄기
-    $description: 알림 센터·달력(Win+N, 시계)이 화면 오른쪽에서 밀려 들어오지 않고 제자리에 바로 나타납니다. 끄면 Windows 기본 애니메이션을 유지합니다
+    $description: 알림 센터와 달력(Win+N, 시계)이 화면 오른쪽에서 밀려 들어오지 않고 제자리에 바로 나타납니다. 끄면 Windows 기본 애니메이션을 유지합니다
   $name: 트레이
   $description: 숨긴 아이콘은 빈자리를 남기지 않으며, 레지스트리는 건드리지 않습니다
 - size:
@@ -214,21 +211,34 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 - media:
   - enabled: true
     $name: 미디어 플레이어
-    $description: 재생 중인 곡의 앨범 아트, 제목, 이전/재생/다음 버튼을 트레이 앞에 둡니다. 재생 중인 곡이 없으면 접힙니다
+    $description: 재생 중인 곡의 앨범 아트와 제목을 시계 옆에 표시합니다. 마우스를 올리면 이전/재생/다음 버튼이 나오고, 누르면 볼륨과 출력 장치가 있는 창이 열립니다. 재생 중인 곡이 없으면 접힙니다
   - maxWidth: 100
     $name: 제목 최대 폭 (px)
     $description: 넘치는 제목은 …로 줄입니다
   $name: 미디어
+- calls:
+  - discord: true
+    $name: Discord 통화
+    $description: Discord 통화 중 시계 옆에 통화 시간과 마이크 버튼을 표시합니다. 누르면 음성 크기, 소리 장치, 통화 끊기가 있는 창이 열립니다
+  $name: 통화
 - usage:
   - enabled: true
     $name: Bloom 사용량 표시
-    $description: Bloom이 내보낸 AI 사용량 파일을 읽어 트레이에 계정마다 주간 사용 %와 막대로 보여 줍니다. 숫자는 Bloom의 쓴 만큼·남은 만큼 설정을 따르고, 우클릭하면 반대로 바뀝니다. 클릭하면 한도마다 자세한 창이 열립니다. Bloom 설정의 홈 화면 > AI 사용량에서 파일 내보내기를 켜야 하고, 내보내기 폴더가 없으면 아무것도 만들지 않습니다
+    $description: Bloom이 내보낸 AI 사용량 파일을 읽어 트레이에 계정마다 주간 사용 %와 막대로 보여 줍니다. 숫자는 Bloom의 쓴 만큼 또는 남은 만큼 설정을 따르고, 우클릭하면 반대로 바뀝니다. 클릭하면 한도마다 자세한 창이 열립니다. Bloom 설정의 홈 화면 > AI 사용량에서 파일 내보내기를 켜야 하고, 내보내기 폴더가 없으면 아무것도 만들지 않습니다
   - logoColor: brand
     $name: 로고 색
-    $description: 트레이와 아일랜드에 보이는 계정 아이콘(Bloom 설정 › AI 계정에서 고른 파일, 고르지 않으면 Bloom에 들어 있는 Anthropic·OpenAI 로고)
+    $description: 트레이와 아일랜드에 보이는 계정 아이콘(Bloom 설정 › AI 계정에서 고른 파일, 고르지 않으면 Bloom에 들어 있는 Anthropic과 OpenAI 로고)
     $options:
     - mono: 단색 (글자의 흐린 색)
     - brand: 원래 색 (아이콘 파일의 색 그대로, 검정이나 흰색 한 가지로 된 로고는 글자색)
+  - shape: style
+    $name: 사용량 모양
+    $options:
+    - style: Bloom을 따름
+    - ruler: 눈금자
+    - number: 큰 숫자
+    - line: 가는 선
+    - edge: 테두리 게이지
   - gapBefore: 14
     $name: 앱과의 간격 (px)
     $description: 마지막 앱 버튼과 사용량 사이에 더하는 간격입니다
@@ -237,10 +247,10 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     $description: 사용량 끝에서 오른쪽 트레이 아이콘까지의 간격입니다
   - sessions: false
     $name: 자세한 창에 세션 보기
-    $description: 사용량을 클릭해 여는 창에 이 PC의 Claude Code·Codex 세션(진행 상태, 이번 턴 토큰, 컨텍스트)을 보여 줍니다. 창이 열려 있는 동안에만 각 도구의 세션 기록 끝부분을 읽고, 대화 내용은 읽지 않습니다(아래 채팅 패널을 켜면 고른 세션의 최근 대화만 읽습니다)
+    $description: 사용량을 클릭해 여는 창에 이 PC의 Claude Code와 Codex 세션(진행 상태, 이번 턴 토큰, 컨텍스트)을 보여 줍니다. 창이 열려 있는 동안에만 각 도구의 세션 기록 끝부분을 읽고, 대화 내용은 읽지 않습니다(아래 채팅 패널을 켜면 고른 세션의 최근 대화만 읽습니다)
   - chat: false
     $name: 세션 채팅 패널 (실험)
-    $description: 자세한 창에서 세션을 누르면 창이 넓어지며 오른쪽에 그 세션의 최근 대화와 입력창이 나옵니다(오른쪽 클릭은 세션 정보). 거기서 답장하거나 진행 중인 턴에 끼워 넣고, 모델·노력·울트라코드·권한을 바꾸고, 새 세션을 엽니다. 보내기와 바꾸기는 Claude 데스크톱 앱과 Codex 앱의 화면을 UI 자동화로 대신 조작해 앱이 하게 하며, 토큰이나 자격 증명은 건드리지 않습니다. 약관상 그레이존입니다. Anthropic 소비자 약관은 API 키나 명시적 허락 없이 자동·비인간 수단(봇, 스크립트 등)으로 서비스에 접근하는 것을 막고 있어, 사람이 고른 글을 앱 화면에 대신 넣는 이 방식이 해당하는지 분명하지 않습니다. 쓰는 책임은 사용자에게 있습니다. 세션 보기가 켜져 있어야 동작합니다
+    $description: 자세한 창에서 세션을 누르면 창이 넓어지며 오른쪽에 그 세션의 최근 대화와 입력창이 나옵니다(오른쪽 클릭은 세션 정보). 거기서 답장하거나 진행 중인 턴에 끼워 넣고, 모델, 노력, 울트라코드, 권한을 바꾸고, 새 세션을 엽니다. 보내기와 바꾸기는 Claude 데스크톱 앱과 Codex 앱의 화면을 UI 자동화로 대신 조작해 앱이 하게 하며, 토큰이나 자격 증명은 건드리지 않습니다. 약관상 그레이존입니다. Anthropic 소비자 약관은 API 키나 명시적 허락 없이 자동 또는 비인간 수단(봇, 스크립트 등)으로 서비스에 접근하는 것을 막고 있어, 사람이 고른 글을 앱 화면에 대신 넣는 이 방식이 해당하는지 분명하지 않습니다. 쓰는 책임은 사용자에게 있습니다. 세션 보기가 켜져 있어야 동작합니다
   $name: 사용량
 - island:
   - enabled: true
@@ -267,7 +277,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     $description: 메모리 정리 애드온이 켜져 있을 때 보여 줍니다
   - clockAt: center
     $name: 시계 자리
-    $description: 가운데 아일랜드, 또는 화면 왼쪽·오른쪽 모서리에 붙는 아일랜드
+    $description: 가운데 아일랜드, 또는 화면 왼쪽이나 오른쪽 모서리에 붙는 아일랜드
     $options:
     - center: 가운데
     - left: 왼쪽
@@ -364,7 +374,6 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
   $name: 폴더
 */
 // ==/WindhawkModSettings==
-// clang-format on
 
 // Settings Bloom keeps in a file of the add-on's data folder, which the mod
 // writes too, appended to their group on Bloom's page (tools/make-schema.py).
@@ -379,10 +388,12 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     "file": "prefs.json",
     "field": "taskbarEdges",
     "label": "name",
-    "name": {"ko": "모니터별 작업표시줄 위치", "en": "Taskbar position per monitor"},
+    "name": {"ko": "모니터별 작업표시줄 위치", "en": "Taskbar position per monitor", "ja": "モニターごとのタスクバー位置", "zh": "各显示器任务栏位置"},
     "about": {
       "ko": "작업표시줄이 있는 모니터마다 한 줄씩 생깁니다. 0이면 작업표시줄 위치 설정을 따르고, 1이면 위, 2이면 아래, 3이면 왼쪽, 4이면 오른쪽에 둡니다",
-      "en": "Each monitor with a taskbar gets a row here. 0 follows the Taskbar position setting, 1 puts it at the top, 2 at the bottom, 3 on the left, and 4 on the right"
+      "en": "Each monitor with a taskbar gets a row here. 0 follows the Taskbar position setting, 1 puts it at the top, 2 at the bottom, 3 on the left, and 4 on the right",
+      "ja": "タスクバーがあるモニターごとに 1 行ずつ並びます。0 は「タスクバーの位置」の設定に従い、1 は上、2 は下、3 は左、4 は右に配置します",
+      "zh": "每个带任务栏的显示器各占一行。0 跟随“任务栏位置”设置，1 为顶部，2 为底部，3 为左侧，4 为右侧"
     },
     "fields": [
       {
@@ -403,10 +414,12 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
     "file": "prefs.json",
     "field": "islandPositions",
     "label": "name",
-    "name": {"ko": "모니터별 아일랜드 위치", "en": "Per-monitor island position"},
+    "name": {"ko": "모니터별 아일랜드 위치", "en": "Per-monitor island position", "ja": "モニターごとのアイランド位置", "zh": "各显示器灵动岛位置"},
     "about": {
-      "ko": "아일랜드를 Ctrl을 누른 채 끌어 옮기면 그 모니터의 자리가 여기 남습니다. 0이면 왼쪽 끝, 500이면 가운데, 1000이면 오른쪽 끝입니다. 세로 위치는 왼쪽·오른쪽 가장자리의 자리로, 0이면 위 끝, 1000이면 아래 끝입니다",
-      "en": "Ctrl+dragging the island saves its position for that monitor here. 0 is far left, 500 is center, and 1000 is far right. Vertical position is its place on a left or right edge: 0 is the top, 1000 the bottom"
+      "ko": "아일랜드를 Ctrl을 누른 채 끌어 옮기면 그 모니터의 자리가 여기 남습니다. 0이면 왼쪽 끝, 500이면 가운데, 1000이면 오른쪽 끝입니다. 세로 위치는 왼쪽이나 오른쪽 가장자리의 자리로, 0이면 위 끝, 1000이면 아래 끝입니다",
+      "en": "Ctrl+dragging the island saves its position for that monitor here. 0 is far left, 500 is center, and 1000 is far right. Vertical position is its place on a left or right edge: 0 is the top, 1000 the bottom",
+      "ja": "Ctrl を押しながらアイランドをドラッグして移動すると、そのモニターの位置がここに保存されます。0 が左端、500 が中央、1000 が右端です。縦位置は左または右端での位置で、0 が上端、1000 が下端です",
+      "zh": "按住 Ctrl 拖动灵动岛后，该显示器的位置会保存在这里。0 为最左侧，500 为居中，1000 为最右侧。纵向位置对应左右边缘，0 为最顶部，1000 为最底部"
     },
     "fields": [
       {
@@ -415,7 +428,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
         "default": 500,
         "min": 0,
         "max": 1000,
-        "name": {"ko": "가로 위치", "en": "Horizontal position"}
+        "name": {"ko": "가로 위치", "en": "Horizontal position", "ja": "横位置", "zh": "横向位置"}
       },
       {
         "key": "y",
@@ -423,17 +436,20 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
         "default": 500,
         "min": 0,
         "max": 1000,
-        "name": {"ko": "세로 위치", "en": "Vertical position"}
+        "name": {"ko": "세로 위치", "en": "Vertical position", "ja": "縦位置", "zh": "纵向位置"}
       }
     ]
   }
 ]
 */
 // ==/BloomFileSettings==
+// clang-format on
 
 // 구역 목차 (기능마다 한 구역에 모여 있다)
 //   settings  Windhawk 설정 읽기와 theme 상수
 //   core      UI 스레드, 작업표시줄 찾기, restore 목록, XAML 도우미
+//   look      Bloom 테마의 색과 강조색 (common/bloom_look.h, bloom_accent.h)
+//   dew       Bloom 테마로 그리는 폴더 창과 메뉴의 값
 //   region    F1 클릭 통과 (SetWindowRgn)
 //   pill      F1 알약 배경, 모서리, 두 조각 배치 (옆쪽 작업표시줄은 두 조각을 위아래로 쌓기)
 //   widgets   F6·F7 위젯을 담는 트레이 앞 자리
@@ -464,7 +480,10 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <windhawk_utils.h>
 
 #include <autohide_rules.h>
+#include <taskbar_frame.h>
 #include <bloom_accent.h>
+#include <bloom_look.h>
+#include <taskbar_recovery.h>
 
 #include <algorithm>
 #include <atomic>
@@ -485,6 +504,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <initguid.h>
 
 #include <aclapi.h>
+#include <appmodel.h>
 #include <commctrl.h>
 #include <d2d1_1.h>
 #include <d2d1_3.h>
@@ -515,6 +535,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <winrt/Windows.UI.Composition.Desktop.h>
 #include <winrt/Windows.UI.Composition.h>
 #include <winrt/Windows.UI.Xaml.Automation.h>
+#include <winrt/Windows.UI.Xaml.Automation.Peers.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Data.h>
 #include <winrt/Windows.UI.Xaml.Documents.h>
@@ -523,6 +544,7 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <winrt/Windows.UI.Xaml.Media.h>
 #include <winrt/Windows.UI.Xaml.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Media.h>
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
@@ -536,19 +558,67 @@ windows-11-taskbar-styler와 같이 켜지 마세요(같은 속성을 둘이 씁
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 #include <winrt/base.h>
 
+#include <app_sound.h>
+#include <bloom_frost.h>
+#include <bloom_settings.h>
+#include <bloom_xaml.h>
+#include <bloom_menu.h>
+#include <discord_call.h>
+#include <song_ground.h>
+#include <song_place.h>
+#include <pill_words.h>  // made by tools/make-words.py as the add-on is built
+#include <taskbar_thread.h>
+#include <taskbar_timers.h>
+
 using namespace winrt::Windows::UI::Xaml;
 namespace wf = winrt::Windows::Foundation;
+
+// ============================================================================
+// Words
+// ============================================================================
+
+// A text in the language Bloom shows (look::Update). The Korean and the English stand side by
+// side where the text is used; the Japanese and the Chinese are in lang/, under the English
+// (tools/make-words.py). Lives as long as the DLL.
+PCWSTR Tr(PCWSTR korean, PCWSTR english) {
+    auto language = bloom::g_language.load(std::memory_order_relaxed);
+    if (language == bloom::Language::kKorean) return korean;
+    if (language == bloom::Language::kEnglish) return english;
+    std::wstring_view text = english;
+    auto row =
+        std::ranges::lower_bound(kWords, text, {}, [](WordRow const& r) { return std::wstring_view(r.english); });
+    if (row == std::end(kWords) || row->english != text) return english;
+    return language == bloom::Language::kJapanese ? row->japanese : row->chinese;
+}
+
+// The same with its holes filled: {0} with the first of `fill`.
+template <class... Fill>
+    requires(sizeof...(Fill) > 0)
+std::wstring Tr(PCWSTR korean, PCWSTR english, Fill const&... fill) {
+    std::wstring const with[] = {std::wstring(fill)...};
+    std::wstring out;
+    for (PCWSTR at = Tr(korean, english); *at; at++) {
+        if (at[0] == L'{' && at[1] >= L'0' && size_t(at[1] - L'0') < std::size(with) && at[2] == L'}') {
+            out += with[at[1] - L'0'];
+            at += 2;
+        } else {
+            out += *at;
+        }
+    }
+    return out;
+}
 
 // ============================================================================
 namespace settings {
 // ============================================================================
 
-enum class Style { kBloom, kGlass, kWindowGlass };
 enum class Theme { kSystem, kDark, kLight };
-enum class UiStyle { kDefault, kDew };  // an unknown value reads as the first
+using UiStyle = bloom::Style;
 enum class Bell { kShown, kWhenNew, kHidden };
 enum class Clock { kTimeDate, kTime, kHidden };
 enum class LogoColor { kMono, kBrand };
+// What the usage in the tray and on the island is drawn with; kStyle: what Bloom's 스타일 has.
+enum class UsageShape { kStyle, kRuler, kNumber, kLine, kEdge };
 enum class StartMode { kWindows, kHidden, kBloom };
 enum class Edge { kWindows, kTop, kBottom, kLeft, kRight };
 enum class Align { kCenter, kLeft, kRight };  // an unknown value reads as the first
@@ -560,10 +630,9 @@ struct Settings {
         bool enabled;
         Edge edge;
         Align align;
-        Style style;
         Theme theme;
         bool glass;  // else an opaque fill in the theme's color, no blur
-        UiStyle uiStyle;  // Bloom's 스타일; kDew draws the pill, the folder popup and its menus as dew does
+        UiStyle uiStyle;  // Bloom's theme: how the taskbar and the popups are drawn
         double cornerRadius;
         float blur;
         int tintOpacity;  // 0..100
@@ -611,9 +680,14 @@ struct Settings {
             int maxWidth;
             bool operator==(const Media&) const = default;
         } media;
+        struct Calls {
+            bool discord;  // a call in Discord shows on the taskbar
+            bool operator==(const Calls&) const = default;
+        } calls;
         struct Usage {
             bool enabled;
             LogoColor logoColor;
+            UsageShape shape;
             int gapBefore, gapAfter;  // px, beside the meter in the tray
             bool sessions;            // the details list Claude Code and Codex sessions
             bool chat;                // a picked session opens its chat panel beside them
@@ -685,10 +759,9 @@ void Load() {
     g.pill.enabled = Wh_GetIntSetting(L"pill.enabled");
     g.pill.edge = (Edge)Choice(L"pill.edge", {L"windows", L"top", L"bottom", L"left", L"right"});
     g.pill.align = (Align)Choice(L"pill.align", {L"center", L"left", L"right"});
-    g.pill.style = (Style)Choice(L"pill.style", {L"bloom", L"glass", L"windowGlass"});
     g.pill.theme = (Theme)Choice(L"pill.theme", {L"system", L"dark", L"light"});
     g.pill.glass = Wh_GetIntSetting(L"pill.glass");
-    g.pill.uiStyle = (UiStyle)Choice(L"pill.uiStyle", {L"default", L"dew"});
+    g.pill.uiStyle = bloom::StyleOf(Text(L"pill.uiStyle"));
     g.pill.cornerRadius = Clamped(L"pill.cornerRadius", 0, 30);
     g.pill.blur = (float)Clamped(L"pill.blur", 0, 30);
     g.pill.tintOpacity = Clamped(L"pill.tintOpacity", 0, 100);
@@ -730,9 +803,14 @@ void Load() {
 
     g.media.enabled = Wh_GetIntSetting(L"media.enabled");
     g.media.maxWidth = Clamped(L"media.maxWidth", 40, 600);
+    g.calls.discord = Wh_GetIntSetting(L"calls.discord");
 
     g.usage.enabled = Wh_GetIntSetting(L"usage.enabled");
     g.usage.logoColor = (LogoColor)Choice(L"usage.logoColor", {L"mono", L"brand"});
+    // The two older choices still have an equivalent, without rewriting anyone's settings.
+    static constexpr UsageShape shapes[]{UsageShape::kStyle, UsageShape::kRuler, UsageShape::kNumber, UsageShape::kLine,
+                                         UsageShape::kEdge,  UsageShape::kLine,  UsageShape::kEdge};
+    g.usage.shape = shapes[Choice(L"usage.shape", {L"style", L"ruler", L"number", L"line", L"edge", L"bar", L"ring"})];
     g.usage.gapBefore = Clamped(L"usage.gapBefore", 0, 100);
     g.usage.gapAfter = Clamped(L"usage.gapAfter", 0, 100);
     g.usage.sessions = Wh_GetIntSetting(L"usage.sessions");
@@ -798,7 +876,7 @@ bool Dark() {
     return !light;
 }
 
-// Shape values that are not on the settings page (the WindowGlass look).
+// Shape values that are not on the settings page.
 namespace theme {
 constexpr double kFrameMaxWidth = 1895;
 constexpr double kFrameMinWidth = 100;
@@ -813,110 +891,37 @@ constexpr Thickness kTrayMargin{0, 2, 0, 2};
 // The pill's inner end matches its inner start (kAppsPadding).
 constexpr Thickness kTrayPadding{0, 0, 10, 0};
 constexpr Thickness kTrayBorder{0, 1, 0.5, 1};
-constexpr double kTaskButtonRadius = 10;
-constexpr double kTrayButtonRadius = 8;
 constexpr Thickness kTrayButtonPadding{6, 0, 6, 0};
 constexpr Thickness kTrayButtonMargin{2, 0, 0, 0};
 constexpr Thickness kBellPadding{2, 4, 2, 4};
 constexpr double kTextIconPadding = 10;
-constexpr double kTextIconRadius = 10;
 constexpr double kGripperMinWidth = 24;
-constexpr double kClockFontSize = 13;
-constexpr PCWSTR kClockFont = L"vivo Sans EN VF";
-constexpr PCWSTR kTintResource = L"SystemChromeMediumColor";
-// The Bloom style's outline: one physical pixel of the theme's text color, faint.
-constexpr PCWSTR kEdgeResource = L"SystemBaseHighColor";
-// As XAML text, not formatted from a number: the C runtime's locale may write a
-// decimal comma.
-constexpr PCWSTR kEdgeOpacity = L"0.08";
-// Glass style, top to bottom. Light catches the rim at the top and, refracted
-// through the body, again at the bottom; the sides stay dim.
-struct GlassStop {
-    float offset;
-    winrt::Windows::UI::Color color;
-};
-constexpr GlassStop kGlassRim[] = {{0.0f, {0x38, 0xFF, 0xFF, 0xFF}},
-                                   {0.25f, {0x14, 0xFF, 0xFF, 0xFF}},
-                                   {0.5f, {0x0A, 0xFF, 0xFF, 0xFF}},
-                                   {0.78f, {0x10, 0xFF, 0xFF, 0xFF}},
-                                   {1.0f, {0x24, 0xFF, 0xFF, 0xFF}}};
-constexpr GlassStop kGlassSheen[] = {{0.0f, {0x3C, 0xFF, 0xFF, 0xFF}},
-                                     {0.3f, {0x0C, 0xFF, 0xFF, 0xFF}},
-                                     {0.55f, {0x00, 0xFF, 0xFF, 0xFF}},
-                                     {0.85f, {0x06, 0xFF, 0xFF, 0xFF}},
-                                     {1.0f, {0x2C, 0xFF, 0xFF, 0xFF}}};
-constexpr float kGlassSaturation = 1.35f;
-// The glass's luminosity layer, as Windows' acrylic has one: the blurred backdrop
-// takes a grey's luminosity while keeping its own hue and saturation, so a bright
-// window behind the dark pill comes out dark (and a dark one behind the light pill
-// light) and the words on it keep reading, while the colours behind still show.
-// The grey, dark / light theme (acrylic's own).
-constexpr uint8_t kLuminosityGreyDark = 0x2C;
-constexpr uint8_t kLuminosityGreyLight = 0xFC;
-// How much of the grey goes in is worked out from the tint: enough that a white
-// backdrop (dark theme) comes out no lighter than this under the tint, and a black
-// one (light theme) no darker. The usage meter's red text, the faintest words on
-// the pill, keeps 4.5:1 on either, with room for the sheen.
-constexpr float kGroundDark = 42;
-constexpr float kGroundLight = 226;
+constexpr PCWSTR kClockFont = bloom::ui::kFont;
+// The settings block's default of folders.cornerRadius: menus have the look's own corners
+// while it stands.
+constexpr double kFolderRadiusDefault = 20;
+// A theme colour of Windows' that is dark on a dark taskbar and light on a light one.
+constexpr PCWSTR kThemeResource = L"SystemChromeMediumColor";
 // Small taskbar buttons (the taskbar's own posture when it's full).
 constexpr int kIconSizeSmall = 20;
 constexpr int kButtonWidthSmall = 30;
 // Room above and below a task icon inside the bar, for the button's highlight.
 constexpr int kIconRoom = 3;
-// Media widget, sized for the 55 px taskbar.
-constexpr int kMediaArtSize = 32;
-constexpr int kMediaArtRadius = kMediaArtSize / 2;
-constexpr int kMediaTitleSize = 12;
-constexpr int kMediaButtonWidth = 26;
-constexpr int kMediaButtonHeight = 28;
-constexpr int kMediaGlyphSize = 12;
-constexpr PCWSTR kMediaHover = L"#FF7A9E";
-// Usage meter colors, dark / light: the text and
-// its quieter steps, the bar's track, and amber and red past the warning and
-// danger lines (red text is lighter than the red bar).
-struct UsagePalette {
-    winrt::Windows::UI::Color text, muted, faint, track, warn, danger, dangerText;
-};
-constexpr UsagePalette kUsageDark{
-    {255, 0xEC, 0xED, 0xEE}, {255, 0xA1, 0xA1, 0xAA}, {0x99, 0xEC, 0xED, 0xEE},
-    {0x59, 0x7F, 0x7F, 0x7F}, {255, 0xF7, 0xB7, 0x50}, {255, 0xE5, 0x48, 0x4D},
-    {255, 0xE7, 0x75, 0x78}};
-constexpr UsagePalette kUsageLight{
-    {255, 0x11, 0x18, 0x1C}, {255, 0x3F, 0x3F, 0x46}, {255, 0x52, 0x52, 0x5B},
-    {0x59, 0x7F, 0x7F, 0x7F}, {255, 0x62, 0x42, 0x0E}, {255, 0xDC, 0x3E, 0x42},
-    {255, 0xB3, 0x36, 0x3A}};
-// Below the warning line the bar is filled flat in the text color at this alpha.
-constexpr uint8_t kUsageFillAlpha = 0xD9;
+// Usage meter: amber and red from these on.
 constexpr double kUsageWarnPercent = 80;
 constexpr double kUsageDangerPercent = 90;
-// An account: its icon or letter at the left, the number at the right, and under them a
-// bar as wide.
-constexpr double kUsageBlockWidth = 52;
-constexpr double kUsageRowHeight = 16;
-constexpr double kUsageLineGap = 3;
-constexpr double kUsageBarHeight = 3;
-constexpr PCWSTR kUsageBarRadius = L"1";  // XAML text, as kEdgeOpacity
-constexpr double kUsageLogoSize = 14;
 constexpr double kUsageInitialSize = 11;  // an account without an icon shows its letter
-constexpr double kUsagePercentSize = 12;
-constexpr PCWSTR kUsageUnit = L"\u2009%";
-constexpr PCWSTR kUsageFont = L"Noto Sans";
+constexpr PCWSTR kUsageUnit = L"%";
+constexpr PCWSTR kUsageFont = bloom::ui::kFont;
 constexpr double kUsageDimOpacity = 0.45;
-constexpr double kUsageGap = 12;
 // The name tag after the logo: as long as this many of its letters at most,
-// then cut with an ellipsis; this far from the logo and from the number.
+// then cut with an ellipsis.
 constexpr double kUsageTagMaxEm = 4.5;
-constexpr double kUsageTagGap = 4;
 // A logo that can't be drawn: its letter on a tile of the text color at this
 // alpha, the letter this much of the tile, its corners this much of it.
 constexpr uint8_t kUsageTileAlpha = 0x26;
 constexpr double kUsageTileLetter = 0.6;
 constexpr double kUsageTileRadius = 0.3;
-// The Bloom button: Bloom's flower, its petals in the taskbar's ink and its
-// middle in Bloom's rose.
-constexpr winrt::Windows::UI::Color kBloomRoseDark{255, 0xFF, 0x7A, 0x9E};
-constexpr winrt::Windows::UI::Color kBloomRoseLight{255, 0xE0, 0x4E, 0x78};
 constexpr double kBloomIconFallback = 24;  // the stock icon's size, before it has one
 // Island: sizes in DIPs, or times its height.
 constexpr int kIslandFlare = 8;           // the fillets into the screen edge
@@ -937,7 +942,7 @@ constexpr int kIslandFadeDelayMs = 200;  // waits out the taskbar's slide
 constexpr int kIslandHoverInMs = 300;
 constexpr int kIslandHoverOutMs = 220;
 constexpr float kIslandHoverEase[4] = {0.37f, 0.0f, 0.63f, 1.0f};
-constexpr PCWSTR kIslandFallbackFont = L"Segoe UI Variable Text";
+constexpr PCWSTR kIslandFallbackFont = bloom::ui::kFont;
 // Black in both themes, so the text is always light.
 constexpr winrt::Windows::UI::Color kIslandFill{0xFF, 0x00, 0x00, 0x00};
 constexpr winrt::Windows::UI::Color kIslandText{0xFF, 0xFF, 0xFF, 0xFF};
@@ -953,10 +958,6 @@ constexpr int kIslandMorphMs = 280;
 // shape fades onto the glass pill.
 constexpr float kIslandContentOut = 0.3f;
 constexpr float kIslandShapeFade = 0.5f;
-// The glass pill's look at a glance, which the shape's color turns into:
-// SystemChromeMediumColor, dark / light, at the pill's tint opacity.
-constexpr winrt::Windows::UI::Color kIslandPillDark{255, 0x1F, 0x1F, 0x1F};
-constexpr winrt::Windows::UI::Color kIslandPillLight{255, 0xE6, 0xE6, 0xE6};
 // Ease-out (the Fluent decelerate curve).
 constexpr float kIslandEase[4] = {0.1f, 0.9f, 0.2f, 1.0f};
 }  // namespace theme
@@ -979,249 +980,125 @@ Thickness TrayMargin() {
 }  // namespace settings
 
 // ============================================================================
-namespace dew {
+namespace look {
 // ============================================================================
-// The Dew style (이슬), which Bloom sets through pill.uiStyle: frosted glass under a
-// dark outer line and a rim lit along its top, a deeper shadow under the popups, and
-// menu rows filled in the accent. The values are those of Bloom's own Dew windows;
-// the default style reads none of them.
+// Bloom's theme (pill.uiStyle) on the taskbar itself: the pill, the planes under the
+// apps, the usage meter and the Bloom button take their colours from
+// common/bloom_look.h. The accent, language, animation and usage shape follow Bloom's
+// settings.json, at the start and again as that file changes (bloom_link::Watch).
 
+using bloom::Look;
+using bloom::Style;
 using winrt::Windows::UI::Color;
 
-bool On() {
-    return settings::g.pill.uiStyle == settings::UiStyle::kDew;
+Style Current() {
+    return settings::g.pill.uiStyle;
 }
 
-// A soft shadow: its opacity, and how far down it lies and its blur (composition's
-// radius, one and a half of a CSS blur) in DIPs of the screen.
-struct Shadow {
-    float opacity, offsetY, blur;
-};
-
-struct Look {
-    Color tint;     // the frost: the glass's fill, at this alpha over what is behind
-    Color menu;     // a menu's frost, with more of the fill so its rows read over anything
-    Color edge;     // the dark line round a piece
-    Color rim[3];   // the line just inside it: top, kRimMidAt down, bottom
-    Color shade;    // the shadows' colour
-    Shadow lift, contact;  // a popup's shadows: the wide one under it, the short one at its foot
-    Color rowTop, rowFoot;  // a filled row's lines: lit along its top, shaded along its foot
-    Color muted, faint;     // the quieter words, a step and two below the text
-};
-constexpr float kRimMidAt = 0.35f;
-constexpr Look kDark{{184, 32, 32, 37},
-                     {219, 34, 34, 39},
-                     {140, 4, 4, 8},
-                     {{61, 255, 255, 255}, {18, 255, 255, 255}, {10, 255, 255, 255}},
-                     {255, 6, 4, 20},
-                     {0.50f, 18, 66},
-                     {0.30f, 2, 12},
-                     {46, 255, 255, 255},
-                     {31, 4, 4, 8},
-                     {255, 0xCD, 0xCD, 0xD5},
-                     {255, 0xBD, 0xBD, 0xC7}};
-constexpr Look kLight{{189, 242, 242, 246},
-                      {224, 246, 246, 249},
-                      {33, 17, 17, 17},
-                      {{240, 248, 248, 248}, {128, 248, 248, 248}, {77, 248, 248, 248}},
-                      {255, 40, 24, 60},
-                      {0.22f, 18, 66},
-                      {0.12f, 2, 12},
-                      {51, 250, 250, 250},
-                      {26, 4, 4, 8},
-                      {255, 0x3F, 0x3F, 0x46},
-                      {255, 0x4C, 0x4C, 0x55}};
-
-const Look& For(bool dark) {
-    return dark ? kDark : kLight;
+const Look& Of(bool dark) {
+    return bloom::LookFor(Current(), dark);
 }
 
-// What is behind the frost: blurred this much and a little richer than it is. A piece
-// of a two-piece pill blurs less, as much as the default style does: each piece blurs
-// only what is behind itself, and a wider blur shows the two sides of their joint in
-// different colours whenever something lies near it.
-constexpr float kBlur = 36, kJoinedBlur = 12;
-constexpr float kSaturation = 1.6f;
-// How far the pill's frost brings the hardest backdrop behind it, a white window under
-// the dark frost and a black one under the light (its luminosity layer, as
-// pill::LuminosityFor sizes it): only as far as the faintest words (Look::faint) need to
-// keep kTextContrast on it, with a little to spare. The light and the colours behind
-// then come through about as in Bloom's own Dew windows; the default style's floor
-// (theme::kGroundDark, kGroundLight) lets next to nothing through Dew's tint.
-constexpr float kGroundDark = 75, kGroundLight = 192;
-// A menu's corner in the popup's own DIPs, so it grows with the popup as its rows do
-// (12 on the screen at the popup's default 70%), and the light under a task button (a
-// circle on the icon, as far as the button's size lets it be one).
-constexpr double kMenuRadius = 17, kTaskButtonRadius = 20;
-// The clear room a popup keeps for its shadows, in DIPs of the screen: at its sides,
-// above it, and below it, where the shadows lie.
-constexpr double kRoomSide = 44, kRoomTop = 26, kRoomBottom = 62;
-// The least contrast words keep with what is behind them (WCAG's for text).
-constexpr double kTextContrast = 4.5;
-// Words on a filled row, and the least contrast they keep with it.
-constexpr uint32_t kOnFill = 0xFFFAFAFA;
-constexpr double kFillContrast = kTextContrast;
-// The least contrast a filled row keeps with the dark glass, to read as a row at all.
-constexpr double kFillStandOut = 1.4;
-constexpr double kShadeStep = 0.01;  // of OKLCH lightness
+constexpr Color ToColor(uint32_t argb) {
+    return {uint8_t(argb >> 24), uint8_t(argb >> 16), uint8_t(argb >> 8), uint8_t(argb)};
+}
 
-// WCAG relative luminance and contrast ratio (1 to 21) of two opaque colours.
-double Luminance(uint32_t rgb) {
-    auto linear = [](uint32_t v) {
-        double x = (v & 0xFF) / 255.0;
-        return x <= 0.03928 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4);
+// ---- sizes -----------------------------------------------------------------------
+
+// The pill across the taskbar, in DIPs: the taskbar's height (a side one's thickness)
+// without the margins its pieces keep.
+double PillHeight() {
+    constexpr double kWindowsHeight = 48;  // while the add-on leaves the height alone
+    auto const& size = settings::g.size;
+    auto const& margin = settings::theme::kTrayMargin;
+    return std::max(0.0, (size.enabled ? size.taskbarHeight : kWindowsHeight) - margin.Top - margin.Bottom);
+}
+
+// The pill's corners: the ones set, which are made for a panel whose corners are kPanel, rounder or sharper by as much
+// as the look's panel is.
+double PillRadius() {
+    constexpr double kPanel = 28;
+    double share = Of(true).corner.panel / kPanel;
+    return std::min(settings::g.pill.cornerRadius * share, PillHeight() / 2);
+}
+
+// ---- the accent --------------------------------------------------------------------
+
+std::mutex g_accentLock;
+bloom::AccentPair g_accent = bloom::kDefaultAccent;
+
+bloom::AccentPair Accent() {
+    std::lock_guard guard(g_accentLock);
+    return g_accent;
+}
+
+std::atomic<bloom::UsageShape> g_shape{bloom::UsageShape::kLine};
+
+// Bloom's glass and cards as the user has them, for what opens from the taskbar.
+std::atomic<int> g_see{bloom::kOwnSee}, g_cards{bloom::kOwnCards};
+
+// The look of a popup. One that is open keeps the look it was made with, so each is kept.
+const Look& Popup(bool dark) {
+    struct Known {
+        Style style;
+        bool dark;
+        int see, cards;
+        Look look;
     };
-    return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb);
+    static std::mutex lock;
+    [[clang::no_destroy]] static std::list<Known> known;
+    const Known want{Current(), dark, g_see, g_cards, {}};
+    std::lock_guard guard(lock);
+    for (auto const& k : known) {
+        if (k.style == want.style && k.dark == dark && k.see == want.see && k.cards == want.cards) return k.look;
+    }
+    known.push_back(want);
+    return known.back().look = bloom::GlassAt(Of(dark), want.see, want.cards);
 }
 
-double Contrast(uint32_t a, uint32_t b) {
-    double x = Luminance(a), y = Luminance(b);
-    return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
-}
-
-// OKLCH: lightness 0..1, chroma, hue in degrees.
-struct Lch {
-    double l, c, h;
+struct Changed {
+    bool accent, language, shape;
 };
 
-Lch ToLch(uint32_t rgb) {
-    auto linear = [](uint32_t v) {
-        double x = (v & 0xFF) / 255.0;
-        return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4);
+// Read once at startup and then on the watch thread. The file may still be
+// changing; keep the old choices until the next successful read.
+bloom::PrefsFile g_prefs;
+std::optional<Changed> Update() {
+    auto prefs = g_prefs.Read();
+    if (!prefs) return std::nullopt;
+    bloom::SetAnimation(prefs->animation);
+    bool language = bloom::g_language.exchange(prefs->language) != prefs->language;
+    bool shape = g_shape.exchange(prefs->usageShape) != prefs->usageShape;
+    shape |= bloom::g_gauge.exchange(prefs->gauge) != prefs->gauge;
+    g_see = prefs->see;
+    g_cards = prefs->cards;
+    std::lock_guard guard(g_accentLock);
+    return Changed{std::exchange(g_accent, prefs->accent) != prefs->accent, language, shape};
+}
+
+// What the look makes of the accent in the theme, worked out once for a style and an accent.
+bloom::Tones TonesOf(bool dark) {
+    struct Known {
+        Style style;
+        bloom::AccentPair accent;
+        bloom::Tones tones;
     };
-    double r = linear(rgb >> 16), g = linear(rgb >> 8), b = linear(rgb);
-    double l = std::cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-    double m = std::cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-    double s = std::cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    double lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
-    double a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
-    double bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-    double hue = std::atan2(bb, a) * 180 / 3.14159265358979323846;
-    return {lightness, std::sqrt(a * a + bb * bb), hue < 0 ? hue + 360 : hue};
-}
-
-// Linear sRGB at (l, c, h); false when that is outside sRGB.
-bool LchToLinear(Lch const& v, double rgb[3]) {
-    constexpr double kSlack = 1e-6;  // rounding of the matrices
-    double rad = v.h * 3.14159265358979323846 / 180, a = v.c * std::cos(rad), b = v.c * std::sin(rad);
-    auto cube = [](double x) { return x * x * x; };
-    double l3 = cube(v.l + 0.3963377774 * a + 0.2158037573 * b);
-    double m3 = cube(v.l - 0.1055613458 * a - 0.0638541728 * b);
-    double s3 = cube(v.l - 0.0894841775 * a - 1.2914855480 * b);
-    rgb[0] = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-    rgb[1] = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-    rgb[2] = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3;
-    return std::all_of(rgb, rgb + 3, [](double x) { return x >= -kSlack && x <= 1 + kSlack; });
-}
-
-// The opaque sRGB colour at (l, c, h). Past what sRGB shows at that lightness, the most
-// chroma it does show (hue and lightness kept), found by halving.
-uint32_t FromLch(Lch v) {
-    double rgb[3];
-    if (!LchToLinear(v, rgb)) {
-        double lo = 0, hi = v.c;
-        for (int i = 0; i < 20; i++) {
-            v.c = (lo + hi) / 2;
-            (LchToLinear(v, rgb) ? lo : hi) = v.c;
-        }
-        v.c = lo;
-        LchToLinear(v, rgb);
+    static std::optional<Known> known[2];
+    Style style = Current();
+    std::lock_guard guard(g_accentLock);
+    auto& k = known[dark];
+    if (!k || k->style != style || k->accent != g_accent) {
+        k = Known{style, g_accent, bloom::TonesFor(bloom::LookFor(style, dark), g_accent)};
     }
-    uint32_t argb = 0xFF;
-    for (double linear : rgb) {
-        double x = std::clamp(linear, 0.0, 1.0);
-        double srgb = x <= 0.0031308 ? 12.92 * x : 1.055 * std::pow(x, 1 / 2.4) - 0.055;
-        argb = argb << 8 | (uint32_t)std::lround(srgb * 255);
-    }
-    return argb;
+    return k->tones;
 }
 
-// A filled row's colour: the accent under kOnFill words. One too light for them is
-// darkened a step at a time along its own hue until they reach kFillContrast (rose
-// #E04E78 becomes #CB3967); one dark enough stays. Bloom's Accents.SelectionShade.
-uint32_t SelectionShade(uint32_t accent) {
-    uint32_t c = 0xFF000000 | accent;
-    if (Contrast(c, kOnFill) >= kFillContrast) {
-        return c;
-    }
-    Lch v = ToLch(c);
-    for (int k = 1; v.l - k * kShadeStep > 0; k++) {
-        c = FromLch({v.l - k * kShadeStep, v.c, v.h});
-        if (Contrast(c, kOnFill) >= kFillContrast) {
-            return c;
-        }
-    }
-    return 0xFF000000;
+// The look with the pill's own tint (pill.tintOpacity, 50: the look's) over its glass.
+Look PillLook(bool dark) {
+    return bloom::TintAt(Of(dark), settings::g.pill.tintOpacity / 100.0);
 }
 
-// That colour in the theme shown, from the accent's light-theme colour in both (a row
-// is the same in each). On the dark glass a shade that would melt into it (gray, a
-// dark colour of one's own) is lifted along its hue to the lightest the words read on.
-uint32_t SelectionShade(uint32_t accent, bool dark) {
-    uint32_t c = SelectionShade(accent);
-    uint32_t glass = 0xFF000000 | kDark.tint.R << 16 | kDark.tint.G << 8 | kDark.tint.B;
-    if (!dark || Contrast(c, glass) >= kFillStandOut) {
-        return c;
-    }
-    Lch v = ToLch(c);
-    uint32_t best = c;
-    for (int k = 1; v.l + k * kShadeStep < 1; k++) {
-        uint32_t lighter = FromLch({v.l + k * kShadeStep, v.c, v.h});
-        if (Contrast(lighter, kOnFill) < kFillContrast) {
-            break;
-        }
-        best = lighter;
-    }
-    return best;
-}
-
-// `ink` stepped along its own hue, lighter on the dark frost (`dark`) and darker on the
-// light one, until it keeps kTextContrast with `ground`; one that does stays as it is.
-Color Readable(Color ink, uint32_t ground, bool dark) {
-    uint32_t c = 0xFF000000 | ink.R << 16 | ink.G << 8 | ink.B;
-    Lch v = ToLch(c);
-    for (int k = 1; Contrast(c, ground) < kTextContrast; k++) {
-        double l = v.l + (dark ? k : -k) * kShadeStep;
-        if (l <= 0 || l >= 1) {
-            break;
-        }
-        c = FromLch({l, v.c, v.h});
-    }
-    return {ink.A, (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c};
-}
-
-// The pill's frost over the hardest backdrop: its tint over the grey its luminosity
-// layer brings that backdrop to, so that the two come to kGroundDark (or kGroundLight)
-// as pill::LuminosityFor works it out.
-uint32_t GroundColor(bool dark) {
-    Color t = For(dark).tint;
-    double alpha = t.A / 255.0, tone = 0.3 * t.R + 0.59 * t.G + 0.11 * t.B;
-    double under = ((dark ? kGroundDark : kGroundLight) - alpha * tone) / (1 - alpha);
-    auto mix = [&](uint8_t c) { return (uint32_t)std::lround(alpha * c + (1 - alpha) * under); };
-    return 0xFF000000 | mix(t.R) << 16 | mix(t.G) << 8 | mix(t.B);
-}
-
-// The pill's words in Dew, as the usage meter and a side clock's seconds draw them: the
-// default style's, with the quieter steps of Look, each kept at kTextContrast on the
-// frost over the hardest backdrop (GroundColor). That takes the meter's red lighter in
-// the dark theme and darker in the light; the bars, which are no words, keep their
-// colours.
-settings::theme::UsagePalette MakeWords(bool dark) {
-    auto p = dark ? settings::theme::kUsageDark : settings::theme::kUsageLight;
-    p.muted = For(dark).muted;
-    p.faint = For(dark).faint;
-    for (Color* ink : {&p.text, &p.muted, &p.faint, &p.warn, &p.dangerText}) {
-        *ink = Readable(*ink, GroundColor(dark), dark);
-    }
-    return p;
-}
-
-settings::theme::UsagePalette const& Words(bool dark) {
-    static const auto kDarkWords = MakeWords(true), kLightWords = MakeWords(false);
-    return dark ? kDarkWords : kLightWords;
-}
-
-}  // namespace dew
+}  // namespace look
 
 // ============================================================================
 namespace core {
@@ -1503,6 +1380,13 @@ void Guard(PCWSTR what, F&& work) {
     }
 }
 
+// Now, as a FILETIME (UTC).
+int64_t FileTimeNow() {
+    FILETIME now;
+    GetSystemTimePreciseAsFileTime(&now);
+    return int64_t(now.dwHighDateTime) << 32 | now.dwLowDateTime;
+}
+
 // ---- restore list -----------------------------------------------------------
 // Every property the mod writes goes through Set, which keeps the value it
 // replaced; RestoreAll puts them all back. Only touched on the taskbar thread.
@@ -1675,6 +1559,27 @@ void Watch(DependencyObject const& obj,
     g_watched.push_back({winrt::make_weak(obj), prop, token, who});
 }
 
+// The value the object has just written in place of the mod's is what RestoreAll puts back
+// from here on. `mods`: the mod's own value, which is none of the object's (an animation
+// changed what shows, not the object).
+void KeepWritten(DependencyObject const& obj, DependencyProperty const& prop, wf::IInspectable const& mods) {
+    auto at = g_savedAt.find({winrt::get_abi(obj), winrt::get_abi(prop)});
+    if (at != g_savedAt.end() && at->second < g_saved.size() && g_saved[at->second].prop == prop &&
+        g_saved[at->second].obj.get() == obj) {
+        auto local = obj.ReadLocalValue(prop);
+        if (local && !SameValue(local, mods)) {
+            g_saved[at->second].value = local;
+            g_saved[at->second].templateBound = false;
+        }
+    }
+}
+
+// Set over a value the object has just written in place of the mod's.
+void SetOver(DependencyObject const& obj, DependencyProperty const& prop, wf::IInspectable const& value) {
+    KeepWritten(obj, prop, value);
+    Set(obj, prop, value);
+}
+
 // For properties explorer writes again later: Set, then put the value back
 // whenever it changes.
 void Keep(DependencyObject const& obj,
@@ -1686,6 +1591,62 @@ void Keep(DependencyObject const& obj,
             sender.SetValue(prop, value);
         }
     });
+}
+
+// ---- visuals on the taskbar's elements ------------------------------------------
+// An element holds one visual handed in. The parts that draw on the same one share the
+// mod's: a container as large as the element, over its own background and under what
+// stands on it, with a child for each part, known by its comment. Taskbar thread.
+
+namespace wuc = winrt::Windows::UI::Composition;
+
+constexpr PCWSTR kLayerComment = L"PillTaskbar.Layer";
+
+// Null when there is none (without `make`), or someone else's visual is there.
+wuc::ContainerVisual LayerOn(FrameworkElement const& element, bool make) {
+    using Hosting::ElementCompositionPreview;
+    if (auto child = ElementCompositionPreview::GetElementChildVisual(element)) {
+        return child.Comment() == kLayerComment ? child.as<wuc::ContainerVisual>() : nullptr;
+    }
+    if (!make) {
+        return nullptr;
+    }
+    auto host = ElementCompositionPreview::GetElementVisual(element);
+    auto compositor = host.Compositor();
+    auto layer = compositor.CreateContainerVisual();
+    layer.Comment(kLayerComment);
+    // Bound to the element: a size relative to it comes out empty under a XAML element.
+    auto follow = compositor.CreateExpressionAnimation(L"host.Size");
+    follow.SetReferenceParameter(L"host", host);
+    layer.StartAnimation(L"Size", follow);
+    ElementCompositionPreview::SetElementChildVisual(element, layer);
+    return layer;
+}
+
+// The part's visual in a layer: the one whose comment begins with `part`.
+wuc::Visual InLayer(wuc::ContainerVisual const& layer, std::wstring_view part) {
+    if (layer) {
+        for (auto const& visual : layer.Children()) {
+            if (std::wstring_view(visual.Comment()).starts_with(part)) {
+                return visual;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// Takes the part's visual off the element, and with its last part the layer. Whoever put
+// one there does this at the end: nothing else knows the element.
+void RemovePart(FrameworkElement const& element, std::wstring_view part) {
+    auto layer = LayerOn(element, false);
+    auto visual = InLayer(layer, part);
+    if (!visual) {
+        return;
+    }
+    layer.Children().Remove(visual);
+    if (layer.Children().Count() == 0) {
+        Hosting::ElementCompositionPreview::SetElementChildVisual(element, nullptr);
+    }
 }
 
 // A value Set saved, back on its object (gone: nothing to do).
@@ -1758,6 +1719,7 @@ using GetTaskbarHost_t = void*(WINAPI*)(void* pThis, void** result);
 GetTaskbarHost_t CTaskBand_GetTaskbarHost_Original;
 GetTaskbarHost_t CSecondaryTaskBand_GetTaskbarHost_Original;
 void* TaskbarHost_FrameHeight_Original;
+void* TaskbarHost_LoadFrame;
 using Decref_t = void(WINAPI*)(void* pThis);
 Decref_t std__Ref_count_base__Decref_Original;
 
@@ -1801,6 +1763,13 @@ HWND PrimaryTaskbar() {
     return list.empty() || IsSecondary(list[0]) ? nullptr : list[0];
 }
 
+// A game holds the screen through Direct3D (exclusive fullscreen): a window that comes
+// over it minimizes it.
+bool GameHoldsScreen() {
+    QUERY_USER_NOTIFICATION_STATE state{};
+    return SUCCEEDED(SHQueryUserNotificationState(&state)) && state == QUNS_RUNNING_D3D_FULL_SCREEN;
+}
+
 // The monitor a taskbar is on. Not MonitorFromWindow: a hidden top taskbar's
 // window is mostly on the monitor above, if there is one.
 HMONITOR MonitorOf(HWND taskbar) {
@@ -1808,6 +1777,27 @@ HMONITOR MonitorOf(HWND taskbar) {
         return monitor;
     }
     return MonitorFromWindow(taskbar, MONITOR_DEFAULTTONEAREST);
+}
+
+unsigned FrameOffset() {
+    if (auto b = static_cast<const BYTE*>(TaskbarHost_FrameHeight_Original)) {
+        // sub rsp,imm8; add rcx,imm8. A hook or a reordered prologue
+        // leaves the field unknown; never AddRef an assumed offset.
+        if (b[0] == 0x48 && b[1] == 0x83 && b[2] == 0xEC && b[4] == 0x48 && b[5] == 0x83 && b[6] == 0xC1 && b[7] &&
+            b[7] <= 0x7F && !(b[7] % sizeof(void*)))
+            return b[7];
+        DiagLine(L"Unsupported TaskbarHost::FrameHeight: %02X %02X %02X %02X %02X %02X %02X %02X", b[0], b[1], b[2],
+                 b[3], b[4], b[5], b[6], b[7]);
+        DiagFlush();
+    } else if (auto loader = static_cast<const BYTE*>(TaskbarHost_LoadFrame)) {
+        DWORD64 base = 0;
+        auto address = reinterpret_cast<DWORD64>(loader);
+        auto fn = RtlLookupFunctionEntry(address, &base, nullptr);
+        if (fn && base + fn->BeginAddress == address && fn->EndAddress > fn->BeginAddress) {
+            return taskbar::LegacyFrameOffset({loader, fn->EndAddress - fn->BeginAddress});
+        }
+    }
+    return 0;
 }
 
 // The XAML element the taskbar window hosts, through CTaskBand::GetTaskbarHost.
@@ -1818,9 +1808,11 @@ FrameworkElement TaskbarElement(HWND hwnd) {
                               : CTaskBand_ITaskListWndSite_vftable;
     auto getHost = secondary ? CSecondaryTaskBand_GetTaskbarHost_Original
                              : CTaskBand_GetTaskbarHost_Original;
-    if (!vftable || !getHost || !TaskbarHost_FrameHeight_Original) {
+    if (!vftable || !getHost || !std__Ref_count_base__Decref_Original) {
         return nullptr;
     }
+    static const auto offset = FrameOffset();
+    if (!offset) return nullptr;
 
     HWND band = secondary ? FindWindowEx(hwnd, nullptr, L"WorkerW", nullptr)
                           : (HWND)GetProp(hwnd, L"TaskbandHWND");
@@ -1844,29 +1836,8 @@ FrameworkElement TaskbarElement(HWND hwnd) {
         return nullptr;
     }
 
-    // 48:83EC 28 | sub rsp,28
-    // 48:83C1 48 | add rcx,48   <- offset of the element in TaskbarHost
-    // Any other prologue (another mod's hook, a reordered build) leaves the offset
-    // unknown; guessing one would AddRef whatever sits there, so there is no element.
-    const BYTE* b = (const BYTE*)TaskbarHost_FrameHeight_Original;
-    if (!(b[0] == 0x48 && b[1] == 0x83 && b[2] == 0xEC && b[4] == 0x48 &&
-          b[5] == 0x83 && b[6] == 0xC1 && b[7] <= 0x7F)) {
-        static bool logged = false;
-        if (!std::exchange(logged, true)) {
-            Wh_Log(L"Unsupported TaskbarHost::FrameHeight");
-            // In the diagnostics file too: without the element the pill, tray and
-            // widgets all stay off while the mod reports itself running.
-            DiagLine(L"Unsupported TaskbarHost::FrameHeight: %02X %02X %02X %02X %02X %02X %02X %02X", b[0], b[1], b[2],
-                     b[3], b[4], b[5], b[6], b[7]);
-            DiagFlush();
-        }
-        std__Ref_count_base__Decref_Original(host[1]);
-        return nullptr;
-    }
-    size_t offset = b[7];
-
     auto element = FromAbi(*(IUnknown**)((BYTE*)host[0] + offset));
-    std__Ref_count_base__Decref_Original(host[1]);
+    if (host[1]) std__Ref_count_base__Decref_Original(host[1]);
     return element;
 }
 
@@ -2104,8 +2075,9 @@ bool AllSide() {
 // Each taskbar window gets one subclass: it runs work sent from other threads
 // (RunOn) and tells features when the window moves.
 
-[[clang::no_destroy]] winrt::Windows::System::DispatcherQueue g_queue{nullptr};
-std::mutex g_lock;  // g_queue, g_attached
+[[clang::no_destroy]] bloom::TaskbarThread g_thread{g_unloading};
+bloom::TaskbarTimers g_timers;
+std::mutex g_lock;  // g_attached
 std::vector<HWND> g_attached;
 UINT RunMsg() {
     static UINT msg = RegisterWindowMessage(L"PillTaskbar_Run_" WH_MOD_ID);
@@ -2124,6 +2096,7 @@ void (*g_onTaskbarRestacked)(HWND) = nullptr;
 bool (*g_keepsTaskbarTopmost)(HWND taskbar, HWND after) = nullptr;
 // A taskbar window is going, e.g. with its monitor.
 void (*g_onTaskbarDestroyed)(HWND) = nullptr;
+void (*g_onAutoHideGone)(HWND) = nullptr;
 // The same for the taskbar edges (F11): what a secondary was made for goes with
 // it, and while they have the secondaries made again they wait for them to go.
 void (*g_onTaskbarGone)(HWND) = nullptr;
@@ -2152,16 +2125,27 @@ UINT FiguresChangedMsg() {
     static UINT msg = RegisterWindowMessage(L"MemoryClean.FiguresChanged");
     return msg;
 }
-
-
+// Bloom's 꾸미기 (namespace edit): asked on a taskbar window with EditMsg, whose wParam is
+// Bloom's window and lParam an edit::Mode; whether a timer's tick is its own, or the
+// taskbar's to be dropped for it; whether the taskbar stays topmost for it (as
+// g_keepsTaskbarTopmost, which goes with the islands); and told of a taskbar that moved
+// or is being destroyed.
+struct EditCalls {
+    void (*asked)(HWND taskbar, HWND window, int mode) = nullptr;
+    bool (*timer)(HWND taskbar, UINT_PTR id) = nullptr;
+    bool (*keepsTopmost)(HWND taskbar) = nullptr;
+    void (*changed)(HWND taskbar) = nullptr;
+    void (*gone)(HWND taskbar) = nullptr;
+};
+EditCalls g_edit;
+UINT EditMsg() {
+    static UINT msg = RegisterWindowMessage(L"Bloom.TaskbarEdit");
+    return msg;
+}
 
 void NoteUiThread() {
-    if (g_queue) {
-        return;
-    }
-    if (auto queue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread()) {
-        std::lock_guard guard(g_lock);
-        g_queue = queue;
+    if (!g_unloading && !g_thread.Queue()) {
+        g_thread.Take();
     }
 }
 
@@ -2193,6 +2177,12 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
         }
         return 0;
     }
+    if (msg == EditMsg()) {
+        if (g_edit.asked) {
+            Guard(L"Edit", [&] { g_edit.asked(hwnd, (HWND)wParam, (int)lParam); });
+        }
+        return 0;
+    }
     switch (msg) {
         case kSettingChangeMsg:
             if (wParam == kLocationSetting && g_forcedEdge) {
@@ -2220,6 +2210,9 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
             if (!lParam && !drop && g_popupDropsTimer) {
                 Guard(L"Taskbar timer", [&] { drop = g_popupDropsTimer(hwnd, wParam); });
             }
+            if (!lParam && !drop && g_edit.timer) {
+                Guard(L"Taskbar timer", [&] { drop = g_edit.timer(hwnd, wParam); });
+            }
             if (drop) {
                 return 0;
             }
@@ -2230,13 +2223,16 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
             // under a window that isn't topmost itself.
             auto* pos = (WINDOWPOS*)lParam;
             bool keep = false;
-            if (g_keepsTaskbarTopmost && pos && !(pos->flags & SWP_NOZORDER)) {
+            if ((g_keepsTaskbarTopmost || g_edit.keepsTopmost) && pos && !(pos->flags & SWP_NOZORDER)) {
                 HWND after = pos->hwndInsertAfter;
                 bool leaves = after == HWND_NOTOPMOST || after == HWND_BOTTOM ||
                               (after != HWND_TOP && after != HWND_TOPMOST &&
                                !(GetWindowLongPtrW(after, GWL_EXSTYLE) & WS_EX_TOPMOST));
                 if (leaves) {
-                    Guard(L"Taskbar keeps topmost", [&] { keep = g_keepsTaskbarTopmost(hwnd, after); });
+                    Guard(L"Taskbar keeps topmost", [&] {
+                        keep = (g_edit.keepsTopmost && g_edit.keepsTopmost(hwnd)) ||
+                               (g_keepsTaskbarTopmost && g_keepsTaskbarTopmost(hwnd, after));
+                    });
                 }
             }
             if (keep) {
@@ -2257,6 +2253,9 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
             if (g_onTaskbarMoved && !still) {
                 Guard(L"Taskbar moved", [&] { g_onTaskbarMoved(hwnd); });
             }
+            if (g_edit.changed && !still) {
+                Guard(L"Edit", [&] { g_edit.changed(hwnd); });
+            }
             if (g_onTaskbarRestacked && pos && !(pos->flags & SWP_NOZORDER)) {
                 Guard(L"Taskbar restacked", [&] { g_onTaskbarRestacked(hwnd); });
             }
@@ -2274,11 +2273,17 @@ LRESULT CALLBACK TaskbarSubclass(HWND hwnd,
             }
             ForgetSide(hwnd);
             g_rootTaskbars.clear();
+            if (g_onAutoHideGone) {
+                g_onAutoHideGone(hwnd);
+            }
             if (g_onTaskbarDestroyed) {
                 Guard(L"Taskbar destroyed", [&] { g_onTaskbarDestroyed(hwnd); });
             }
             if (g_onTaskbarGone) {
                 Guard(L"Taskbar gone", [&] { g_onTaskbarGone(hwnd); });
+            }
+            if (g_edit.gone) {
+                Guard(L"Edit", [&] { g_edit.gone(hwnd); });
             }
             break;
         }
@@ -2308,10 +2313,15 @@ void DetachAll() {
     std::vector<HWND> list;
     {
         std::lock_guard guard(g_lock);
-        list.swap(g_attached);
+        list = g_attached;
     }
     for (HWND hwnd : list) {
-        WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, TaskbarSubclass);
+        if (WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, TaskbarSubclass)) {
+            std::lock_guard guard(g_lock);
+            std::erase_if(g_attached, [hwnd](HWND attached) { return attached == hwnd; });
+        } else {
+            Wh_Log(L"Taskbar subclass still attached to %p", hwnd);
+        }
     }
 }
 
@@ -2326,33 +2336,17 @@ bool RunOn(HWND hwnd, std::function<void()> work) {
 
 // Runs `work` on the taskbar thread later, from any thread; false before the
 // thread is known or while unloading. Wh_ModUninit waits for queued work.
-std::atomic<int> g_posted;
+constexpr DWORD kPostedWaitMs = 3000;
 
 bool Post(std::function<void()> work) {
-    if (g_unloading) {
-        return false;
-    }
-    std::lock_guard guard(g_lock);
-    if (!g_queue) {
-        return false;
-    }
-    // Counted until the queue destroys the callable, after its run or when it
-    // isn't queued: that destructor runs module code too. Captured first, so it is
-    // destroyed last, after work's captures.
-    struct Pending {
-        Pending() { g_posted++; }
-        ~Pending() { g_posted--; }
-    };
-    return g_queue.TryEnqueue([pending = std::make_shared<Pending>(), work = std::move(work)] {
-        if (!g_unloading) {
-            Guard(L"Posted work", work);
-        }
-    });
+    return g_thread.Post(std::move(work));
 }
 
-void WaitForPosted() {
-    while (g_posted > 0) {
-        Sleep(10);
+// Runs `work` on the taskbar thread, waited for where the primary taskbar is there. While
+// Explorer makes that taskbar anew it is posted instead, so that a change isn't lost.
+void RunOrPost(std::function<void()> work) {
+    if (!RunOn(PrimaryTaskbar(), work)) {
+        Post(std::move(work));
     }
 }
 
@@ -2473,9 +2467,8 @@ struct LayoutKey {
     RECT window{};
     UINT dpi = 0;
     bool operator==(LayoutKey const& o) const {
-        return frame == o.frame && parent == o.parent && tray == o.tray &&
-               root.Width == o.root.Width && root.Height == o.root.Height &&
-               EqualRect(&window, &o.window) && dpi == o.dpi;
+        return frame == o.frame && parent == o.parent && tray == o.tray && root.Width == o.root.Width &&
+               root.Height == o.root.Height && EqualRect(&window, &o.window) && dpi == o.dpi;
     }
 };
 
@@ -2508,6 +2501,10 @@ bool Collapsed(HWND hwnd);
 inline std::atomic<void*> g_tray;
 }  // namespace autohide
 
+namespace folders {
+bool IsFolderButton(const winrt::Windows::UI::Xaml::FrameworkElement& button);
+}
+
 // ============================================================================
 namespace region {
 // ============================================================================
@@ -2521,7 +2518,7 @@ struct Bar {
     winrt::weak_ref<FrameworkElement> frame;
     core::TrayBeside tray;
     RECT applied{};  // bounding box of our region, empty if none
-    RECT pieces[2]{};
+    std::array<RECT, 2> pieces{};
     core::LayoutKey key;  // of the last Update that went through, while `keyed`
     bool keyed = false;
     ~Bar() { core::Unfollow(this); }
@@ -2568,7 +2565,7 @@ void UpdatePieces(Bar& bar,
                           height)};
     };
 
-    RECT pieces[2];
+    std::array<RECT, 2> pieces{};
     toWindow(body, pieces[0]);
     toWindow(tray, pieces[1]);
     if (whole && !IsRectEmpty(&pieces[0])) {
@@ -2591,7 +2588,7 @@ void UpdatePieces(Bar& bar,
     if (hasRegion && !ours && !EqualRect(&current, &full)) {
         return;
     }
-    if (ours && !memcmp(pieces, bar.pieces, sizeof(pieces))) {
+    if (ours && !memcmp(&pieces, &bar.pieces, sizeof(pieces))) {
         return;
     }
 
@@ -2600,11 +2597,14 @@ void UpdatePieces(Bar& bar,
         return;
     }
     RECT box = pieces[0];
-    if (!IsRectEmpty(&pieces[1])) {
-        if (HRGN tray = CreateRectRgnIndirect(&pieces[1])) {
-            CombineRgn(rgn, rgn, tray, RGN_OR);
-            DeleteObject(tray);
-            UnionRect(&box, &box, &pieces[1]);
+    for (size_t i = 1; i < pieces.size(); i++) {
+        if (IsRectEmpty(&pieces[i])) {
+            continue;
+        }
+        if (HRGN more = CreateRectRgnIndirect(&pieces[i])) {
+            CombineRgn(rgn, rgn, more, RGN_OR);
+            DeleteObject(more);
+            UnionRect(&box, &box, &pieces[i]);
         }
     }
 
@@ -2614,7 +2614,7 @@ void UpdatePieces(Bar& bar,
     core::g_ownWindowPosChange = false;
     if (set) {
         bar.applied = box;
-        memcpy(bar.pieces, pieces, sizeof(pieces));
+        bar.pieces = pieces;
         // the whole-content layout was made without a build that has it: its first
         // regions go to the log
         static int wholeLines = 0;
@@ -2654,7 +2654,7 @@ void Update(Bar& bar, bool moved = false) {
             core::g_ownWindowPosChange = false;
         }
         bar.applied = {};
-        memset(bar.pieces, 0, sizeof(bar.pieces));
+        bar.pieces = {};
         return;
     }
 
@@ -2684,6 +2684,27 @@ void Update(Bar& bar, bool moved = false) {
                  dpi ? dpi / 96.0 : root.RasterizationScale());
     bar.key = key;
     bar.keyed = true;
+}
+
+// The pill as it is drawn: the region less the margins round it, in window pixels. Empty while the taskbar is in.
+RECT Body(HWND hwnd) {
+    auto it = std::ranges::find(g_bars, hwnd, &Bar::hwnd);
+    if (it == g_bars.end() || IsRectEmpty(&it->applied)) {
+        return {};
+    }
+    UINT dpi = GetDpiForWindow(hwnd);
+    double scale = (dpi ? dpi : 96) / 96.0;
+    auto px = [&](double v) { return (LONG)std::lround(v * scale); };
+    // Turned with the pill on a side taskbar: its long sides are the left and right ones.
+    bool side = core::IsSide(hwnd);
+    double before = settings::theme::kAppsMargin.Left, after = settings::TrayMargin().Right;
+    double near_ = settings::theme::kAppsMargin.Top, far_ = settings::theme::kAppsMargin.Bottom;
+    RECT r = it->applied;
+    r.left += px(side ? near_ : before);
+    r.top += px(side ? before : near_);
+    r.right -= px(side ? far_ : after);
+    r.bottom -= px(side ? after : far_);
+    return r;
 }
 
 void OnWindowMoved(HWND hwnd) {
@@ -2737,242 +2758,49 @@ namespace theme = settings::theme;
 using winrt::box_value;
 
 // ---- blurred background -------------------------------------------------------
-// Backdrop blur with a tint on top, as a XAML brush. The tint follows the theme
-// through a proxy SolidColorBrush that resolves the theme resource in the
-// owner's resources.
-
-#undef INTERFACE
-#define INTERFACE IGraphicsEffectD2D1Interop
-DECLARE_INTERFACE_IID_(IGraphicsEffectD2D1Interop,
-                       IUnknown,
-                       "2FC57384-A068-44D7-A331-30982FCF7177") {
-    STDMETHOD(GetEffectId)(GUID * id) PURE;
-    STDMETHOD(GetNamedPropertyMapping)(LPCWSTR name, UINT * index,
-                                       int* mapping) PURE;
-    STDMETHOD(GetPropertyCount)(UINT * count) PURE;
-    STDMETHOD(GetProperty)(UINT index, void** value) PURE;
-    STDMETHOD(GetSource)(UINT index, void** source) PURE;
-    STDMETHOD(GetSourceCount)(UINT * count) PURE;
-};
-
-}  // namespace pill
-
-template <>
-inline constexpr winrt::guid winrt::impl::guid_v<pill::IGraphicsEffectD2D1Interop>{
-    0x2FC57384, 0xA068, 0x44D7, {0xA3, 0x31, 0x30, 0x98, 0x2F, 0xCF, 0x71, 0x77}};
-
-namespace pill {
+// The look's glass as a XAML brush: the frosted and blurred backdrop with the panel's tint over it. It follows light
+// and dark through a proxy SolidColorBrush that resolves a theme resource in the owner's resources.
 
 namespace wge = winrt::Windows::Graphics::Effects;
 namespace wuc = winrt::Windows::UI::Composition;
 
-// One D2D effect: its properties are indexed 0..n-1 in the D2D order.
-struct Effect : winrt::implements<Effect,
-                                  wge::IGraphicsEffect,
-                                  wge::IGraphicsEffectSource,
-                                  IGraphicsEffectD2D1Interop> {
-    // `name` must be unique in the effect graph.
-    Effect(PCWSTR name,
-           GUID id,
-           std::vector<wf::IInspectable> props,
-           std::vector<wge::IGraphicsEffectSource> sources)
-        : m_id(id),
-          m_props(std::move(props)),
-          m_sources(std::move(sources)),
-          m_name(name) {}
-
-    winrt::hstring Name() { return m_name; }
-    void Name(winrt::hstring name) { m_name = name; }
-
-    STDMETHOD(GetEffectId)(GUID* id) override {
-        *id = m_id;
-        return S_OK;
-    }
-    STDMETHOD(GetNamedPropertyMapping)(LPCWSTR, UINT*, int*) override {
-        return E_INVALIDARG;
-    }
-    STDMETHOD(GetPropertyCount)(UINT* count) override {
-        *count = (UINT)m_props.size();
-        return S_OK;
-    }
-    STDMETHOD(GetProperty)(UINT index, void** value) override {
-        if (index >= m_props.size()) {
-            return E_BOUNDS;
-        }
-        winrt::copy_to_abi(m_props[index].as<wf::IPropertyValue>(), *value);
-        return S_OK;
-    }
-    STDMETHOD(GetSource)(UINT index, void** source) override {
-        if (index >= m_sources.size()) {
-            return E_BOUNDS;
-        }
-        winrt::copy_to_abi(m_sources[index], *source);
-        return S_OK;
-    }
-    STDMETHOD(GetSourceCount)(UINT* count) override {
-        *count = (UINT)m_sources.size();
-        return S_OK;
-    }
-
-   private:
-    GUID m_id;
-    std::vector<wf::IInspectable> m_props;
-    std::vector<wge::IGraphicsEffectSource> m_sources;
-    winrt::hstring m_name;
-};
-
-// D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED and CLSID_D2D1AlphaMask, missing from
-// the MinGW headers.
+// D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED, missing from the MinGW headers.
 constexpr UINT32 kBlurOptimizationBalanced = 1;
-constexpr GUID kAlphaMaskEffect{
-    0xC80ECFF0, 0x3FD5, 0x4F05, {0x83, 0x28, 0xC5, 0xD1, 0x72, 0x4B, 0x4F, 0x0A}};
-// The Blend effect's mode that keeps the background's hue and saturation and takes
-// the foreground's luminosity. Direct2D calls that 23 (D2D1_BLEND_MODE_LUMINOSITY),
-// but composition has 22 and 23 the other way round, as WinUI's acrylic also
-// notes: 22 is the one that does it (23 turns the backdrop into a grey copy).
-constexpr UINT32 kBlendLuminosity = 22;
 
-// The luminosity layer: a grey whose luminosity goes into the backdrop by `amount`.
-struct Luminosity {
-    uint8_t grey;
-    float amount;  // 0..1
+// What a glass is made of (GlassEffect), and the compositor it is for (held by the
+// factory made for it, so the address stays its own).
+struct GlassRecipe {
+    void* compositor;
+    std::optional<float> blur;
+    bloom::Frost frost;
+    bool operator==(GlassRecipe const&) const = default;
 };
 
-// What the luminosity layer brings the backdrop that is hardest to read on to under
-// the tint: a white one under a dark tint, a black one under a light tint.
-struct Ground {
-    float dark, light;
-};
-constexpr Ground kGlassGround{theme::kGroundDark, theme::kGroundLight};
-
-// The layer for `tint` at its alpha: the theme's grey (dark when the tint is),
-// and the amount that brings a white backdrop to ground.dark under a dark tint and
-// a black one to ground.light under a light tint.
-Luminosity LuminosityFor(winrt::Windows::UI::Color tint, Ground ground = kGlassGround) {
-    float tone = 0.3f * tint.R + 0.59f * tint.G + 0.11f * tint.B;
-    bool dark = tone < 128;
-    float grey = dark ? theme::kLuminosityGreyDark : theme::kLuminosityGreyLight;
-    float bare = dark ? 255.0f : 0.0f;  // the backdrop that is hardest to read on
-    float alpha = tint.A / 255.0f;      // below 1: GlassEffect has a backdrop only then
-    // Ground = alpha * tone + (1 - alpha) * (bare + amount * (grey - bare)).
-    float under = ((dark ? ground.dark : ground.light) - alpha * tone) / (1.0f - alpha);
-    float amount = (bare - under) / (bare - grey);
-    return {(uint8_t)grey, std::clamp(amount, 0.0f, 1.0f)};
-}
-
-// The glass runs across the pill's short side: top to bottom on a horizontal
-// taskbar, left to right on a side one (`side`).
-wuc::CompositionGradientBrush Sheen(wuc::Compositor const& compositor, bool side) {
-    auto sheen = compositor.CreateLinearGradientBrush();
-    sheen.StartPoint({0, 0});
-    sheen.EndPoint(side ? wf::Numerics::float2{1, 0} : wf::Numerics::float2{0, 1});
-    auto stops = sheen.ColorStops();
-    for (auto [offset, color] : theme::kGlassSheen) {
-        stops.Append(compositor.CreateColorGradientStop(offset, color));
-    }
-    return sheen;
-}
-
-// The glass over the "backdrop" source: a blur if `blur` is set, `saturation`
-// (1: left as it is), the "sheen" source on top with `sheen`, the luminosity layer
-// if `luminosity` is set, and the tint; with `masked` it is cut to the alpha of the
-// "mask" source. An opaque tint hides the backdrop, so then there is none:
-// nothing behind is fetched or blurred.
-wge::IGraphicsEffect GlassEffect(std::optional<float> blur,
-                                 winrt::Windows::UI::Color tint,
-                                 bool sheen,
-                                 float saturation,
-                                 std::optional<Luminosity> luminosity,
-                                 bool masked) {
-    auto pv = [](auto v) { return wf::PropertyValue::CreateSingle(v); };
-
-    bool seeThrough = tint.A < 255;
-    wge::IGraphicsEffectSource backdrop =
-        wuc::CompositionEffectSourceParameter(L"backdrop");
-    if (blur && seeThrough) {
+// The glass over the "backdrop" source: the blur, the frost, and the "panel" source, the tint.
+wge::IGraphicsEffect GlassEffect(GlassRecipe const& glass) {
+    using bloom::frost::Effect, bloom::frost::Source;
+    using Values = std::vector<wf::IInspectable>;
+    Source behind = wuc::CompositionEffectSourceParameter(L"backdrop");
+    if (glass.blur) {
         // A hard border extends the edge pixels instead of fading into
         // transparency: each pill piece blurs only its own backdrop, and two
         // soft edges meeting at the joint would show as a seam.
-        backdrop = winrt::make<Effect>(
-                       L"Blur", CLSID_D2D1GaussianBlur,
-                       std::vector<wf::IInspectable>{
-                           pv(*blur),
-                           wf::PropertyValue::CreateUInt32(kBlurOptimizationBalanced),
-                           wf::PropertyValue::CreateUInt32(D2D1_BORDER_MODE_HARD)},
-                       std::vector<wge::IGraphicsEffectSource>{backdrop})
-                       .as<wge::IGraphicsEffectSource>();
+        behind = winrt::make<Effect>(L"Blur", CLSID_D2D1GaussianBlur,
+                                     Values{wf::PropertyValue::CreateSingle(*glass.blur),
+                                            wf::PropertyValue::CreateUInt32(kBlurOptimizationBalanced),
+                                            wf::PropertyValue::CreateUInt32(D2D1_BORDER_MODE_HARD)},
+                                     std::vector<Source>{behind})
+                     .as<Source>();
     }
-    auto flood = winrt::make<Effect>(
-        L"Tint", CLSID_D2D1Flood,
-        std::vector<wf::IInspectable>{wf::PropertyValue::CreateSingleArray(
-            {tint.R / 255.0f, tint.G / 255.0f, tint.B / 255.0f,
-             tint.A / 255.0f})},
-        std::vector<wge::IGraphicsEffectSource>{});
-    if (saturation != 1 && seeThrough) {
-        // Glass shows what's behind it a little richer than it is.
-        backdrop = winrt::make<Effect>(
-                       L"Saturation", CLSID_D2D1Saturation,
-                       std::vector<wf::IInspectable>{pv(saturation)},
-                       std::vector<wge::IGraphicsEffectSource>{backdrop})
-                       .as<wge::IGraphicsEffectSource>();
-    }
-    if (luminosity && seeThrough) {
-        float grey = luminosity->grey / 255.0f;
-        auto layer = winrt::make<Effect>(
-            L"LuminosityGrey", CLSID_D2D1Flood,
-            std::vector<wf::IInspectable>{wf::PropertyValue::CreateSingleArray(
-                {grey, grey, grey, luminosity->amount})},
-            std::vector<wge::IGraphicsEffectSource>{});
-        backdrop = winrt::make<Effect>(
-                       L"Luminosity", CLSID_D2D1Blend,
-                       std::vector<wf::IInspectable>{
-                           wf::PropertyValue::CreateUInt32(kBlendLuminosity)},
-                       std::vector<wge::IGraphicsEffectSource>{
-                           backdrop, layer.as<wge::IGraphicsEffectSource>()})
-                       .as<wge::IGraphicsEffectSource>();
-    }
-    std::vector<wge::IGraphicsEffectSource> layers;
-    if (seeThrough) {
-        layers.push_back(backdrop);
-    }
-    layers.push_back(flood.as<wge::IGraphicsEffectSource>());
-    if (sheen) {
-        layers.push_back(wuc::CompositionEffectSourceParameter(L"sheen"));
-    }
-    auto composite = winrt::make<Effect>(
-        L"Composite", CLSID_D2D1Composite,
-        std::vector<wf::IInspectable>{
-            wf::PropertyValue::CreateUInt32(D2D1_COMPOSITE_MODE_SOURCE_OVER)},
-        std::move(layers));
-    if (!masked) {
-        return composite;
-    }
-    return winrt::make<Effect>(
-        L"Mask", kAlphaMaskEffect, std::vector<wf::IInspectable>{},
-        std::vector<wge::IGraphicsEffectSource>{
-            composite.as<wge::IGraphicsEffectSource>(),
-            wuc::CompositionEffectSourceParameter(L"mask")});
+    auto frosted = bloom::frost::EffectOf(glass.frost, behind).as<Source>();
+    return winrt::make<Effect>(L"Composite", CLSID_D2D1Composite,
+                               Values{wf::PropertyValue::CreateUInt32(D2D1_COMPOSITE_MODE_SOURCE_OVER)},
+                               std::vector<Source>{frosted, wuc::CompositionEffectSourceParameter(L"panel")});
 }
 
 // Glass brushes alive. XAML may hold one after the element lets go of it, and
 // its release runs this module's code: unload waits for none to be left.
 std::atomic<int> g_glassBrushes;
-// Logged once: every brush would fail the same way.
-std::atomic<bool> g_luminosityFailed;
-
-// What a glass effect factory is made from, and the compositor it is for (held by
-// the factory, so the address stays its own).
-struct GlassRecipe {
-    void* compositor;
-    bool blurred;
-    float blur;
-    uint32_t tint;  // A, R, G, B
-    bool sheen;
-    float saturation;
-    float luminosity;  // the layer's amount (LuminosityFor), below 0 without one
-    bool operator==(GlassRecipe const&) const = default;
-};
-
 // The factories made, by recipe: the pieces of every pill share one, and a brush
 // connected again or after a theme change back takes the one it had instead of
 // having its effect graph made anew. Only factories that loaded are kept. Let go
@@ -2992,38 +2820,56 @@ Part PartOf(Thickness const& border) {
                                                  : Part::kWhole;
 }
 
+// The colours down a piece, 0 to 1, as its brushes' stops. `whole` is what runs down the
+// pill: on a side taskbar its two joined pieces stand one over the other, so each takes
+// its half of it (`part`) and the pair shows it as one piece does.
+std::vector<bloom::Rim> StopsOn(Part part, bool side, std::vector<bloom::Rim> const& whole) {
+    if (!side || part == Part::kWhole) {
+        return whole;
+    }
+    constexpr float kJoint = 0.5f;
+    bool first = part == Part::kFirst;
+    bloom::Rim joint{first ? 1.0f : 0.0f, whole.back().colour};
+    for (size_t i = 1; i < whole.size(); i++) {
+        auto const &a = whole[i - 1], &b = whole[i];
+        if (a.at <= kJoint && kJoint <= b.at && a.at < b.at) {
+            joint.colour = bloom::At({a.colour, b.colour}, (kJoint - a.at) / (b.at - a.at));
+        }
+    }
+    std::vector<bloom::Rim> stops;
+    if (!first) {
+        stops.push_back(joint);
+    }
+    for (auto const& stop : whole) {
+        if (first ? stop.at < kJoint : stop.at > kJoint) {
+            stops.push_back({first ? stop.at / kJoint : (stop.at - kJoint) / (1 - kJoint), stop.colour});
+        }
+    }
+    if (first) {
+        stops.push_back(joint);
+    }
+    return stops;
+}
+
 class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
-   public:
-    // With `host` the owner sits in a window of its own (a popup), which has
-    // nothing behind it in its tree: the glass shows the desktop through DWM.
-    // `side`: a piece of a side taskbar's pill, whose sheen is turned (Sheen).
-    // `part`: the piece of the pill it fills. `menu`: a menu's body, which Dew frosts more.
-    explicit GlassBrush(FrameworkElement const& owner,
-                        bool host = false,
-                        bool side = false,
-                        Part part = Part::kWhole,
-                        bool menu = false)
-        : m_compositor(
-              Hosting::ElementCompositionPreview::GetElementVisual(owner)
-                  .Compositor()),
+public:
+    // `side`: a piece of a side taskbar's pill. `part`: the piece of the pill it fills.
+    GlassBrush(FrameworkElement const& owner, bool side, Part part)
+        : m_compositor(Hosting::ElementCompositionPreview::GetElementVisual(owner).Compositor()),
           m_owner(owner),
-          m_host(host),
           m_side(side),
-          m_part(part),
-          m_menu(menu) {
+          m_part(part) {
         g_glassBrushes++;
         static int counter;
         m_key = L"PillTaskbarTint" + std::to_wstring(++counter);
         try {
-            m_tint = Markup::XamlReader::Load(winrt::hstring(
-                         L"<SolidColorBrush xmlns=\"http://schemas.microsoft.com/"
-                         L"winfx/2006/xaml/presentation\" Color=\"{ThemeResource " +
-                         std::wstring(theme::kTintResource) + L"}\"/>"))
+            m_tint = Markup::XamlReader::Load(winrt::hstring(L"<SolidColorBrush xmlns=\"http://schemas.microsoft.com/"
+                                                             L"winfx/2006/xaml/presentation\" Color=\"{ThemeResource " +
+                                                             std::wstring(theme::kThemeResource) + L"}\"/>"))
                          .as<Media::SolidColorBrush>();
             owner.Resources().Insert(box_value(m_key), m_tint);
             m_tintWatch = m_tint.RegisterPropertyChangedCallback(
-                Media::SolidColorBrush::ColorProperty(),
-                [weak = get_weak()](auto&&, auto&&) {
+                Media::SolidColorBrush::ColorProperty(), [weak = get_weak()](auto&&, auto&&) {
                     if (auto self = weak.get()) {
                         core::Guard(L"Tint refresh", [&] { self->Refresh(); });
                     }
@@ -3032,34 +2878,13 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
             Wh_Log(L"Tint brush failed: %08X", winrt::to_hresult());
             m_tint = nullptr;
         }
-        if (dew::On()) {
-            // Dew's lines are the brush's own: it gives them the theme's colours as it
-            // connects, and again as the tint tells it the theme changed.
-            core::Guard(L"Dew lines", [&] {
-                m_dewEdge = Media::SolidColorBrush();
-                m_dewRim = m_compositor.CreateLinearGradientBrush();
-                m_dewRim.StartPoint({0, 0});
-                m_dewRim.EndPoint({0, 1});  // lit from above, on a side taskbar too
-                for (float offset : {0.0f, dew::kRimMidAt, 1.0f}) {
-                    m_dewRim.ColorStops().Append(m_compositor.CreateColorGradientStop(offset, {}));
-                }
-                PaintDewLines(settings::Dark());
-            });
-        } else if (settings::g.pill.style == settings::Style::kBloom && !host) {
-            // Kept in the owner's resources, like the tint, to follow its theme.
-            try {
-                m_edge =
-                    Markup::XamlReader::Load(winrt::hstring(L"<SolidColorBrush xmlns=\"http://schemas.microsoft.com/"
-                                                            L"winfx/2006/xaml/presentation\" Color=\"{ThemeResource " +
-                                                            std::wstring(theme::kEdgeResource) + L"}\" Opacity=\"" +
-                                                            theme::kEdgeOpacity + L"\"/>"))
-                        .as<Media::SolidColorBrush>();
-                owner.Resources().Insert(box_value(m_key + L"Edge"), m_edge);
-            } catch (...) {
-                Wh_Log(L"Edge brush failed: %08X", winrt::to_hresult());
-                m_edge = nullptr;
-            }
-        }
+        core::Guard(L"Pill line", [&] {
+            Media::LinearGradientBrush edge;
+            edge.StartPoint({0, 0});
+            edge.EndPoint({0, 1});  // lit from above, on a side taskbar too
+            m_edge = edge;
+            PaintEdge(settings::Dark());
+        });
     }
 
     ~GlassBrush() {
@@ -3071,13 +2896,10 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
             } catch (...) {
             }
         }
-        auto owner = m_owner.get();
-        for (auto [brush, key] : {std::pair{m_tint, m_key}, std::pair{m_edge, m_key + L"Edge"}}) {
-            if (owner && brush) {
-                try {
-                    owner.Resources().Remove(box_value(key));
-                } catch (...) {
-                }
+        if (auto owner = m_owner.get(); owner && m_tint) {
+            try {
+                owner.Resources().Remove(box_value(m_key));
+            } catch (...) {
             }
         }
         std::lock_guard guard(g_glassFactoriesLock);
@@ -3086,43 +2908,27 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
         }
     }
 
-    // The Bloom style's outline, null in the others.
+    // The line along the pill's outline, in its owner's theme.
     Media::Brush Edge() const {
         return m_edge;
-    }
-
-    // Dew's dark outer line and the rim that goes just inside it; null in the default style.
-    Media::Brush DewEdge() const {
-        return m_dewEdge;
-    }
-    wuc::CompositionBrush DewRim() const {
-        return m_dewRim;
     }
 
     void OnConnected() {
         if (CompositionBrush()) {
             return;
         }
-        if (dew::On()) {
-            ConnectDew();
-            return;
+        if (m_edge) {
+            core::Guard(L"Pill line", [&] { PaintEdge(OwnerDark()); });
         }
-        auto tint = m_tint ? m_tint.Color() : winrt::Windows::UI::Color{};
-        // Without glass the tint is the whole fill, opaque.
-        bool glass = settings::g.pill.glass;
-        tint.A = glass ? (uint8_t)std::lround(settings::g.pill.tintOpacity * 2.55) : 255;
-        if (glass && settings::g.pill.style == settings::Style::kGlass) {
-            core::Guard(L"Glass brush",
-                        [&] { CompositionBrush(CreateBlur(tint, true)); });
-        }
-        // An opaque tint is the whole fill whatever is behind it: the plain brush.
-        if (glass && tint.A < 255 && !CompositionBrush()) {
-            core::Guard(L"Blur brush",
-                        [&] { CompositionBrush(CreateBlur(tint, false)); });
+        bool dark = OwnerDark();
+        if (settings::g.pill.glass) {
+            core::Guard(L"Panel glass", [&] { CompositionBrush(CreateGlass(look::PillLook(dark))); });
         }
         if (!CompositionBrush()) {
-            core::Guard(L"Tint brush",
-                        [&] { CompositionBrush(m_compositor.CreateColorBrush(tint)); });
+            core::Guard(L"Panel fill", [&] {
+                auto solid = look::Of(dark).solid;
+                CompositionBrush(Down({{0, solid.top}, {1, solid.bottom}}));
+            });
         }
     }
 
@@ -3145,123 +2951,64 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
         return 0.3f * c.R + 0.59f * c.G + 0.11f * c.B < 128;
     }
 
-    void PaintDewLines(bool dark) {
-        auto const& look = dew::For(dark);
-        if (m_dewEdge) {
-            m_dewEdge.Color(look.edge);
+    void PaintEdge(bool dark) {
+        auto stops = m_edge.GradientStops();
+        auto wanted = StopsOn(m_part, m_side,
+                              bloom::RimStops(look::Of(dark), (float)look::PillHeight(), (float)look::PillRadius()));
+        while (stops.Size() > wanted.size()) {
+            stops.RemoveAtEnd();
         }
-        if (m_dewRim) {
-            // A side taskbar's two pieces stand one over the other, and the rim runs down
-            // the pair as down one piece: the upper one ends in the middle colour, which
-            // the lower one starts from.
-            winrt::Windows::UI::Color rim[3] = {look.rim[0], look.rim[1], look.rim[2]};
-            if (m_side && m_part == Part::kFirst) {
-                rim[2] = rim[1];
-            } else if (m_side && m_part == Part::kLast) {
-                auto mix = [](uint8_t from, uint8_t to) {
-                    return (uint8_t)std::lround(from + (to - from) * dew::kRimMidAt);
-                };
-                rim[0] = look.rim[1];
-                rim[1] = {mix(rim[0].A, rim[2].A), mix(rim[0].R, rim[2].R), mix(rim[0].G, rim[2].G),
-                          mix(rim[0].B, rim[2].B)};
+        for (uint32_t i = 0; i < wanted.size(); i++) {
+            if (i == stops.Size()) {
+                stops.Append(Media::GradientStop());
             }
-            auto stops = m_dewRim.ColorStops();
-            for (uint32_t i = 0; i < stops.Size() && i < std::size(rim); i++) {
-                stops.GetAt(i).Color(rim[i]);
-            }
+            stops.GetAt(i).Offset(wanted[i].at);
+            stops.GetAt(i).Color(look::ToColor(wanted[i].colour));
         }
     }
 
-    // Dew's frost in the owner's theme, whatever the pill's own tint, blur and outline
-    // are set to: its colour over the backdrop blurred and saturated, or with the glass
-    // off that colour alone. The pill's lets the backdrop through as far as its words
-    // allow (dew::kGroundDark); a popup's keeps the default floor.
-    void ConnectDew() {
-        bool dark = OwnerDark();
-        core::Guard(L"Dew lines", [&] { PaintDewLines(dark); });
-        auto tint = m_menu ? dew::For(dark).menu : dew::For(dark).tint;
-        if (!settings::g.pill.glass) {
-            tint.A = 255;
-        } else {
-            float blur = m_part == Part::kWhole ? dew::kBlur : dew::kJoinedBlur;
-            Ground ground = m_host ? kGlassGround : Ground{dew::kGroundDark, dew::kGroundLight};
-            core::Guard(L"Dew glass", [&] {
-                CompositionBrush(CreateBlur(tint, false, blur, dew::kSaturation, ground));
-            });
+    // `whole` from the pill's top to its bottom.
+    wuc::CompositionBrush Down(std::vector<bloom::Rim> const& whole) {
+        auto down = m_compositor.CreateLinearGradientBrush();
+        down.StartPoint({0, 0});
+        down.EndPoint({0, 1});
+        for (auto [at, colour] : StopsOn(m_part, m_side, whole)) {
+            down.ColorStops().Append(m_compositor.CreateColorGradientStop(at, look::ToColor(colour)));
         }
-        if (!CompositionBrush()) {
-            core::Guard(L"Tint brush",
-                        [&] { CompositionBrush(m_compositor.CreateColorBrush(tint)); });
-        }
+        return down;
     }
 
-    wuc::CompositionBrush CreateBlur(winrt::Windows::UI::Color tint, bool sheen) {
-        return CreateBlur(tint, sheen, settings::g.pill.blur,
-                          sheen ? theme::kGlassSaturation : 1.0f);
-    }
-
-    wuc::CompositionBrush CreateBlur(winrt::Windows::UI::Color tint,
-                                     bool sheen,
-                                     float amount,
-                                     float saturation,
-                                     Ground ground = kGlassGround) {
-        // A blur of 0 is no blur: the pass is left out, not run at radius 0.
-        auto blur = amount > 0 ? std::optional<float>(amount) : std::nullopt;
-        auto factory = [&](std::optional<Luminosity> luminosity) {
-            GlassRecipe recipe{winrt::get_abi(m_compositor),
-                               blur.has_value(),
-                               blur.value_or(0.0f),
-                               (uint32_t)tint.A << 24 | (uint32_t)tint.R << 16 |
-                                   (uint32_t)tint.G << 8 | tint.B,
-                               sheen,
-                               saturation,
-                               luminosity ? luminosity->amount : -1.0f};
-            {
-                std::lock_guard guard(g_glassFactoriesLock);
-                for (auto& [kept, made] : g_glassFactories) {
-                    if (kept == recipe) {
-                        return made;
-                    }
+    wuc::CompositionBrush CreateGlass(look::Look const& look) {
+        // The looks' glass is this many times as soft as pill.blur says. Each of two joined pieces blurs only what is
+        // behind itself, and a wide blur shows the two sides of their joint in different colours whenever something
+        // lies near it: there it is as set.
+        constexpr float kSofter = 3;
+        float blur = settings::g.pill.blur * (m_part == Part::kWhole ? kSofter : 1);
+        GlassRecipe glass{.compositor = winrt::get_abi(m_compositor),
+                          .blur = blur > 0 ? std::optional<float>(blur) : std::nullopt,
+                          .frost = look.frost};
+        wuc::CompositionEffectFactory factory{nullptr};
+        {
+            std::lock_guard guard(g_glassFactoriesLock);
+            for (auto& [kept, made] : g_glassFactories) {
+                if (kept == glass) {
+                    factory = made;
                 }
             }
-            auto made = m_compositor.CreateEffectFactory(
-                GlassEffect(blur, tint, sheen, saturation, luminosity, false));
-            if (made.LoadStatus() == wuc::CompositionEffectFactoryLoadStatus::Success) {
+        }
+        if (!factory) {
+            factory = bloom::frost::FactoryOf(m_compositor, GlassEffect(glass));
+            if (factory.LoadStatus() == wuc::CompositionEffectFactoryLoadStatus::Success) {
                 std::lock_guard guard(g_glassFactoriesLock);
                 if (g_glassFactories.size() >= kGlassFactoriesKept) {
                     g_glassFactories.erase(g_glassFactories.begin());
                 }
-                g_glassFactories.emplace_back(recipe, made);
-            }
-            return made;
-        };
-        wuc::CompositionEffectFactory made{nullptr};
-        if (tint.A < 255) {
-            // Without the luminosity layer the glass is as before it had one.
-            try {
-                made = factory(LuminosityFor(tint, ground));
-                auto status = made.LoadStatus();
-                if (status != wuc::CompositionEffectFactoryLoadStatus::Success &&
-                    status != wuc::CompositionEffectFactoryLoadStatus::Pending) {
-                    HRESULT why = made.ExtendedError();
-                    winrt::throw_hresult(FAILED(why) ? why : E_FAIL);
-                }
-            } catch (...) {
-                if (!g_luminosityFailed.exchange(true)) {
-                    Wh_Log(L"Glass luminosity layer failed: %08X", winrt::to_hresult());
-                }
-                made = nullptr;
+                g_glassFactories.emplace_back(glass, factory);
             }
         }
-        auto brush = (made ? made : factory(std::nullopt)).CreateBrush();
-        if (tint.A < 255) {  // GlassEffect has a backdrop only then
-            brush.SetSourceParameter(
-                L"backdrop", m_host ? m_compositor.CreateHostBackdropBrush()
-                                    : m_compositor.CreateBackdropBrush());
-        }
-        if (sheen) {
-            brush.SetSourceParameter(L"sheen", Sheen(m_compositor, m_side));
-        }
+        auto brush = factory.CreateBrush();
+        brush.SetSourceParameter(L"backdrop", m_compositor.CreateBackdropBrush());
+        brush.SetSourceParameter(L"panel", Down(bloom::FillStops(look.panel)));
         return brush;
     }
 
@@ -3274,20 +3021,17 @@ class GlassBrush : public Media::XamlCompositionBrushBaseT<GlassBrush> {
 
     wuc::Compositor m_compositor;
     winrt::weak_ref<FrameworkElement> m_owner;
-    bool m_host;
     bool m_side;
     Part m_part;
-    bool m_menu;
     Media::SolidColorBrush m_tint{nullptr};
     int64_t m_tintWatch = 0;  // the tint's callback
-    Media::SolidColorBrush m_edge{nullptr};
-    Media::SolidColorBrush m_dewEdge{nullptr};
-    wuc::CompositionLinearGradientBrush m_dewRim{nullptr};
+    Media::LinearGradientBrush m_edge{nullptr};
     std::wstring m_key;
 };
 
 // Wh_ModUninit, after RestoreAll took the brushes off: XAML may let go of them
-// only on a later frame. Not waited on for long.
+// only on a later frame. Not waited on for long: one still held then calls into the
+// DLL as it goes, which stays for it.
 constexpr int kGlassWaitMs = 1000;
 
 void WaitForGlass() {
@@ -3297,6 +3041,7 @@ void WaitForGlass() {
     }
     if (g_glassBrushes > 0) {
         Wh_Log(L"%d glass brushes still held at unload", g_glassBrushes.load());
+        bloom::HoldForGood();
     } else if (waited > 0) {
         Sleep(20);  // the last release returning from its destructor
     }
@@ -3344,188 +3089,83 @@ HWND SideTaskbarOf(FrameworkElement const& e) {
     return core::IsSide(root) ? core::TaskbarOf(root) : nullptr;
 }
 
-// The glass and Bloom styles' edge is one physical pixel: a hairline disappears at 100%
-// scale, and a whole DIP at a fractional scale spills into a second,
-// half-covered pixel row that reads as a rough edge.
-double PhysicalPixel(FrameworkElement const& element) {
+// How many physical pixels a DIP is where the element is shown.
+double ScaleOf(FrameworkElement const& element) {
     if (auto root = element.XamlRoot(); root && root.RasterizationScale() > 0) {
-        return 1.0 / root.RasterizationScale();
+        return root.RasterizationScale();
     }
     return 1.0;
 }
 
-// The glass style's edge, turned on a side taskbar like the sheen.
-Media::LinearGradientBrush Rim(bool side = false) {
-    Media::LinearGradientBrush gradient;
-    gradient.StartPoint({0, 0});
-    gradient.EndPoint(side ? wf::Point{1, 0} : wf::Point{0, 1});
-    for (auto [offset, color] : theme::kGlassRim) {
-        Media::GradientStop stop;
-        stop.Offset(offset);
-        stop.Color(color);
-        gradient.GradientStops().Append(stop);
-    }
-    return gradient;
+// The looks' lines are a DIP wide, as Bloom's own, on whole physical pixels.
+double LineWidth(FrameworkElement const& element) {
+    double scale = ScaleOf(element);
+    return std::max(1.0, std::round(scale)) / scale;
 }
 
-// ---- Dew: the rim ---------------------------------------------------------------
-// Dew draws two lines round the pill, a physical pixel each. The dark one is the
-// piece's border. The rim, bright along the top, runs just inside it on a visual of
-// the mod's own over the piece, so the taskbar's tree stays as it is; the visual
-// keeps to the piece's size by itself (bound to it: a size relative to its parent
-// comes out empty under a XAML element). Taskbar thread.
-
-constexpr PCWSTR kRimComment = L"PillTaskbar.DewRim";  // marks the visual as the mod's
-[[clang::no_destroy]] std::vector<winrt::weak_ref<FrameworkElement>> g_rimmed;
-
-// `brush` along a rounded line `pixel` thick over `piece`: just inside the border on
-// the sides that have one (`border`), and on past the piece's end on a side without,
-// where the next piece carries it on.
-void AddRim(FrameworkElement const& piece,
-            wuc::CompositionBrush const& brush,
-            Thickness const& border,
-            double radius,
-            double pixel) {
-    using Hosting::ElementCompositionPreview;
-    auto child = ElementCompositionPreview::GetElementChildVisual(piece);
-    if (!brush || (child && child.Comment() != kRimComment)) {
-        return;  // no rim to draw, or someone else's visual
-    }
-    auto host = ElementCompositionPreview::GetElementVisual(piece);
-    auto c = host.Compositor();
-    // The line's middle: a pixel and a half in from an edge with a border, out of
-    // sight past one without.
-    float in = float(pixel * 1.5), out = -float(radius + 2 * pixel);
-    float left = border.Left > 0 ? in : out, top = border.Top > 0 ? in : out;
-    float right = border.Right > 0 ? in : out, bottom = border.Bottom > 0 ? in : out;
-    auto shape = c.CreateRoundedRectangleGeometry();
-    float r = float(std::max(0.0, radius - pixel * 1.5));
-    shape.CornerRadius({r, r});
-    shape.Offset({left, top});
-    auto follow = c.CreateExpressionAnimation(L"host.Size - inset");
-    follow.SetReferenceParameter(L"host", host);
-    follow.SetVector2Parameter(L"inset", {left + right, top + bottom});
-    shape.StartAnimation(L"Size", follow);
-    auto line = c.CreateSpriteShape(shape);
-    line.StrokeBrush(brush);
-    line.StrokeThickness(float(pixel));
-    auto rim = c.CreateShapeVisual();
-    rim.Comment(kRimComment);
-    auto whole = c.CreateExpressionAnimation(L"host.Size");
-    whole.SetReferenceParameter(L"host", host);
-    rim.StartAnimation(L"Size", whole);
-    rim.Shapes().Append(line);
-    ElementCompositionPreview::SetElementChildVisual(piece, rim);
-    std::erase_if(g_rimmed, [&](auto& weak) {
-        auto kept = weak.get();
-        return !kept || kept == piece;
-    });
-    g_rimmed.push_back(winrt::make_weak(piece));
-}
-
-// Takes the rims off again; a piece that is gone took its own along.
-void RemoveRims() {
-    using Hosting::ElementCompositionPreview;
-    for (auto& weak : g_rimmed) {
-        core::Guard(L"Dew rim off", [&] {
-            auto piece = weak.get();
-            auto child = piece ? ElementCompositionPreview::GetElementChildVisual(piece) : nullptr;
-            if (child && child.Comment() == kRimComment) {
-                ElementCompositionPreview::SetElementChildVisual(piece, nullptr);
-            }
-        });
-    }
-    g_rimmed.clear();
-}
-
-// Dew's rim as a XAML brush, for a shape of the mod's own (the folder popup's body).
-Media::LinearGradientBrush DewRimBrush(bool dark) {
-    Media::LinearGradientBrush gradient;
-    gradient.StartPoint({0, 0});
-    gradient.EndPoint({0, 1});
-    auto const& rim = dew::For(dark).rim;
-    for (size_t i = 0; i < std::size(rim); i++) {
-        Media::GradientStop stop;
-        stop.Offset(i == 0 ? 0.0 : i == 1 ? dew::kRimMidAt : 1.0);
-        stop.Color(rim[i]);
-        gradient.GradientStops().Append(stop);
-    }
-    return gradient;
-}
-
-// The pieces styled and what with, for a change of the style alone to draw them again
-// where they are (Restyle).
-struct Piece {
-    winrt::weak_ref<FrameworkElement> element;
+// Where a piece of the pill keeps to and how it is rounded; a border side of 0 is the
+// one another piece joins on to.
+struct PieceShape {
     Thickness margin, padding, border;
     CornerRadius corners;
-    bool side;
 };
-[[clang::no_destroy]] std::vector<Piece> g_pieces;
 
-// Margin, padding, border, corners and background of a pill piece: a Grid
-// (RootGrid, older tray) or a StackPanel (newer tray).
-// `side`: a side taskbar's piece, the values given already turned.
-void StylePiece(FrameworkElement const& piece,
-                Thickness margin,
-                Thickness padding,
-                Thickness border,
-                CornerRadius corners,
-                bool side = false) {
-    std::erase_if(g_pieces, [&](Piece const& p) {
-        auto kept = p.element.get();
-        return !kept || kept == piece;
-    });
-    g_pieces.push_back({winrt::make_weak(piece), margin, padding, border, corners, side});
-    core::Set(piece, FrameworkElement::MarginProperty(), box_value(margin),
-              L"Margin");
-    auto glass = winrt::make_self<GlassBrush>(piece, false, side, PartOf(border));
-    auto brush = glass.as<Media::Brush>();
-    Media::Brush edge{nullptr};
-    bool dewed = dew::On();
-    if (dewed || settings::g.pill.style != settings::Style::kWindowGlass) {
-        double pixel = PhysicalPixel(piece);
-        auto full = [pixel](double v) { return v > 0 ? pixel : 0.0; };
-        border = {full(border.Left), full(border.Top), full(border.Right),
-                  full(border.Bottom)};
-        edge = dewed                                                  ? glass->DewEdge()
-               : settings::g.pill.style == settings::Style::kGlass ? Rim(side)
-                                                                    : glass->Edge();
-    }
+PieceShape Turned(PieceShape const& s) {
+    return {Turned(s.margin), Turned(s.padding), Turned(s.border), Turned(s.corners)};
+}
+
+// What makes an element a piece of the pill: a Grid (RootGrid, the older tray), a
+// StackPanel (the newer tray, the usage meter's panel) or a Border.
+struct PieceProperties {
+    DependencyProperty padding, border, corners, background, brush, sizing;
+};
+
+std::optional<PieceProperties> PropertiesOf(FrameworkElement const& piece) {
+    auto of = []<class T>(DependencyProperty const& background) {
+        return PieceProperties{T::PaddingProperty(), T::BorderThicknessProperty(), T::CornerRadiusProperty(),
+                               background,           T::BorderBrushProperty(),     T::BackgroundSizingProperty()};
+    };
     if (piece.try_as<Controls::Grid>()) {
-        using G = Controls::Grid;
-        core::Set(piece, G::PaddingProperty(), box_value(padding), L"Padding");
-        core::Set(piece, G::BorderThicknessProperty(), box_value(border),
-                  L"BorderThickness");
-        core::Set(piece, G::CornerRadiusProperty(), box_value(corners),
-                  L"CornerRadius");
-        core::Set(piece, Controls::Panel::BackgroundProperty(), brush,
-                  L"Background");
-        if (edge) {
-            core::Set(piece, G::BorderBrushProperty(), edge, L"BorderBrush");
-        }
-    } else if (piece.try_as<Controls::StackPanel>()) {
-        using S = Controls::StackPanel;
-        core::Set(piece, S::PaddingProperty(), box_value(padding), L"Padding");
-        core::Set(piece, S::BorderThicknessProperty(), box_value(border),
-                  L"BorderThickness");
-        core::Set(piece, S::CornerRadiusProperty(), box_value(corners),
-                  L"CornerRadius");
-        core::Set(piece, Controls::Panel::BackgroundProperty(), brush,
-                  L"Background");
-        if (edge) {
-            core::Set(piece, S::BorderBrushProperty(), edge, L"BorderBrush");
-        }
-    } else {
-        Wh_Log(L"Unsupported piece %s", winrt::get_class_name(piece).c_str());
+        return of.operator()<Controls::Grid>(Controls::Panel::BackgroundProperty());
+    }
+    if (piece.try_as<Controls::StackPanel>()) {
+        return of.operator()<Controls::StackPanel>(Controls::Panel::BackgroundProperty());
+    }
+    if (piece.try_as<Controls::Border>()) {
+        return of.operator()<Controls::Border>(Controls::Border::BackgroundProperty());
+    }
+    Wh_Log(L"Unsupported piece %s", winrt::get_class_name(piece).c_str());
+    return std::nullopt;
+}
+
+// `side`: a side taskbar's piece, the shape given already turned.
+void StylePiece(FrameworkElement const& piece, PieceShape shape, bool side = false) {
+    auto is = PropertiesOf(piece);
+    if (!is) {
         return;
     }
-    if (dewed) {
-        core::Guard(L"Dew rim", [&] {
-            double radius = std::max({corners.TopLeft, corners.TopRight, corners.BottomRight,
-                                      corners.BottomLeft});
-            AddRim(piece, glass->DewRim(), border, radius, PhysicalPixel(piece));
-        });
+    auto glass = winrt::make_self<GlassBrush>(piece, side, PartOf(shape.border));
+    double width = LineWidth(piece);
+    for (double* b : {&shape.border.Left, &shape.border.Top, &shape.border.Right, &shape.border.Bottom}) {
+        *b = *b > 0 ? width : 0;
+    }
+    core::Set(piece, FrameworkElement::MarginProperty(), box_value(shape.margin), L"Margin");
+    core::Set(piece, is->padding, box_value(shape.padding), L"Padding");
+    core::Set(piece, is->border, box_value(shape.border), L"BorderThickness");
+    core::Set(piece, is->corners, box_value(shape.corners), L"CornerRadius");
+    core::Set(piece, is->background, glass.as<Media::Brush>(), L"Background");
+    core::Set(piece, is->brush, glass->Edge(), L"BorderBrush");
+    // The line is see-through and lies on the glass, not beside it.
+    core::Set(piece, is->sizing, box_value(Controls::BackgroundSizing::OuterBorderEdge), L"BackgroundSizing");
+}
+
+// A piece as Windows has it.
+void PlainPiece(FrameworkElement const& piece) {
+    if (auto is = PropertiesOf(piece)) {
+        for (auto const& p :
+             {FrameworkElement::MarginProperty(), is->padding, is->border, is->corners, is->background}) {
+            core::Reset(piece, p);
+        }
     }
 }
 
@@ -3553,83 +3193,129 @@ FrameworkElement TrayInFrame(FrameworkElement const& frame) {
     return tray;
 }
 
-// `whole`: a horizontal frame that is the whole content, the tray in its list
-// (StyleFrame). The one pill is the RootGrid, placed inside the frame, which keeps
-// the window's width.
-void StyleAppsPiece(FrameworkElement const& frame, bool withTray, bool side = false, bool whole = false) {
+// `joined`: the tray piece goes on from it. `whole`: a horizontal frame that is the whole
+// content, the tray in its list (StyleFrame): the one pill is the RootGrid, placed inside
+// the frame, which keeps the window's width.
+void StyleAppsPiece(FrameworkElement const& frame, bool joined, bool side = false, bool whole = false) {
     auto rootGrid = core::ChildNamed(frame, L"RootGrid");
     if (!rootGrid) {
         Wh_Log(L"No RootGrid");
         return;
     }
-    double r = settings::g.pill.cornerRadius;
-    if (whole) {
-        StylePiece(rootGrid, theme::kSoloMargin, theme::kSoloPadding, theme::kSoloBorder, Corners(r, r));
-        return;
-    }
-    if (side) {
-        // Apps over the tray: the top end is the rounded one.
-        if (withTray) {
-            StylePiece(rootGrid, Turned(theme::kAppsMargin), Turned(theme::kAppsPadding),
-                       Turned(theme::kAppsBorder), Turned(Corners(r, 0)), true);
-        } else {
-            StylePiece(rootGrid, Turned(theme::kSoloMargin), Turned(theme::kSoloPadding),
-                       Turned(theme::kSoloBorder), Corners(r, r), true);
-        }
-        return;
-    }
-    if (withTray) {
-        StylePiece(rootGrid, theme::kAppsMargin, theme::kAppsPadding,
-                   theme::kAppsBorder, Corners(r, 0));
-    } else {
-        StylePiece(rootGrid, theme::kSoloMargin, theme::kSoloPadding,
-                   theme::kSoloBorder, Corners(r, r));
-    }
+    double r = look::PillRadius();
+    PieceShape shape = joined && !whole
+                           ? PieceShape{theme::kAppsMargin, theme::kAppsPadding, theme::kAppsBorder, Corners(r, 0)}
+                           : PieceShape{theme::kSoloMargin, theme::kSoloPadding, theme::kSoloBorder, Corners(r, r)};
+    // On a side taskbar the apps stand over the tray: the top end is the rounded one.
+    StylePiece(rootGrid, side ? Turned(shape) : shape, side);
 }
 
 bool ShowDesktopCorner();
 constexpr double kSideSliverEnd = 4;
 
-// The tray piece of a side taskbar: the row under the apps (StyleSideFrame), its
-// bottom end rounded. Its width stays the taskbar's (size gives it the thickness).
-// The show-desktop sliver ends the column there (widgets::EndSlot), so the end
-// padding is less by what the sliver adds, and the last item keeps as far off the
-// pill's end as the first one off its top.
-void StyleSideTray(FrameworkElement const& trayFrame) {
-    core::Set(trayFrame, Controls::Grid::RowProperty(), box_value(2));
-    core::Set(trayFrame, Controls::Grid::ColumnProperty(), box_value(0));
-    core::Set(trayFrame, FrameworkElement::HeightProperty(),
-              box_value(std::numeric_limits<double>::quiet_NaN()));
-    core::Set(trayFrame, FrameworkElement::VerticalAlignmentProperty(),
-              box_value(VerticalAlignment::Top));
-    core::Set(trayFrame, FrameworkElement::MarginProperty(), box_value(Thickness{}));
-    if (auto grid = core::ChildNamed(trayFrame, L"SystemTrayFrameGrid")) {
-        double r = settings::g.pill.cornerRadius;
-        Thickness padding = Turned(theme::kTrayPadding);
-        if (ShowDesktopCorner()) {
-            padding.Bottom = kSideSliverEnd;
-        }
-        StylePiece(grid, Turned(settings::TrayMargin()), padding,
-                   Turned(theme::kTrayBorder), Turned(Corners(0, r)), true);
-    } else {
-        Wh_Log(L"Side taskbar: no SystemTrayFrameGrid");
+// The tray's panel, which holds the usage meter and the icons: the pill's last piece.
+// On a side taskbar its bottom end is the rounded one. The show-desktop sliver ends the
+// column there (widgets::EndSlot), so the end padding is less by what the sliver adds, and
+// the last item keeps as far off the pill's end as the first one off its top.
+void StyleTrayPiece(FrameworkElement const& trayFrame, bool side) {
+    auto grid = core::ChildNamed(trayFrame, L"SystemTrayFrameGrid");
+    if (!grid) {
+        Wh_Log(L"No SystemTrayFrameGrid (side %d)", side);
+        return;
     }
+    PieceShape shape{settings::TrayMargin(), theme::kTrayPadding, theme::kTrayBorder, Corners(0, look::PillRadius())};
+    if (side) {
+        shape = Turned(shape);
+        if (ShowDesktopCorner()) {
+            shape.padding.Bottom = kSideSliverEnd;
+        }
+    }
+    StylePiece(grid, shape, side);
 }
 
-void StyleTray(FrameworkElement const& trayFrame) {
-    core::Set(trayFrame, Controls::Grid::ColumnProperty(), box_value(2));
-    core::Set(trayFrame, FrameworkElement::WidthProperty(),
-              box_value(std::numeric_limits<double>::quiet_NaN()));
-    core::Set(trayFrame, FrameworkElement::HorizontalAlignmentProperty(),
-              box_value(HorizontalAlignment::Left));
-    core::Set(trayFrame, FrameworkElement::MarginProperty(),
-              box_value(Thickness{}));
-    if (auto grid = core::ChildNamed(trayFrame, L"SystemTrayFrameGrid")) {
-        double r = settings::g.pill.cornerRadius;
-        StylePiece(grid, settings::TrayMargin(), theme::kTrayPadding,
-                   theme::kTrayBorder, Corners(0, r));
+// Where the tray beside the frame goes: on a side taskbar the row under the apps
+// (StyleSideFrame), its width the taskbar's (size gives it the thickness).
+void PlaceTray(FrameworkElement const& trayFrame, bool side) {
+    auto unset = box_value(std::numeric_limits<double>::quiet_NaN());
+    core::Set(trayFrame, Controls::Grid::ColumnProperty(), box_value(side ? 0 : 2));
+    if (side) {
+        core::Set(trayFrame, Controls::Grid::RowProperty(), box_value(2));
+        core::Set(trayFrame, FrameworkElement::HeightProperty(), unset);
+        core::Set(trayFrame, FrameworkElement::VerticalAlignmentProperty(), box_value(VerticalAlignment::Top));
     } else {
-        Wh_Log(L"No SystemTrayFrameGrid");
+        core::Set(trayFrame, FrameworkElement::WidthProperty(), unset);
+        core::Set(trayFrame, FrameworkElement::HorizontalAlignmentProperty(), box_value(HorizontalAlignment::Left));
+    }
+    core::Set(trayFrame, FrameworkElement::MarginProperty(), box_value(Thickness{}));
+}
+
+// A taskbar whose pill is styled, for a change of the style alone to draw it again where
+// it is (Restyle).
+struct StyledBar {
+    winrt::weak_ref<FrameworkElement> frame;
+    bool side, whole;
+    FrameworkElement::ActualThemeChanged_revoker themeChanged;
+};
+[[clang::no_destroy]] std::list<StyledBar> g_styled;
+
+void RestyleButtons();
+
+// Notes the taskbar, and draws its buttons' planes again as its theme changes (the pieces
+// follow it by their own brush).
+void NoteStyled(FrameworkElement const& frame, bool side, bool whole) {
+    std::erase_if(g_styled, [](StyledBar const& s) { return !s.frame.get(); });
+    auto it = std::ranges::find_if(g_styled, [&](StyledBar const& s) { return s.frame.get() == frame; });
+    if (it == g_styled.end()) {
+        it = g_styled.emplace(g_styled.end());
+        it->frame = frame;
+        it->themeChanged = frame.ActualThemeChanged(winrt::auto_revoke, [](auto&&, auto&&) {
+            // Once for every taskbar, after all of them have changed.
+            static std::atomic<bool> posted;
+            if (!posted.exchange(true) && !core::Post([] {
+                    posted = false;
+                    RestyleButtons();
+                })) {
+                posted = false;
+            }
+        });
+    }
+    it->side = side;
+    it->whole = whole;
+}
+
+void FitTray(FrameworkElement const& frame);
+
+// The pieces of one taskbar's pill, drawn in the style shown. `tray`: the one beside the
+// frame, null without one (a secondary taskbar, or a build with the tray in the frame's
+// own list, which is one piece with the apps).
+void StylePieces(FrameworkElement const& frame, FrameworkElement const& tray, bool side, bool whole = false) {
+    NoteStyled(frame, side, whole);
+    // The tray first: a failed piece must not leave it in the stock column, left of the apps.
+    if (tray) {
+        core::Guard(L"Tray", [&] {
+            PlaceTray(tray, side);
+            StyleTrayPiece(tray, side);
+        });
+    } else if (auto inside = whole ? TrayInFrame(frame) : nullptr) {
+        core::Guard(L"Tray in the list", [&] {
+            if (auto grid = core::ChildNamed(inside, L"SystemTrayFrameGrid")) {
+                PlainPiece(grid);  // the RootGrid is the one body
+            }
+        });
+    }
+    core::Guard(L"Apps piece", [&] { StyleAppsPiece(frame, (bool)tray, side, whole); });
+    if (whole) {
+        core::Guard(L"Tray fit", [&] { FitTray(frame); });
+    }
+    if (side && !tray && TrayInFrame(frame)) {
+        // A tray inside a side taskbar's frame is drawn relative to the frame, past the
+        // RootGrid's margin: the margin goes on the frame instead.
+        core::Guard(L"Side frame margin", [&] {
+            if (auto rootGrid = core::ChildNamed(frame, L"RootGrid")) {
+                core::Set(rootGrid, FrameworkElement::MarginProperty(), box_value(Thickness{}));
+            }
+            core::Set(frame, FrameworkElement::MarginProperty(), box_value(Turned(theme::kSoloMargin)));
+        });
     }
 }
 
@@ -3648,8 +3334,8 @@ void StyleBackground(FrameworkElement const& background) {
 
 // The taskbar lights the focused app's button (BackgroundElement's fill and
 // stroke) through its Active* visual states. After each state pass a button in
-// one of them goes to its inactive twin, which keeps the pointer feedback. The
-// running line has its own group (RunningIndicatorStates) and stays.
+// one of them goes to its inactive twin, which keeps the pointer feedback; the pill
+// lights it with a plane of the look's own (StyleTaskButton).
 constexpr std::pair<std::wstring_view, std::wstring_view> kUnlitStates[] = {
     {L"ActiveNormal", L"InactiveNormal"},
     {L"ActivePointerOver", L"InactivePointerOver"},
@@ -3664,14 +3350,39 @@ constexpr std::pair<std::wstring_view, std::wstring_view> kUnlitStates[] = {
 // A state the mod replaced, for Restore to put back.
 struct Unlit {
     winrt::weak_ref<Controls::Control> button;
-    winrt::weak_ref<VisualStateGroup> group;
     std::wstring_view active, inactive;
     void* abi = nullptr;  // the button's, to find its own without resolving every one
 };
 std::vector<Unlit> g_unlit;
 size_t g_unlitPruneAt = 64;  // gone buttons' states are dropped as the list doubles
 
-void Unlight(Controls::Control const& button) {
+// The state groups of a button's template; none before it has one.
+wf::Collections::IVector<VisualStateGroup> StateGroups(Controls::Control const& button) {
+    auto root = Media::VisualTreeHelper::GetChildrenCount(button)
+                    ? Media::VisualTreeHelper::GetChild(button, 0).try_as<FrameworkElement>()
+                    : nullptr;
+    return root ? VisualStateManager::GetVisualStateGroups(root) : nullptr;
+}
+
+bool InState(Controls::Control const& button, std::wstring_view name) {
+    auto groups = StateGroups(button);
+    for (uint32_t i = 0; groups && i < groups.Size(); i++) {
+        if (auto state = groups.GetAt(i).CurrentState(); state && state.Name() == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether the button still is in a state Unlight chose for it.
+bool IsUnlit(Controls::Control const& button) {
+    return std::ranges::any_of(g_unlit, [&](Unlit const& u) {
+        return u.abi == winrt::get_abi(button) && u.button.get() == button && InState(button, u.inactive);
+    });
+}
+
+// After a state pass of the taskbar's: true when the button is the focused app's.
+bool Unlight(Controls::Control const& button) {
     // This button's states, and a gone button's whose address it now has.
     void* abi = winrt::get_abi(button);
     std::erase_if(g_unlit, [&](auto& u) { return u.abi == abi; });
@@ -3679,14 +3390,12 @@ void Unlight(Controls::Control const& button) {
         std::erase_if(g_unlit, [](auto& u) { return !u.button.get(); });
         g_unlitPruneAt = std::max<size_t>(64, g_unlit.size() * 2);
     }
-    if (Media::VisualTreeHelper::GetChildrenCount(button) == 0) {
-        return;  // no template yet
+    auto groups = StateGroups(button);
+    if (!groups) {
+        return false;
     }
-    auto root = Media::VisualTreeHelper::GetChild(button, 0).try_as<FrameworkElement>();
-    if (!root) {
-        return;
-    }
-    for (auto const& group : VisualStateManager::GetVisualStateGroups(root)) {
+    bool lit = false;
+    for (auto const& group : groups) {
         auto state = group.CurrentState();
         if (!state) {
             continue;
@@ -3694,14 +3403,15 @@ void Unlight(Controls::Control const& button) {
         auto name = state.Name();
         for (auto& [active, inactive] : kUnlitStates) {
             if (name == active) {
+                lit = true;
                 if (VisualStateManager::GoToState(button, inactive, true)) {
-                    g_unlit.push_back({winrt::make_weak(button), winrt::make_weak(group),
-                                       active, inactive, abi});
+                    g_unlit.push_back({winrt::make_weak(button), active, inactive, abi});
                 }
                 break;
             }
         }
     }
+    return lit;
 }
 
 // Buttons still in a state the mod chose go back to the taskbar's own.
@@ -3709,9 +3419,7 @@ void RelightAll() {
     for (auto& u : g_unlit) {
         core::Guard(L"Relight", [&] {
             auto button = u.button.get();
-            auto group = u.group.get();
-            auto state = group ? group.CurrentState() : nullptr;
-            if (button && state && state.Name() == u.inactive) {
+            if (button && InState(button, u.inactive)) {
                 VisualStateManager::GoToState(button, u.active, false);
             }
         });
@@ -3720,141 +3428,280 @@ void RelightAll() {
     g_unlitPruneAt = 64;
 }
 
-// ---- side taskbar: the running line under the icon ----------------------------
-// Windows draws a side taskbar's running line beside the icon, along the screen
-// edge; the side pill keeps it under the icon, as the horizontal pill has it (the
-// short grey line, the long white one for the active window). The line is turned
-// a quarter about its middle and moved there, whatever length its states give it:
-// its own size stays the template's, so the states' animations keep working.
+// ---- planes ---------------------------------------------------------------------
+// A plane is a filled rounded shape of the mod's own on a plate of Windows' (an element
+// that Windows fills in some states only): over the plate, so the pointer's light on it
+// still shows round the plane and through it, and under the icon.
 
-struct SideLine {
-    winrt::weak_ref<FrameworkElement> line;
-    winrt::weak_ref<FrameworkElement> button;
-    std::optional<bool> turn;  // known once the line has a size: taller than wide
-    Media::CompositeTransform transform{nullptr};
-    bool own = false;  // the transform is the mod's, not the template's
-    FrameworkElement::SizeChanged_revoker sized;
+constexpr std::wstring_view kPlanePart = L"plane|";
+
+struct PlaneLook {
+    std::vector<bloom::Rim> fill;  // down it
+    std::vector<bloom::Rim> line;  // its outline down it, none when empty
+    float radius;                  // of its corners, as far as its size lets it
 };
 
-[[clang::no_destroy]] std::list<SideLine> g_sideLines;
-std::vector<HWND> g_loggedLines;
-
-// Where the icon of a task button ends, in the button's space; else a guess from
-// its middle.
-double IconBottom(FrameworkElement const& button) {
-    auto icon = core::FindDescendant(
-        button, [](FrameworkElement const& e) { return e.Name() == L"Icon"; }, 6);
-    if (icon && icon.ActualHeight() > 0) {
-        return icon.TransformToVisual(button).TransformPoint({0, (float)icon.ActualHeight()}).Y;
+wuc::CompositionBrush BrushDown(wuc::Compositor const& c, std::vector<bloom::Rim> const& stops) {
+    if (std::ranges::all_of(stops, [&](auto& s) { return s.colour == stops[0].colour; })) {
+        return c.CreateColorBrush(look::ToColor(stops[0].colour));
     }
-    return button.ActualHeight() / 2 + 16;
+    auto brush = c.CreateLinearGradientBrush();
+    brush.StartPoint({0, 0});
+    brush.EndPoint({0, 1});
+    for (auto [at, colour] : stops) {
+        brush.ColorStops().Append(c.CreateColorGradientStop(at, look::ToColor(colour)));
+    }
+    return brush;
 }
 
-void PlaceSideLine(SideLine& s) {
-    auto line = s.line.get();
-    auto button = s.button.get();
-    auto parent = line ? core::Parent(line) : nullptr;
-    double w = line ? line.ActualWidth() : 0, h = line ? line.ActualHeight() : 0;
-    if (!parent || !button || w <= 0 || h <= 0 || button.ActualHeight() <= 0) {
-        return;  // not shown (not running) or not laid out yet
+// Puts `want` on the plate, or takes its plane off. `key` names what `want` is made from:
+// the plane of the same key stays as it is. True when the plate has a plane now, false
+// also where another program's visual holds it.
+bool PaintPlane(FrameworkElement const& plate, std::wstring const& key, std::optional<PlaneLook> const& want) {
+    if (!want) {
+        core::RemovePart(plate, kPlanePart);
+        return false;
     }
-    if (!s.turn) {
-        s.turn = h > w;
+    auto layer = core::LayerOn(plate, true);
+    if (!layer) {
+        return false;
     }
-    if (!s.transform) {
-        // A transform from the template may be one its states animate: only one
-        // to turn and move is used, else the line keeps Windows' place.
-        auto own = line.RenderTransform();
-        auto matrix = own.try_as<Media::MatrixTransform>();
-        if (!own || (matrix && Media::MatrixHelper::GetIsIdentity(matrix.Matrix()))) {
-            s.transform = Media::CompositeTransform();
-            s.own = true;
-            core::Set(line, UIElement::RenderTransformProperty(), s.transform);
-        } else if (auto composite = own.try_as<Media::CompositeTransform>()) {
-            s.transform = composite;
-        } else {
-            if (HWND taskbar = SideTaskbarOf(button); SideOnce(g_loggedLines, taskbar)) {
-                Wh_Log(L"Side taskbar %p: running line has a %s, left in place", taskbar,
-                       winrt::get_class_name(own).c_str());
-            }
-            s.turn = false;
-            return;
+    auto comment = std::wstring(kPlanePart) + key;
+    if (auto kept = core::InLayer(layer, kPlanePart)) {
+        if (kept.Comment() == comment) {
+            return true;
         }
-        core::Set(line, UIElement::RenderTransformOriginProperty(),
-                  box_value(wf::Point{0.5f, 0.5f}));
+        layer.Children().Remove(kept);
     }
-    // The line's own middle as laid out (the transform left out), in the button.
-    auto offset = line.ActualOffset();
-    auto middle = parent.TransformToVisual(button).TransformPoint(
-        {offset.x + (float)w / 2, offset.y + (float)h / 2});
-    double thickness = *s.turn ? w : h;
-    double bottom = button.ActualHeight();
-    double y = std::min((IconBottom(button) + bottom) / 2, bottom - thickness / 2 - 1);
-    // The template's own transform gets its values back at Restore.
-    using T = Media::CompositeTransform;
-    for (auto [prop, value] : {std::pair{T::RotationProperty(), *s.turn ? 90.0 : 0.0},
-                               std::pair{T::TranslateXProperty(), button.ActualWidth() / 2 - middle.X},
-                               std::pair{T::TranslateYProperty(), y - middle.Y}}) {
-        if (s.own) {
-            s.transform.SetValue(prop, box_value(value));
-        } else {
-            core::Set(s.transform, prop, box_value(value));
-        }
+    auto c = layer.Compositor();
+    auto shape = c.CreateRoundedRectangleGeometry();
+    // The outline runs along the shape's edge, half in and half out: in by half of it.
+    float line = want->line.empty() ? 0.0f : (float)LineWidth(plate);
+    auto follow = [&](PCWSTR property, PCWSTR formula) {
+        auto e = c.CreateExpressionAnimation(formula);
+        e.SetReferenceParameter(L"plate", layer);
+        e.SetReferenceParameter(L"shape", shape);
+        e.SetScalarParameter(L"line", line);
+        e.SetScalarParameter(L"radius", want->radius);
+        shape.StartAnimation(property, e);
+    };
+    follow(L"Size", L"plate.Size - Vector2(line, line)");
+    follow(L"Offset", L"Vector2(line / 2, line / 2)");
+    follow(L"CornerRadius",
+           L"Vector2(Min(radius, Min(shape.Size.X, shape.Size.Y) / 2),"
+           L" Min(radius, Min(shape.Size.X, shape.Size.Y) / 2))");
+    auto sprite = c.CreateSpriteShape(shape);
+    sprite.FillBrush(BrushDown(c, want->fill));
+    if (line > 0) {
+        sprite.StrokeBrush(BrushDown(c, want->line));
+        sprite.StrokeThickness(line);
+    }
+    auto plane = c.CreateShapeVisual();
+    plane.Comment(comment);
+    plane.RelativeSizeAdjustment({1, 1});
+    plane.Shapes().Append(sprite);
+    layer.Children().InsertAtBottom(plane);
+    return true;
+}
+
+bool HasPlane(FrameworkElement const& button) {
+    auto plate = core::ChildNamed(core::ChildNamed(button, L"IconPanel"), L"BackgroundElement");
+    return plate && core::InLayer(core::LayerOn(plate, false), kPlanePart);
+}
+
+// A surface of the look as a plane `height` tall.
+PlaneLook PlaneOf(bloom::Surface const& surface, float height, float radius) {
+    PlaneLook plane{.fill = bloom::FillStops(surface.fill), .radius = radius};
+    if (surface.Lined()) {
+        plane.line = bloom::RimStops(surface.rim, height, std::min(radius, height / 2));
+    }
+    return plane;
+}
+
+// ---- the plane under a running app ------------------------------------------------
+// An app that runs stands on a faint plane, which takes the place of Windows' line under the
+// icon. The one in use stands on the look's plane of what is chosen. An app that asks for
+// attention has a plane in the look's warning colour, on the faint tint Windows gives its
+// plate. An error, a finished and a paused task stay as Windows shows them, with the line,
+// whose colour may be all that tells them.
+
+// The corners of a button's light, and of its plane.
+float TaskButtonRadius() {
+    constexpr float kPlate = 40;  // about the height of a button's plate
+    return bloom::Corner(look::Of(true), kPlate);
+}
+
+void RoundTaskButton(Controls::Control const& control) {
+    auto r = CornerRadiusHelper::FromUniformRadius(TaskButtonRadius());
+    if (control.CornerRadius() != r) {
+        core::Set(control, Controls::Control::CornerRadiusProperty(), box_value(r));
     }
 }
 
-void StyleSideLine(FrameworkElement const& button) {
-    auto line = core::FindDescendant(
-        button, [](FrameworkElement const& e) { return e.Name() == L"RunningIndicator"; }, 6);
+// What a button's states say of its app.
+struct AppState {
+    bool runs = false;
+    bool several = false;  // more windows than one
+    bool asks = false;     // for attention
+    bool ended = false;    // a task of it failed or is done, on a plate Windows fills
+    bool paused = false;   // told by the line's colour alone
+};
+
+AppState StateOf(Controls::Control const& button, FrameworkElement const& line) {
+    AppState s;
+    s.runs = (bool)line;  // made only while the app has a window
+    auto groups = StateGroups(button);
+    if (!groups) {
+        return {};
+    }
+    for (auto const& group : groups) {
+        auto state = group.CurrentState();
+        if (!state) {
+            continue;
+        }
+        auto held = state.Name();
+        std::wstring_view name = held;
+        if (name.ends_with(L"RunningIndicator")) {
+            s.runs = s.runs && name != L"NoRunningIndicator";
+            s.paused = name == L"TaskPausedRunningIndicator";
+            continue;
+        }
+        s.several |= name.find(L"MultiWindow") != name.npos;
+        s.asks |= name.starts_with(L"RequestingAttention") || name.starts_with(L"TaskNeedsAttention");
+        s.ended |= name.starts_with(L"TaskError") || name.starts_with(L"TaskCompleted");
+    }
+    return s;
+}
+
+constexpr double kAskShare = 0.4;  // of the warning colour in the plane of an app that asks for attention
+
+// The buttons that have had a plane, for Restore to take it off, wherever they are now (one
+// in the taskbar's overflow is in a tree of its own).
+struct Planed {
+    winrt::weak_ref<FrameworkElement> button;
+    void* abi;  // to find it without resolving every one
+};
+[[clang::no_destroy]] std::vector<Planed> g_planed;
+size_t g_planedPruneAt = 64;  // gone buttons are dropped as the list doubles
+
+void NotePlaned(FrameworkElement const& button) {
+    void* abi = winrt::get_abi(button);
+    auto it = std::ranges::find(g_planed, abi, &Planed::abi);
+    if (it != g_planed.end()) {
+        if (!it->button.get()) {
+            it->button = button;  // a gone button's address, taken by this one
+        }
+        return;
+    }
+    if (g_planed.size() >= g_planedPruneAt) {
+        std::erase_if(g_planed, [](auto& p) { return !p.button.get(); });
+        g_planedPruneAt = std::max<size_t>(64, g_planed.size() * 2);
+    }
+    g_planed.push_back({winrt::make_weak(button), abi});
+}
+
+// `inUse`: the app is the focused one.
+void PaintTaskButton(Controls::Control const& button, bool inUse) {
+    auto panel = core::ChildNamed(button, L"IconPanel");
+    auto plate = core::ChildNamed(panel, L"BackgroundElement");
+    auto line = core::ChildNamed(panel, L"RunningIndicator");
+    auto opacity = UIElement::OpacityProperty();
+    if (!plate) {
+        if (line) {
+            core::Reset(line, opacity);  // without a plane the line stays
+        }
+        return;
+    }
+    bool folder = folders::IsFolderButton(button);  // a folder shows neither, running or not
+    AppState state = StateOf(button, line);
+    bool asks = state.asks && !state.ended && !folder;
+    inUse = inUse && !folder && !state.ended && !asks;
+    bool shown = asks || inUse || (!folder && state.runs && !state.ended);
+
+    std::wstring key;
+    std::optional<PlaneLook> plane;
+    if (shown) {
+        bool dark = button.ActualTheme() == ElementTheme::Dark;
+        auto const& look = look::Of(dark);
+        float height = std::round((float)plate.ActualHeight());
+        if (height <= 0) {
+            height = (float)look::PillHeight();
+        }
+        key = std::to_wstring((int)look::Current()) + (dark ? L"d" : L"l") +
+              (asks    ? L"a"
+               : inUse ? L"u"
+                       : L"r") +
+              std::to_wstring((int)height);
+        auto flat = [](uint32_t colour) { return bloom::Surface{.fill = bloom::Flat(colour)}; };
+        // A solid plane is told from the regions of a panel; on the bare panel here the region's own is.
+        bool solid = look.region.fill.top >> 24 == 0xFF;
+        plane = PlaneOf(asks    ? flat(bloom::Faded(look.warn.mark, kAskShare))
+                        : inUse ? look.picked
+                        : solid ? look.region
+                                : flat(look.plane2),
+                        height, TaskButtonRadius());
+        NotePlaned(button);
+    }
+    // An app with several windows stands on two, the one behind looking out at the end:
+    // Windows keeps the first plate narrower then.
+    auto behind = core::ChildNamed(panel, L"MultiWindowElement");
+    bool two = plane && state.several && behind;
+    // Without its plane an app keeps the line.
+    shown = PaintPlane(plate, key, plane);
+    if (behind) {
+        PaintPlane(behind, key, two && shown ? plane : std::nullopt);
+    }
+
     if (!line) {
         return;
     }
-    std::erase_if(g_sideLines, [](SideLine const& s) { return !s.line.get(); });
-    auto it = std::ranges::find_if(g_sideLines,
-                                   [&](SideLine const& s) { return s.line.get() == line; });
-    if (it == g_sideLines.end()) {
-        if (HWND taskbar = SideTaskbarOf(button); SideOnce(g_loggedLines, taskbar)) {
-            auto panel = core::Parent(line);
-            Wh_Log(L"Side taskbar %p: task button %.0fx%.0f, line in %s %.0fx%.0f, line "
-                   L"%.0fx%.0f align %d/%d, icon bottom %.1f",
-                   taskbar, button.ActualWidth(), button.ActualHeight(),
-                   panel ? panel.Name().c_str() : L"-", panel ? panel.ActualWidth() : 0.0,
-                   panel ? panel.ActualHeight() : 0.0, line.ActualWidth(), line.ActualHeight(),
-                   (int)line.HorizontalAlignment(), (int)line.VerticalAlignment(),
-                   IconBottom(button));
+    if (folder || !shown || state.paused) {
+        if (!folder) {
+            core::Reset(line, opacity);
         }
-        auto& s = g_sideLines.emplace_back();
-        s.line = winrt::make_weak(line);
-        s.button = winrt::make_weak(button);
-        SideLine* p = &s;  // std::list keeps it in place
-        s.sized = line.SizeChanged(winrt::auto_revoke, [p](auto&&, auto&&) {
-            core::Guard(L"Side running line", [p] { PlaceSideLine(*p); });
-        });
-        it = std::prev(g_sideLines.end());
+        return;
     }
-    PlaceSideLine(*it);
+    if (line.Opacity() != 0) {
+        core::Set(line, opacity, box_value(0.0));
+    }
+    // The button sets the line's opacity again as it loads or enters.
+    core::Watch(
+        line, opacity,
+        [opacity, weak = winrt::make_weak(button)](DependencyObject const& sender) {
+            auto button = weak.get();
+            auto line = sender.as<FrameworkElement>();
+            if (button && line.Opacity() != 0 && !folders::IsFolderButton(button) && HasPlane(button)) {
+                auto state = StateOf(button, line);
+                if (state.runs && !state.ended && !state.paused) {
+                    core::SetOver(line, opacity, box_value(0.0));
+                }
+            }
+        },
+        L"pill");
 }
 
-// The light under a task button: its corners, round on the icon in Dew.
-void RoundTaskButton(Controls::Control const& control) {
-    double radius = dew::On() ? dew::kTaskButtonRadius : theme::kTaskButtonRadius;
-    CornerRadius r{radius, radius, radius, radius};
-    if (control.CornerRadius() != r) {
-        core::Set(control, Controls::Control::CornerRadiusProperty(),
-                  box_value(r));
+void TakePlanes(FrameworkElement const& button) {
+    auto panel = core::ChildNamed(button, L"IconPanel");
+    for (PCWSTR name : {L"BackgroundElement", L"MultiWindowElement"}) {
+        if (auto plate = core::ChildNamed(panel, name)) {
+            PaintPlane(plate, L"", std::nullopt);
+        }
     }
 }
 
-void StyleTaskButton(FrameworkElement const& button) {
-    bool side = core::IsSide(button.XamlRoot());
-    auto control = button.try_as<Controls::Control>();
-    if (control) {
-        Unlight(control);
+// `passed`: Windows has just gone through the button's states, which say then whether its
+// app is in use; else what the last pass said holds.
+void StyleTaskButton(FrameworkElement const& button, bool passed = true) {
+    if (auto control = button.try_as<Controls::Control>()) {
+        bool inUse = passed ? Unlight(control) : IsUnlit(control) || Unlight(control);
         RoundTaskButton(control);
+        PaintTaskButton(control, inUse);
     }
-    if (side) {
-        StyleSideLine(button);
-    }
+}
+
+double TrayCorner(FrameworkElement const& e) {
+    double height = e.ActualHeight();
+    return bloom::Corner(look::Of(true), float(height > 0 ? height : look::PillHeight()));
 }
 
 // `side`: a side taskbar's, whose tray buttons stand in a column.
@@ -3864,7 +3711,7 @@ void StyleTrayButton(FrameworkElement const& e, bool side = false) {
         return;
     }
     using C = Controls::Control;
-    double r = theme::kTrayButtonRadius;
+    double r = TrayCorner(e);
     core::Set(control, C::PaddingProperty(),
               box_value(side ? Turned(theme::kTrayButtonPadding) : theme::kTrayButtonPadding));
     core::Set(control, C::CornerRadiusProperty(),
@@ -3937,6 +3784,27 @@ void StyleSideChevron(FrameworkElement const& icon, HWND taskbar) {
         L"pill");
 }
 
+// The time's text size: larger where it stands alone than over the date (which keeps Windows'
+// 12), smaller in a side taskbar's column.
+double ClockSize(bool side) {
+    return side ? 13 : settings::g.tray.clock != settings::Clock::kTimeDate ? 15 : 14;
+}
+
+// Windows writes the size again; the style may change what it is held to.
+void KeepClockSize(Controls::TextBlock const& time, bool side) {
+    auto size = Controls::TextBlock::FontSizeProperty();
+    core::Set(time, size, box_value(ClockSize(side)));
+    core::Watch(
+        time, size,
+        [side](DependencyObject const& sender) {
+            auto time = sender.as<Controls::TextBlock>();
+            if (double want = ClockSize(side); time.FontSize() != want) {
+                time.FontSize(want);
+            }
+        },
+        L"pill");
+}
+
 // `side`: on a side taskbar the time stands in the middle of its column, over
 // its seconds (tray::FormatClock).
 void StyleClock(FrameworkElement const& icon, bool side = false) {
@@ -3947,9 +3815,10 @@ void StyleClock(FrameworkElement const& icon, bool side = false) {
     };
     if (auto time = find(L"TimeInnerTextBlock")) {
         using T = Controls::TextBlock;
-        core::Keep(time, T::FontSizeProperty(), box_value(theme::kClockFontSize));
+        KeepClockSize(time, side);
         core::Set(time, T::FontFamilyProperty(),
                   Media::FontFamily(theme::kClockFont));
+        core::Set(time, Documents::Typography::NumeralAlignmentProperty(), box_value(FontNumeralAlignment::Tabular));
         core::Set(time, FrameworkElement::MarginProperty(),
                   box_value(Thickness{}));
         core::Set(time, T::PaddingProperty(), box_value(Thickness{}));
@@ -4023,7 +3892,7 @@ void StyleIcon(FrameworkElement const& icon) {
                          L"ContentGrid"),
         L"SystemTray.TextIconContent");
     if (auto grid = core::ChildNamed(text, L"ContainerGrid").try_as<Controls::Grid>()) {
-        double p = theme::kTextIconPadding, r = theme::kTextIconRadius;
+        double p = theme::kTextIconPadding, r = TrayCorner(grid);
         core::Set(grid, Controls::Grid::PaddingProperty(),
                   box_value(Thickness{p, p, p, p}));
         core::Set(grid, Controls::Grid::CornerRadiusProperty(),
@@ -4241,14 +4110,49 @@ FrameworkElement TrayItemIn(FrameworkElement const& frame) {
                 : FrameworkElement{nullptr};
 }
 
+bool HoldsTray(FrameworkElement const& item) {
+    auto control = item.try_as<Controls::ContentControl>();
+    auto content = control ? control.Content().try_as<FrameworkElement>() : nullptr;
+    return content && core::IsClass(content, L"SystemTray.SystemTrayFrame");
+}
+
+// Explorer keeps a tray in the frame's list off the apps with a margin on its item (at the
+// top on a side taskbar), as wide as a button with centred apps. A tray beside the frame
+// stands against them, and the usage meter brings the gap set for it (usage.gapBefore):
+// the margin goes. Explorer writes it again when the apps' alignment changes, so it is
+// taken off as it comes; the last one written is what Restore puts back. What is left of
+// it, too little to be laid out, tells the mod's margin from a zero of explorer's, which
+// would be no change over a zero.
+constexpr double kClosedGap = 1.0 / 1024;
+
+void CloseTrayGap(FrameworkElement const& item, bool side) {
+    auto margin = item.Margin();
+    double gap = std::exchange(side ? margin.Top : margin.Left, kClosedGap);
+    if (gap == kClosedGap) {
+        return;
+    }
+    if (gap > 0) {
+        Wh_Log(L"Tray item %.0f off the apps: closed", gap);
+    }
+    core::SetOver(item, FrameworkElement::MarginProperty(), box_value(margin));
+    core::Watch(
+        item, FrameworkElement::MarginProperty(),
+        [side](DependencyObject const& sender) {
+            auto item = sender.try_as<FrameworkElement>();
+            if (item && HoldsTray(item)) {
+                CloseTrayGap(item, side);
+            } else {
+                // The list gave the element to another item, whose margin it is now.
+                core::KeepWritten(sender, FrameworkElement::MarginProperty(), nullptr);
+            }
+        },
+        L"Tray gap");
+}
+
 // The kept item while it still holds the tray, else the frame's current one.
 FrameworkElement KeptTrayItem(TrayFit& t, FrameworkElement const& frame) {
-    if (auto item = t.item.get()) {
-        auto control = item.try_as<Controls::ContentControl>();
-        auto content = control ? control.Content().try_as<FrameworkElement>() : nullptr;
-        if (content && core::IsClass(content, L"SystemTray.SystemTrayFrame")) {
-            return item;
-        }
+    if (auto item = t.item.get(); item && HoldsTray(item)) {
+        return item;
     }
     auto item = TrayItemIn(frame);
     t.item = item ? winrt::make_weak(item) : winrt::weak_ref<FrameworkElement>{};
@@ -4309,6 +4213,9 @@ void FitTray(FrameworkElement const& frame) {
             core::Set(e, FrameworkElement::VerticalAlignmentProperty(), box_value(VerticalAlignment::Center));
         }
     }
+    if (item) {
+        CloseTrayGap(item, false);
+    }
 }
 
 void TrackTrayFit(FrameworkElement const& frame) {
@@ -4325,9 +4232,11 @@ void TrackTrayFit(FrameworkElement const& frame) {
     TrayFit* p = &t;  // std::list keeps it in place; ~TrayFit ends the follow and the handler
     core::Follow(frame, p, [p] {
         core::Guard(L"Tray fit", [&] {
-            if (auto frame = p->frame.get()) {
-                FitTray(frame);
+            auto frame = p->frame.get();
+            if (!frame) {
+                return;
             }
+            FitTray(frame);
         });
     });
     t.layoutUpdated = frame.LayoutUpdated(winrt::auto_revoke, [p](auto&&, auto&&) {
@@ -4450,12 +4359,7 @@ void StyleFrame(FrameworkElement const& frame, HWND hwnd) {
                                               });
     }
 
-    // The tray goes to its column first: a failed piece must not leave it in
-    // the stock column, left of the apps.
-    if (tray) {
-        core::Guard(L"Tray", [&] { StyleTray(tray); });
-    }
-    core::Guard(L"Apps piece", [&] { StyleAppsPiece(frame, (bool)tray, false, whole); });
+    StylePieces(frame, tray, false, whole);
     if (whole) {
         core::Guard(L"Tray fit", [&] { TrackTrayFit(frame); });
     }
@@ -4631,22 +4535,14 @@ void StyleSideFrame(FrameworkElement const& frame, HWND hwnd) {
             });
     }
 
-    // The tray goes to its row first, as in StyleFrame.
-    if (tray) {
-        core::Guard(L"Side tray", [&] { StyleSideTray(tray); });
-    }
-    core::Guard(L"Side apps piece", [&] {
-        StyleAppsPiece(frame, (bool)tray, true);
-        if (inside) {
-            // A tray inside the frame is drawn relative to the frame, past the
-            // RootGrid's margin: the margin goes on the frame instead.
-            if (auto rootGrid = core::ChildNamed(frame, L"RootGrid")) {
-                core::Set(rootGrid, FrameworkElement::MarginProperty(), box_value(Thickness{}));
+    StylePieces(frame, tray, true);
+    if (inside) {
+        core::Guard(L"Side tray gap", [&] {
+            if (auto item = TrayItemIn(frame)) {
+                CloseTrayGap(item, true);
             }
-            core::Set(frame, FrameworkElement::MarginProperty(),
-                      box_value(Turned(theme::kSoloMargin)));
-        }
-    });
+        });
+    }
     if (!SideStyled(hwnd)) {
         g_sideStyled.push_back(hwnd);
     }
@@ -4718,7 +4614,7 @@ void StyleRoot(XamlRoot const& root, HWND hwnd) {
         [](auto& e) {
             auto cls = winrt::get_class_name(e);
             if (cls == L"Taskbar.TaskListButton") {
-                core::Guard(L"Task button", [&] { StyleTaskButton(e); });
+                core::Guard(L"Task button", [&] { StyleTaskButton(e, false); });
             } else if (cls.starts_with(L"SystemTray.") &&
                        (cls.ends_with(L"IconView") || cls == L"SystemTray.CopilotIcon")) {
                 core::Guard(L"Tray icon", [&] { StyleIcon(e); });
@@ -4764,17 +4660,11 @@ void OnIconLoaded(FrameworkElement const& icon) {
                                  box_value(margin))) {
         return;  // styled already
     }
-    auto frame = core::ChildOfClass(core::Parent(trayFrame), L"Taskbar.TaskbarFrame");
-    if (side) {
-        if (frame) {
-            StyleSideTray(trayFrame);
-            StyleAppsPiece(frame, true, true);
-        }
-        return;
-    }
-    StyleTray(trayFrame);
-    if (frame) {
-        StyleAppsPiece(frame, true);
+    if (auto frame = core::ChildOfClass(core::Parent(trayFrame), L"Taskbar.TaskbarFrame")) {
+        StylePieces(frame, trayFrame, side != nullptr);
+    } else if (!side) {
+        PlaceTray(trayFrame, false);
+        StyleTrayPiece(trayFrame, false);
     }
 }
 
@@ -4782,52 +4672,70 @@ void Apply(HWND hwnd) {
     StyleRoot(core::TaskbarRoot(hwnd), hwnd);  // a side taskbar gets its column
 }
 
-// Taskbar thread, when only the style changed: the pieces and the task buttons are
-// drawn in it where they are, the rest of the pill left as it is.
-void Restyle() {
-    RemoveRims();
-    for (auto const& p : std::vector<Piece>(g_pieces)) {  // StylePiece notes them again
-        auto piece = p.element.get();
-        if (!piece) {
-            continue;
-        }
-        core::Guard(L"Piece restyle", [&] {
-            // A style without an outline sets none: the piece's own comes back first.
-            if (piece.try_as<Controls::Grid>()) {
-                core::Reset(piece, Controls::Grid::BorderBrushProperty());
-            } else if (piece.try_as<Controls::StackPanel>()) {
-                core::Reset(piece, Controls::StackPanel::BorderBrushProperty());
-            }
-            StylePiece(piece, p.margin, p.padding, p.border, p.corners, p.side);
-        });
-    }
+// The task buttons with their planes and the clock's size, as the style, the accent and
+// the theme are now.
+void RestyleButtons() {
     for (HWND hwnd : core::Taskbars()) {
         auto root = core::TaskbarRoot(hwnd);
         core::FindDescendant(
             root ? root.Content().try_as<FrameworkElement>() : nullptr,
             [](auto& e) {
-                if (winrt::get_class_name(e) == L"Taskbar.TaskListButton") {
-                    if (auto control = e.template try_as<Controls::Control>()) {
-                        core::Guard(L"Task button restyle", [&] { RoundTaskButton(control); });
-                    }
+                auto cls = winrt::get_class_name(e);
+                if (cls == L"Taskbar.TaskListButton") {
+                    core::Guard(L"Task button restyle", [&] { StyleTaskButton(e, false); });
+                } else if (cls.starts_with(L"SystemTray.") && cls.ends_with(L"IconView")) {
+                    core::Guard(L"Tray restyle", [&] { StyleIcon(e); });
                 }
                 return false;
             },
             40);
     }
+    // An open overflow's are in a tree of their own.
+    for (auto const& planed : std::vector(g_planed)) {
+        core::Guard(L"Task button restyle", [&] {
+            if (auto button = planed.button.get(); button && button.IsLoaded()) {
+                StyleTaskButton(button, false);
+            }
+        });
+    }
+}
+
+// Taskbar thread, when only the style or the accent changed: the pieces and what stands
+// on them are drawn in it where they are, the rest of the pill left as it is.
+void Restyle() {
+    struct Again {
+        FrameworkElement frame;
+        bool side, whole;
+    };
+    std::vector<Again> again;  // StylePieces notes them again
+    for (auto const& s : g_styled) {
+        if (auto frame = s.frame.get()) {
+            again.push_back({frame, s.side, s.whole});
+        }
+    }
+    for (auto const& [frame, side, whole] : again) {
+        StylePieces(frame, whole ? nullptr : TrayFrameNextTo(frame), side, whole);
+    }
+    RestyleButtons();
 }
 
 void Restore() {
-    g_pieces.clear();
+    for (auto const& planed : std::exchange(g_planed, {})) {
+        core::Guard(L"Planes off", [&] {
+            if (auto button = planed.button.get()) {
+                TakePlanes(button);
+            }
+        });
+    }
+    g_planedPruneAt = 64;
+    g_styled.clear();
     g_pendingLoads.clear();
     g_wholeLogs.clear();
     ReparentTrayItems();
     g_trayFits.clear();
     g_containers.clear();
     g_sideContainers.clear();
-    g_sideLines.clear();
     g_sideStyled.clear();
-    RemoveRims();
     RelightAll();
     RestoreRows();
     region::Clear();
@@ -4890,6 +4798,21 @@ Bar& BarOf(HWND hwnd) {
     auto& bar = g_bars.emplace_back();
     bar.hwnd = hwnd;
     return bar;
+}
+
+// The name of the widget whose element `e` is on that taskbar, or null.
+PCWSTR NameOf(HWND hwnd, FrameworkElement const& e) {
+    for (auto& bar : g_bars) {
+        if (bar.hwnd != hwnd) {
+            continue;
+        }
+        for (auto& item : bar.items) {
+            if (item.element == e) {
+                return item.name.c_str();
+            }
+        }
+    }
+    return nullptr;
 }
 
 // A place in the tray is a slot: a child index in a StackPanel, a column in a
@@ -5026,6 +4949,14 @@ void TakeFromTray(FrameworkElement const& host, bool rows = false) {
     ShiftColumns(grid, column, -1);
 }
 
+// Where a panel keeps to in the tray: in its middle, off the icons beside it.
+void PlaceHost(Controls::StackPanel const& host, Side side, bool upright) {
+    double before = side == Side::kStart ? 0 : kHostGap, after = side == Side::kStart ? kHostGap : 0;
+    host.Margin(upright ? Thickness{0, before, 0, after} : Thickness{before, 0, after, 0});
+    host.HorizontalAlignment(upright ? HorizontalAlignment::Center : HorizontalAlignment::Stretch);
+    host.VerticalAlignment(upright ? VerticalAlignment::Stretch : VerticalAlignment::Center);
+}
+
 Controls::StackPanel Host(Bar& bar, Side side) {
     auto& cached = bar.hosts[(int)side];
     if (auto host = cached.get(); host && core::Parent(host)) {
@@ -5072,27 +5003,9 @@ Controls::StackPanel Host(Bar& bar, Side side) {
     Controls::StackPanel host;
     host.Name(name);
     host.Spacing(8);
-    if (upright) {
-        host.Orientation(Controls::Orientation::Vertical);
-        host.HorizontalAlignment(HorizontalAlignment::Center);
-        if (side == Side::kStart) {
-            host.Margin({0, 0, 0, kHostGap});
-            InsertInTray(tray, 0, host, rows);
-        } else {
-            host.Margin({0, kHostGap, 0, 0});
-            InsertInTray(tray, EndSlot(tray, rows, true), host, rows);
-        }
-    } else {
-        host.Orientation(Controls::Orientation::Horizontal);
-        host.VerticalAlignment(VerticalAlignment::Center);
-        if (side == Side::kStart) {
-            host.Margin({0, 0, kHostGap, 0});
-            InsertInTray(tray, 0, host);
-        } else {
-            host.Margin({kHostGap, 0, 0, 0});
-            InsertInTray(tray, EndSlot(tray), host);
-        }
-    }
+    host.Orientation(upright ? Controls::Orientation::Vertical : Controls::Orientation::Horizontal);
+    PlaceHost(host, side, upright);
+    InsertInTray(tray, side == Side::kStart ? 0 : EndSlot(tray, rows, upright), host, rows);
     cached = host;
     for (auto& item : bar.items) {
         if (item.side == side) {
@@ -5556,28 +5469,37 @@ bool Unhide(FrameworkElement const& view) {
            core::Reset(view, prop);
 }
 
-void LanguageIcon(FrameworkElement const& iconView) {
+// What a view holds: the input indicator, the input mode or another input icon, content of
+// a kind the mod doesn't hide, or none yet.
+enum class InputIcon { kNone, kUnknown, kIndicator, kExtra };
+
+InputIcon InputIconOf(FrameworkElement const& iconView) {
     auto grid =
         Path(iconView, {L"ContainerGrid", L"ContentPresenter", L"ContentGrid"});
-    std::optional<bool> hide;
-    bool unknown = false;  // content of a kind not listed below
+    auto kind = InputIcon::kNone;
     // A view left empty, or whose content isn't there yet, has no content grid;
     // the visual tree can't count the children of nothing (E_INVALIDARG).
     if (grid) {
         core::FindChild(grid, [&](auto& child) {
-            unknown = true;
             auto cls = winrt::get_class_name(child);
-            if (cls == L"SystemTray.LanguageTextIconContent" ||
-                cls == L"SystemTray.LanguageImageIconContent") {
-                hide = S().hideLanguageBar;
-            } else if (cls == L"SystemTray.ImageIconContent") {
-                hide = S().hideLanguageExtras;
-            } else if (cls == L"SystemTray.TextIconContent") {
-                // The input mode shows as a glyph or as a plain letter (가, A).
-                hide = S().hideLanguageExtras;
-            }
-            return hide.has_value();
+            bool indicator =
+                cls == L"SystemTray.LanguageTextIconContent" || cls == L"SystemTray.LanguageImageIconContent";
+            // The input mode shows as a glyph or as a plain letter (가, A).
+            bool extra = cls == L"SystemTray.ImageIconContent" || cls == L"SystemTray.TextIconContent";
+            kind = indicator ? InputIcon::kIndicator : extra ? InputIcon::kExtra : InputIcon::kUnknown;
+            return indicator || extra;
         });
+    }
+    return kind;
+}
+
+void LanguageIcon(FrameworkElement const& iconView) {
+    auto kind = InputIconOf(iconView);
+    std::optional<bool> hide;
+    if (kind == InputIcon::kIndicator) {
+        hide = S().hideLanguageBar;
+    } else if (kind == InputIcon::kExtra) {
+        hide = S().hideLanguageExtras;
     }
     if (hide) {
         if (int looks = EndLanguageWait(iconView); looks >= 0) {
@@ -5596,7 +5518,7 @@ void LanguageIcon(FrameworkElement const& iconView) {
     if (!Media::VisualTreeHelper::GetChildrenCount(iconView) && Unhide(iconView)) {
         Wh_Log(L"Language icon %p: empty, shown for its content", winrt::get_abi(iconView));
     }
-    WaitForLanguageIcon(iconView, unknown);
+    WaitForLanguageIcon(iconView, kind == InputIcon::kUnknown);
 }
 
 // ---- control center: volume, network, battery ---------------------------------
@@ -5653,21 +5575,36 @@ void FixControlCenterSpacing(FrameworkElement const& panel) {
 // column) is laid out only once the button shows again, after the walk that
 // showed it; such a view is looked at again after the next layout passes.
 constexpr int kControlCenterWaits = 8;
-std::list<FrameworkElement::LayoutUpdated_revoker> g_controlCenterWaits;
+struct IconWait {
+    winrt::weak_ref<FrameworkElement> view;
+    FrameworkElement::LayoutUpdated_revoker layout;
+};
+using IconWaits = std::list<std::shared_ptr<IconWait>>;
+IconWaits g_controlCenterWaits, g_bellWaits;
+
+// A Loaded event and the tray walk can both see the same unfinished view. A callback queued
+// before Restore must not erase a new wait for that view.
+template <class F>
+void WaitForIcon(IconWaits& waiting, FrameworkElement const& view, F look) {
+    std::erase_if(waiting, [](auto& w) { return !w->view.get(); });
+    if (std::ranges::any_of(waiting, [&](auto& w) { return w->view.get() == view; })) return;
+    auto wait = std::make_shared<IconWait>();
+    wait->view = winrt::make_weak(view);
+    wait->layout = view.LayoutUpdated(winrt::auto_revoke, [&waiting, weak = std::weak_ptr(wait), look](auto&&, auto&&) {
+        auto wait = weak.lock();
+        if (!wait) return;
+        auto view = wait->view.get();
+        waiting.remove(wait);
+        if (view && !core::g_unloading) look(view);
+    });
+    waiting.push_back(std::move(wait));
+}
 
 void ControlCenterIcon(FrameworkElement const& iconView, int waits = 0);
 
 void WaitForControlCenterIcon(FrameworkElement const& iconView, int waits) {
-    auto it = g_controlCenterWaits.emplace(g_controlCenterWaits.end());
-    *it = iconView.LayoutUpdated(
-        winrt::auto_revoke, [it, waits, weak = winrt::make_weak(iconView)](auto&&, auto&&) {
-            auto view = weak.get();
-            int done = waits;
-            g_controlCenterWaits.erase(it);  // destroys this handler; locals only below
-            if (view && !core::g_unloading) {
-                core::Guard(L"Control center", [&] { ControlCenterIcon(view, done); });
-            }
-        });
+    WaitForIcon(g_controlCenterWaits, iconView,
+                [waits](auto const& view) { core::Guard(L"Control center", [&] { ControlCenterIcon(view, waits); }); });
 }
 
 void ControlCenterIcon(FrameworkElement const& iconView, int waits) {
@@ -5736,6 +5673,7 @@ void ControlCenterIcon(FrameworkElement const& iconView, int waits) {
     if (!panel.try_as<Controls::StackPanel>()) {
         return;
     }
+    std::erase_if(g_panels, [](auto& p) { return !p.panel.get(); });
     bool known = std::any_of(g_panels.begin(), g_panels.end(),
                              [&](auto& p) { return p.panel.get() == panel; });
     if (!known) {
@@ -5753,22 +5691,12 @@ void ControlCenterIcon(FrameworkElement const& iconView, int waits) {
 
 // ---- notification center: bell and clock ----------------------------------------
 
-std::list<FrameworkElement::LayoutUpdated_revoker> g_bellWaits;
-
 void BellIcon(FrameworkElement const& iconView);
 
 // When the clock is hidden the bell's content is recreated on every change;
 // wait for the next layout pass for it to show up.
 void WaitForBell(FrameworkElement const& iconView) {
-    auto it = g_bellWaits.emplace(g_bellWaits.end());
-    *it = iconView.LayoutUpdated(
-        winrt::auto_revoke, [it, weak = winrt::make_weak(iconView)](auto&&, auto&&) {
-            auto view = weak.get();
-            g_bellWaits.erase(it);  // destroys this handler; locals only below
-            if (view && !core::g_unloading) {
-                core::Guard(L"Bell", [&] { BellIcon(view); });
-            }
-        });
+    WaitForIcon(g_bellWaits, iconView, [](auto const& view) { core::Guard(L"Bell", [&] { BellIcon(view); }); });
 }
 
 bool HideBell(Icon icon) {
@@ -5946,10 +5874,25 @@ void SideClock(Controls::TextBlock const& time, HWND taskbar, bool seconds) {
         GetLocalTime(&now);
         swprintf_s(second, L"%02u", (unsigned)now.wSecond);
     }
-    g_clockLine = ClockText(seconds);
+    g_clockLine = seconds ? ClockText(true) : text;
     g_writingClock = true;
     core::Guard(L"Side clock", [&] {
         auto inlines = time.Inlines();
+        auto dim = [&] { return look::ToColor(look::Of(time.ActualTheme() == ElementTheme::Dark).dim); };
+        // Explorer's own Text write replaces the runs. Between those writes only the seconds usually change.
+        if (seconds && inlines.Size() == parts.size() * 2 + 1) {
+            auto rest = inlines.GetAt(inlines.Size() - 1).try_as<Documents::Run>();
+            auto brush = rest ? rest.Foreground().try_as<Media::SolidColorBrush>() : nullptr;
+            bool same = brush && brush.Color() == dim();
+            for (uint32_t i = 0; same && i < parts.size(); i++) {
+                auto run = inlines.GetAt(i * 2).try_as<Documents::Run>();
+                same = run && run.Text() == parts[i] && inlines.GetAt(i * 2 + 1).try_as<Documents::LineBreak>();
+            }
+            if (same) {
+                if (rest.Text() != second) rest.Text(second);
+                return;
+            }
+        }
         inlines.Clear();
         auto line = [&](PCWSTR words) {
             if (inlines.Size() > 0) {
@@ -5968,11 +5911,7 @@ void SideClock(Controls::TextBlock const& time, HWND taskbar, bool seconds) {
         }
         if (seconds) {
             auto rest = line(second);
-            bool dark = time.ActualTheme() == ElementTheme::Dark;
-            auto const& words = dew::On() ? dew::Words(dark)
-                                : dark    ? settings::theme::kUsageDark
-                                          : settings::theme::kUsageLight;
-            rest.Foreground(Media::SolidColorBrush(words.muted));
+            rest.Foreground(Media::SolidColorBrush(dim()));
         }
     });
     g_writingClock = false;
@@ -6168,6 +6107,9 @@ std::list<Return> g_returns;
 
 void OnIcon(FrameworkElement const& icon);
 
+// Told of the button that holds the network, sound and battery icons, once for each.
+void (*g_onControlCenter)(FrameworkElement const& button) = nullptr;
+
 void NoteReturn(FrameworkElement const& view) {
     std::erase_if(g_returns, [](auto& r) { return !r.view.get(); });
     if (std::any_of(g_returns.begin(), g_returns.end(),
@@ -6209,6 +6151,9 @@ void OnIcon(FrameworkElement const& icon) {
         LanguageIcon(icon);
     } else if (core::AncestorNamed(icon, L"ControlCenterButton")) {
         ControlCenterIcon(icon);
+        if (g_onControlCenter) {
+            g_onControlCenter(core::AncestorNamed(icon, L"ControlCenterButton"));
+        }
     } else if (core::AncestorNamed(icon, L"NotificationCenterButton")) {
         NotificationIcon(icon);
     }
@@ -6245,6 +6190,10 @@ void Restore() {
 
 }  // namespace tray
 
+namespace hooks {
+bool ViewApplied();
+}
+
 // ============================================================================
 namespace size {
 // ============================================================================
@@ -6259,6 +6208,7 @@ namespace theme = settings::theme;
 
 std::atomic<bool> g_applying;
 std::atomic<bool> g_pendingMeasure;
+std::atomic<bool> g_sized;
 std::atomic<int> g_hookCalls;
 HANDLE g_measured;  // set by the first frame measure after a change
 
@@ -6627,8 +6577,9 @@ void WINAPI TrayUI__HandleSettingChange_Hook(void* pThis,
                                              void* p4) {
     autohide::g_tray = pThis;
     TrayUI__HandleSettingChange_Original(pThis, p1, p2, p3, p4);
-    if (g_applying) {
+    if (g_applying && TrayUI__StuckTrayChange_Original) {
         TrayUI__StuckTrayChange_Original(pThis);
+        if (!core::g_unloading) g_sized = true;
     }
 }
 
@@ -6659,8 +6610,11 @@ UINT_PTR WINAPI SHAppBarMessage_Hook(DWORD message, PAPPBARDATA data) {
 
 // ---- Taskbar.View.dll: resources, icon height, frame height ------------------------
 
+using TaskbarFrame_GetMetrics_t = void*(WINAPI*)(void* pThis, void* metrics);
+TaskbarFrame_GetMetrics_t TaskbarFrame_GetMetrics_Original;
+
 void OverrideLookup(wf::IInspectable const* key, wf::IInspectable* value) {
-    if (core::g_unloading) {
+    if (core::g_unloading || !TaskbarFrame_GetMetrics_Original) {
         return;
     }
     auto name = key->try_as<winrt::hstring>();
@@ -6999,6 +6953,8 @@ using MeasureOverride_t = int(WINAPI*)(void* pThis, Size size, Size* result);
 MeasureOverride_t TaskbarFrame_MeasureOverride_Original;
 int WINAPI TaskbarFrame_MeasureOverride_Hook(void* pThis, Size size, Size* result) {
     g_hookCalls++;
+    // A bar created after startup can take the prepared height without a trigger.
+    if (!g_sized && g_height && !core::g_unloading) g_sized = true;
     // The XAML scale is known once the frame is in the tree, as it is here.
     core::Guard(L"Frame measure", [&] {
         auto frame = core::FromAbi(pThis);
@@ -7025,8 +6981,6 @@ void WINAPI TaskbarFrame_UpdateIsSmallFrame_Hook(void* pThis, bool small) {
 // TaskbarFrame keeps the button extents it looked up in OnApplyTemplate. The
 // overflow flyout looks them up again and fail-fasts unless the metrics extent
 // is one of them, so the metrics get the current extent.
-using TaskbarFrame_GetMetrics_t = void*(WINAPI*)(void* pThis, void* metrics);
-TaskbarFrame_GetMetrics_t TaskbarFrame_GetMetrics_Original;
 void* WINAPI TaskbarFrame_GetMetrics_Hook(void* pThis, void* metrics) {
     g_inGetMetrics = true;
     g_getMetricsIconHeight.reset();
@@ -7034,7 +6988,7 @@ void* WINAPI TaskbarFrame_GetMetrics_Hook(void* pThis, void* metrics) {
     g_inGetMetrics = false;
     auto iconHeight = g_getMetricsIconHeight;
     // 32 is the tablet posture, which isn't customized.
-    if (!iconHeight || *iconHeight == 32) {
+    if (!ResourceDictionary_Lookup_Original || !iconHeight || *iconHeight == 32) {
         return ret;
     }
     double width;
@@ -7135,6 +7089,11 @@ thread_local double g_customIconHeight;
 
 // Existing buttons keep the extents they looked up; they're rewritten here.
 void UpdateButtonExtents(void* pThis) {
+    // A partial port must not change only one of the extents the overflow
+    // flyout compares. The padding call relays the new widths to the panel.
+    if (!ResourceDictionary_Lookup_Original || !TaskbarFrame_GetMetrics_Original ||
+        !TaskListButton_UpdateButtonPadding_Original)
+        return;
     LONG offset = MediumExtentOffset();
     if (!offset) {
         return;
@@ -7485,9 +7444,11 @@ void SizeToggleButton(void* pThis) {
 }
 
 void CollectToggleButton(std::vector<WindhawkUtils::SYMBOL_HOOK>& list) {
-    list.push_back({{LR"(protected: virtual void __cdecl winrt::Taskbar::implementation::ExperienceToggleButton::UpdateButtonPadding(void))"},
-                    &ExperienceToggleButton_UpdateButtonPadding_Original,
-                    ExperienceToggleButton_UpdateButtonPadding_Hook});
+    list.push_back(
+        {{LR"(protected: virtual void __cdecl winrt::Taskbar::implementation::ExperienceToggleButton::UpdateButtonPadding(void))"},
+         &ExperienceToggleButton_UpdateButtonPadding_Original,
+         ExperienceToggleButton_UpdateButtonPadding_Hook,
+         true});
 }
 
 // ---- SystemTray.dll -----------------------------------------------------------------
@@ -8129,17 +8090,23 @@ void CollectTaskbarDll(std::vector<SH>& list) {
     list.push_back({{LR"(public: virtual void __cdecl TrayUI::GetMinSize(struct HMONITOR__ *,struct tagSIZE *))"},
                     &TrayUI_GetMinSize_Original, TrayUI_GetMinSize_Hook, true});
     list.push_back({{LR"(public: void __cdecl TrayUI::_StuckTrayChange(void))"},
-                    &TrayUI__StuckTrayChange_Original});
-    list.push_back({{LR"(public: void __cdecl TrayUI::_HandleSettingChange(struct HWND__ *,unsigned int,unsigned __int64,__int64))"},
-                    &TrayUI__HandleSettingChange_Original,
-                    TrayUI__HandleSettingChange_Hook});
+                    &TrayUI__StuckTrayChange_Original,
+                    nullptr,
+                    true});
+    list.push_back(
+        {{LR"(public: void __cdecl TrayUI::_HandleSettingChange(struct HWND__ *,unsigned int,unsigned __int64,__int64))"},
+         &TrayUI__HandleSettingChange_Original,
+         TrayUI__HandleSettingChange_Hook,
+         true});
 }
 
 void CollectTaskbarView(std::vector<SH>& list) {
-    list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_Foundation_Collections_IMap<struct winrt::Windows::UI::Xaml::ResourceDictionary,struct winrt::Windows::Foundation::IInspectable,struct winrt::Windows::Foundation::IInspectable>::Lookup(struct winrt::Windows::Foundation::IInspectable const &)const )",
-                     LR"(public: struct winrt::Windows::Foundation::IInspectable __cdecl winrt::impl::consume_Windows_Foundation_Collections_IMap<struct winrt::Windows::UI::Xaml::ResourceDictionary,struct winrt::Windows::Foundation::IInspectable,struct winrt::Windows::Foundation::IInspectable>::Lookup(struct winrt::Windows::Foundation::IInspectable const &)const )"},
-                    &ResourceDictionary_Lookup_Original,
-                    ResourceDictionary_Lookup_Hook});
+    list.push_back(
+        {{LR"(public: __cdecl winrt::impl::consume_Windows_Foundation_Collections_IMap<struct winrt::Windows::UI::Xaml::ResourceDictionary,struct winrt::Windows::Foundation::IInspectable,struct winrt::Windows::Foundation::IInspectable>::Lookup(struct winrt::Windows::Foundation::IInspectable const &)const )",
+          LR"(public: struct winrt::Windows::Foundation::IInspectable __cdecl winrt::impl::consume_Windows_Foundation_Collections_IMap<struct winrt::Windows::UI::Xaml::ResourceDictionary,struct winrt::Windows::Foundation::IInspectable,struct winrt::Windows::Foundation::IInspectable>::Lookup(struct winrt::Windows::Foundation::IInspectable const &)const )"},
+         &ResourceDictionary_Lookup_Original,
+         ResourceDictionary_Lookup_Hook,
+         true});
     list.push_back({{LR"(public: double __cdecl winrt::Taskbar::implementation::TaskbarConfiguration::GetIconHeightInViewPixels(void))"},
                     &GetIconHeightInViewPixels_Original,
                     GetIconHeightInViewPixels_Hook, true});
@@ -8153,8 +8120,12 @@ void CollectTaskbarView(std::vector<SH>& list) {
     list.push_back({{LR"(public: static double __cdecl winrt::Taskbar::implementation::TaskbarConfiguration::GetFrameSize(enum winrt::WindowsUdk::UI::Shell::TaskbarSize))"},
                     &TaskbarConfiguration_GetFrameSize_Original,
                     TaskbarConfiguration_GetFrameSize_Hook, true});
-    list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Taskbar::implementation::TaskbarFrame>::MaxHeight(double)const )"},
-                    &TaskbarFrame_MaxHeight_Original, nullptr, true});
+    list.push_back(
+        {{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Taskbar::implementation::TaskbarFrame>::MaxHeight(double)const )",
+          LR"(public: void __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Taskbar::implementation::TaskbarFrame>::MaxHeight(double)const )"},
+         &TaskbarFrame_MaxHeight_Original,
+         nullptr,
+         true});
     list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Taskbar::implementation::TaskbarFrame>::Height(double)const )",
                      LR"(public: void __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Taskbar::implementation::TaskbarFrame>::Height(double)const )"},
                     &TaskbarFrame_Height_Original, TaskbarFrame_Height_Hook, true});
@@ -8163,24 +8134,31 @@ void CollectTaskbarView(std::vector<SH>& list) {
     list.push_back({{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskbarController::UpdateFrameHeight(void))"},
                     &TaskbarController_UpdateFrameHeight_Original,
                     TaskbarController_UpdateFrameHeight_Hook, true});
-    list.push_back({{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::Taskbar::implementation::TaskbarFrame,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::MeasureOverride(struct winrt::Windows::Foundation::Size,struct winrt::Windows::Foundation::Size *))"},
-                    &TaskbarFrame_MeasureOverride_Original,
-                    TaskbarFrame_MeasureOverride_Hook});
+    list.push_back(
+        {{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::Taskbar::implementation::TaskbarFrame,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::MeasureOverride(struct winrt::Windows::Foundation::Size,struct winrt::Windows::Foundation::Size *))"},
+         &TaskbarFrame_MeasureOverride_Original,
+         TaskbarFrame_MeasureOverride_Hook,
+         true});
     list.push_back({{LR"(public: void __cdecl winrt::Taskbar::implementation::TaskbarFrame::UpdateIsSmallFrame(bool))"},
                     &TaskbarFrame_UpdateIsSmallFrame_Original,
                     TaskbarFrame_UpdateIsSmallFrame_Hook, true});
     list.push_back({{LR"(public: struct winrt::Taskbar::implementation::TaskbarFrameMetrics __cdecl winrt::Taskbar::implementation::TaskbarFrame::GetMetrics(void)const )"},
                     &TaskbarFrame_GetMetrics_Original, TaskbarFrame_GetMetrics_Hook,
                     true});
-    list.push_back({{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::UpdateButtonPadding(void))"},
-                    &TaskListButton_UpdateButtonPadding_Original,
-                    TaskListButton_PostureHook<&TaskListButton_UpdateButtonPadding_Original>});
-    list.push_back({{LR"(public: void __cdecl winrt::Taskbar::implementation::TaskListButton::OverlayIcon(struct winrt::Windows::Storage::Streams::IRandomAccessStream const &))"},
-                    &TaskListButton_OverlayIcon_Original,
-                    TaskListButton_OverlayIcon_Hook});
+    list.push_back(
+        {{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::UpdateButtonPadding(void))"},
+         &TaskListButton_UpdateButtonPadding_Original,
+         TaskListButton_PostureHook<&TaskListButton_UpdateButtonPadding_Original>,
+         true});
+    list.push_back(
+        {{LR"(public: void __cdecl winrt::Taskbar::implementation::TaskListButton::OverlayIcon(struct winrt::Windows::Storage::Streams::IRandomAccessStream const &))"},
+         &TaskListButton_OverlayIcon_Original,
+         TaskListButton_OverlayIcon_Hook,
+         true});
     list.push_back({{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::UpdateBadge(void))"},
                     &TaskListButton_UpdateBadge_Original,
-                    TaskListButton_PostureHook<&TaskListButton_UpdateBadge_Original>});
+                    TaskListButton_PostureHook<&TaskListButton_UpdateBadge_Original>,
+                    true});
     list.push_back({{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::UpdateMultiWindowClip(void))"},
                     &TaskListButton_UpdateMultiWindowClip_Original,
                     TaskListButton_PostureHook<&TaskListButton_UpdateMultiWindowClip_Original>,
@@ -8205,8 +8183,12 @@ void CollectTaskbarView(std::vector<SH>& list) {
     list.push_back({{LR"(public: void __cdecl winrt::Taskbar::implementation::ExperienceToggleButton::IconHeight(double))"},
                     &ExperienceToggleButton_IconHeight_set_Original, nullptr, true});
     g_sizesToggles = true;
-    list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Microsoft::UI::Xaml::Controls::ProgressBar>::Width(double)const )"},
-                    &ProgressBar_Width_Original, ProgressBar_Width_Hook, true});
+    list.push_back(
+        {{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Microsoft::UI::Xaml::Controls::ProgressBar>::Width(double)const )",
+          LR"(public: void __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::Microsoft::UI::Xaml::Controls::ProgressBar>::Width(double)const )"},
+         &ProgressBar_Width_Original,
+         ProgressBar_Width_Hook,
+         true});
     list.push_back({{LR"(void __cdecl winrt::impl::consume_general<struct winrt::Windows::UI::Xaml::IFrameworkElement,struct winrt::Microsoft::UI::Xaml::Controls::ProgressBar,int (__cdecl winrt::impl::abi<struct winrt::Windows::UI::Xaml::IFrameworkElement,void>::type::*)(double) noexcept,double &>(struct winrt::Microsoft::UI::Xaml::Controls::ProgressBar const *,int (__cdecl winrt::impl::abi<struct winrt::Windows::UI::Xaml::IFrameworkElement,void>::type::*)(double) noexcept,double &))"},
                     &ProgressBar_SetDouble_Original, ProgressBar_SetDouble_Hook, true});
 }
@@ -8218,9 +8200,12 @@ void CollectSystemTray(std::vector<SH>& list) {
     list.push_back({{LR"(private: void __cdecl winrt::SystemTray::implementation::SystemTraySecondaryController::UpdateFrameSize(void))"},
                     &SystemTraySecondaryController_UpdateFrameSize_Original,
                     SystemTraySecondaryController_UpdateFrameSize_Hook, true});
-    list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::SystemTrayFrame>::Height(double)const )"},
-                    &SystemTrayFrame_Height_Original, SystemTrayFrame_Height_Hook,
-                    true});
+    list.push_back(
+        {{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::SystemTrayFrame>::Height(double)const )",
+          LR"(public: void __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::SystemTrayFrame>::Height(double)const )"},
+         &SystemTrayFrame_Height_Original,
+         SystemTrayFrame_Height_Hook,
+         true});
     list.push_back({{LR"(void __cdecl winrt::impl::consume_general<struct winrt::Windows::UI::Xaml::IFrameworkElement,struct winrt::SystemTray::SystemTrayFrame,int (__cdecl winrt::impl::abi<struct winrt::Windows::UI::Xaml::IFrameworkElement,void>::type::*)(double) noexcept,double &>(struct winrt::SystemTray::SystemTrayFrame const *,int (__cdecl winrt::impl::abi<struct winrt::Windows::UI::Xaml::IFrameworkElement,void>::type::*)(double) noexcept,double &))"},
                     &SystemTrayFrame_SetDouble_Original, SystemTrayFrame_SetDouble_Hook,
                     true});
@@ -8230,9 +8215,12 @@ void CollectSystemTray(std::vector<SH>& list) {
     list.push_back({{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::SystemTrayFrame,struct winrt::SystemTray::ISystemTrayFrame>::GetShowDesktopButtonColumnWidth(double *))"},
                     &SystemTrayFrame_GetShowDesktopButtonColumnWidth_Original,
                     SystemTrayFrame_GetShowDesktopButtonColumnWidth_Hook, true});
-    list.push_back({{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::implementation::SystemTrayFrame>::Height(void)const )"},
-                    &SystemTrayFrame_Height_get_Original,
-                    SystemTrayFrame_Height_get_Hook, true});
+    list.push_back(
+        {{LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::implementation::SystemTrayFrame>::Height(void)const )",
+          LR"(public: double __cdecl winrt::impl::consume_Windows_UI_Xaml_IFrameworkElement<struct winrt::SystemTray::implementation::SystemTrayFrame>::Height(void)const )"},
+         &SystemTrayFrame_Height_get_Original,
+         SystemTrayFrame_Height_get_Hook,
+         true});
     list.push_back({{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::SystemTrayFrame,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::MeasureOverride(struct winrt::Windows::Foundation::Size,struct winrt::Windows::Foundation::Size *))"},
                     &SystemTrayFrame_MeasureOverride_Original,
                     SystemTrayFrame_MeasureOverride_Hook, true});
@@ -8287,25 +8275,34 @@ void InstallWin32() {
 
 // ---- applying -------------------------------------------------------------------------
 
+bool CanSize() {
+    // Without the complete trigger chain Windows keeps its native thickness.
+    // Sending the change and waiting for a measure otherwise stalls startup.
+    return hooks::ViewApplied() && TaskbarFrame_MeasureOverride_Original &&
+           TaskbarConfiguration_GetFrameSize_Original && TrayUI__StuckTrayChange_Original &&
+           TrayUI__HandleSettingChange_Original;
+}
+
 // Asks the taskbar to recompute its size and waits for the frame to be measured
 // with it. Not on the taskbar thread: the measure happens there.
 void Trigger(HWND taskbar) {
     // The event first: a measure between the two would take the flag and leave
     // its signal to be cleared, and the wait would run out. One there now only
     // ends the wait early.
-    ResetEvent(g_measured);
-    g_pendingMeasure = true;
+    bool wait = CanSize() && g_measured && ResetEvent(g_measured);
+    g_pendingMeasure = wait;
     // TrayUI::_HandleSettingChange, which then calls _StuckTrayChange.
     SendMessage(taskbar, WM_SETTINGCHANGE, SPI_SETLOGICALDPIOVERRIDE, 0);
     // Side taskbar: with every taskbar at a side no frame takes the height, so no
     // measure is waited for.
-    if (!core::AllSide() && WaitForSingleObject(g_measured, 10000) != WAIT_OBJECT_0) {
+    if (wait && !core::AllSide() && WaitForSingleObject(g_measured, 10000) != WAIT_OBJECT_0) {
         Wh_Log(L"No measure after the size change");
     }
     g_pendingMeasure = false;
 }
 
 void Apply(int height) {
+    if (!CanSize()) return;
     height = std::max(height, 2);
     g_iconRoom = height;
     HWND taskbar = core::PrimaryTaskbar();
@@ -8337,6 +8334,7 @@ void Apply(int height) {
     // The buttons that exist take the icon height only when told; a side
     // taskbar's sizes follow (RefreshSide).
     core::RunOn(taskbar, [] {
+        if (!core::g_unloading) g_sized = true;
         RefreshIcons();
         RefreshSide();
     });
@@ -8359,7 +8357,7 @@ void ApplySettings() {
 // width of the frame it had, and the window stays wider than it is tall, so it is
 // never taken for a side one. ApplySettings then gives the height as at any change.
 void NoteHeight() {
-    if (!g_height) {
+    if (CanSize() && !g_height) {
         g_iconRoom = g_height = std::max(settings::g.size.taskbarHeight, 2);
         Wh_Log(L"Taskbar thickness %d set before the edges are applied", g_height);
     }
@@ -8368,7 +8366,7 @@ void NoteHeight() {
 void Unapply() {
     // Nothing to put back where this run never sized the taskbar: as when its hooks
     // could not go in, where no measure would come to wait for either.
-    if (!g_height && !g_originalHeight) {
+    if (!g_sized.exchange(false)) {
         return;
     }
     Apply(g_originalHeight ? g_originalHeight : 48);
@@ -8386,6 +8384,7 @@ void WaitForHooks() {
 namespace start {
 bool LauncherAhead();
 bool IsLauncher(HWND hwnd);
+void HearFront(HWND window, DWORD at);
 }  // namespace start
 
 namespace panels {
@@ -8563,6 +8562,12 @@ void Cancel(HWND hwnd) {
     }
 }
 
+void ForgetTaskbar(HWND hwnd) {
+    Cancel(hwnd);
+    g_collapsed.erase(hwnd);
+    std::erase(g_outAtApply, hwnd);
+}
+
 // The region code clips only a shown taskbar: a hidden one keeps just a strip
 // on the screen, which must stay for the pointer.
 bool Collapsed(HWND hwnd) {
@@ -8584,6 +8589,7 @@ void SetCollapsed(HWND hwnd, bool collapsed) {
         it->second = collapsed;
         // Outside explorer's expand/collapse call.
         core::Post([hwnd] {
+            if (!g_collapsed.contains(hwnd)) return;
             region::OnWindowMoved(hwnd);
             if (g_onCollapsedChanged) {
                 g_onCollapsedChanged(hwnd);
@@ -8605,13 +8611,12 @@ void NoteWindowPos(HWND hwnd) {
     }
 }
 
-
-void CALLBACK OnTimer(HWND hwnd, UINT, UINT_PTR id, DWORD) {
-    KillTimer(hwnd, id);
+void OnTimer(HWND hwnd) {
     auto it = g_pending.find(hwnd);
     if (it == g_pending.end()) {
         return;
     }
+    KillTimer(hwnd, kTimerId);
     Pending p = it->second;
     g_pending.erase(it);
     if (!Ready(hwnd)) {
@@ -8647,10 +8652,10 @@ bool Decide(void* coordinator, HWND hwnd, int reason) {
         Cancel(hwnd);
         return false;
     }
-    if (delay > 0) {
+    if (delay > 0 && core::g_dropsTimer && core::Attach(hwnd)) {
         g_pending[hwnd] = {coordinator, reason};
-        // Replaces a pending timer of this window.
-        if (SetTimer(hwnd, kTimerId, delay, OnTimer)) {
+        // KillTimer leaves queued WM_TIMER messages behind. They must not carry a DLL address.
+        if (SetTimer(hwnd, kTimerId, delay, nullptr)) {
             return true;
         }
         g_pending.erase(hwnd);
@@ -8916,8 +8921,6 @@ void SendBackIn() {
 
 // Taskbar thread only.
 HWINEVENTHOOK g_foregroundHook;
-DWORD g_hookThread;           // the thread that set the hook
-HWINEVENTHOOK g_leftoverHook;  // a hook UnhookWinEvent refused
 HWND g_heldOut;   // the taskbar kept out
 HWND g_launcher;  // the launcher window it is kept out for
 bool g_reRevealQueued;
@@ -8940,8 +8943,20 @@ HWND TaskbarFor(HWND window) {
     return TaskbarOnMonitor(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY));
 }
 
-// The hide check runs on from where it is; the primary's is started again in
-// case something stopped it while the taskbar was held.
+// A taskbar that was held out: the hide check runs on from where it is, the primary's
+// started again in case something stopped it meanwhile. It (a secondary's under the same
+// id, see DropsTimer) looks now rather than a tick later, so the taskbar goes in, and the
+// island back, as what held it goes.
+void LetIn(HWND hwnd) {
+    if (!IsWindow(hwnd) || Collapsed(hwnd)) {
+        return;
+    }
+    if (!core::IsSecondary(hwnd)) {
+        ResumeAutoHide(hwnd);
+    }
+    PostMessage(hwnd, WM_TIMER, kTrayHideTimer, 0);
+}
+
 void ReleaseHeld() {
     HWND hwnd = std::exchange(g_heldOut, nullptr);
     g_launcher = nullptr;
@@ -8950,15 +8965,7 @@ void ReleaseHeld() {
         return;
     }
     core::DiagLine(L"Bloom release %p", hwnd);
-    if (IsWindow(hwnd) && !Collapsed(hwnd)) {
-        if (!core::IsSecondary(hwnd)) {
-            ResumeAutoHide(hwnd);
-        }
-        // The launcher is gone: the hide check (a secondary's under the same
-        // id, see DropsTimer) looks now rather than a tick later, so the
-        // taskbar goes in (and the island back) as it closes.
-        PostMessage(hwnd, WM_TIMER, kTrayHideTimer, 0);
-    }
+    LetIn(hwnd);
 }
 
 // Holds the taskbar of the launcher's monitor while the launcher is in front,
@@ -9063,9 +9070,7 @@ bool CloseCenter() {
 }
 
 void EndCenter() {
-    if (g_centerTimer) {
-        KillTimer(nullptr, std::exchange(g_centerTimer, 0));
-    }
+    core::g_timers.Cancel(g_centerTimer);
     HWND taskbar = std::exchange(g_centerTaskbar, nullptr);
     if (std::exchange(g_center, nullptr)) {
         core::DiagLine(L"Notification center lets go %p", taskbar);
@@ -9125,7 +9130,7 @@ void EvaluateCenter() {
     HWND taskbar = TaskbarOnMonitor(MonitorFromRect(&panel, MONITOR_DEFAULTTOPRIMARY));
     g_center = front;
     g_centerTaskbar = taskbar;
-    g_centerTimer = g_centerTaskbar ? SetTimer(nullptr, 0, kCenterLookMs, CenterTick) : 0;
+    g_centerTimer = g_centerTaskbar ? core::g_timers.Start(kCenterLookMs, CenterTick) : 0;
     core::DiagLine(L"Notification center holds %p", g_centerTaskbar);
 }
 
@@ -9177,9 +9182,7 @@ UINT_PTR g_frontTimer;
 int g_frontLooks;
 
 void EndFrontLook() {
-    if (g_frontTimer) {
-        KillTimer(nullptr, std::exchange(g_frontTimer, 0));
-    }
+    core::g_timers.Cancel(g_frontTimer);
 }
 
 // True when it is settled: the focus moved on, or there is nothing to do.
@@ -9230,7 +9233,7 @@ void EvaluateTaskbarFront(HWND front) {
     }
     if (!MoveFocusFromTaskbar()) {
         g_frontLooks = kFrontLooks;
-        g_frontTimer = SetTimer(nullptr, 0, kFrontLookMs, FrontLook);
+        g_frontTimer = core::g_timers.Start(kFrontLookMs, FrontLook);
     }
 }
 
@@ -9279,9 +9282,7 @@ HWND g_launcherNamed;  // the launcher named in front while it wasn't yet
 int g_launcherLooks;
 
 void EndLauncherLook() {
-    if (g_launcherTimer) {
-        KillTimer(nullptr, std::exchange(g_launcherTimer, 0));
-    }
+    core::g_timers.Cancel(g_launcherTimer);
     g_launcherNamed = nullptr;
 }
 
@@ -9299,8 +9300,10 @@ void CALLBACK LauncherLook(HWND, UINT, UINT_PTR, DWORD) {
     });
 }
 
-void CALLBACK OnForeground(HWINEVENTHOOK, DWORD, HWND window, LONG, LONG, DWORD, DWORD) {
-    core::Guard(L"Bloom launcher", [window] {
+void CALLBACK OnForeground(HWINEVENTHOOK, DWORD, HWND window, LONG, LONG, DWORD, DWORD at) {
+    if (core::g_unloading) return;
+    core::Guard(L"Bloom launcher", [window, at] {
+        start::HearFront(window, at);
         core::Post([window] {
             EvaluateForeground();
             EvaluateCenter();
@@ -9312,7 +9315,7 @@ void CALLBACK OnForeground(HWINEVENTHOOK, DWORD, HWND window, LONG, LONG, DWORD,
             if (Active() && start::IsLauncher(window)) {
                 g_launcherNamed = window;
                 g_launcherLooks = kLauncherLooks;
-                g_launcherTimer = SetTimer(nullptr, 0, kLauncherLookMs, LauncherLook);
+                g_launcherTimer = core::g_timers.Start(kLauncherLookMs, LauncherLook);
             }
         });
     });
@@ -9344,6 +9347,10 @@ void KeepHeldOut(HWND hwnd) {
 // tick through. A secondary tray's check is taken to use TrayUI's timer id;
 // were it another, KeepHeldOut brings it out a bounded number of times.
 bool DropsTimer(HWND hwnd, UINT_PTR id) {
+    if (id == kTimerId) {
+        OnTimer(hwnd);
+        return true;
+    }
     if (id == kTrayHideTimer && CenterHolds(hwnd)) {
         return true;
     }
@@ -9363,31 +9370,22 @@ void WatchLauncher() {
         return;
     }
     // Out of context: called on this thread, which unhooks it in Restore.
-    g_foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
-                                       nullptr, OnForeground, 0, 0, WINEVENT_OUTOFCONTEXT);
+    g_foregroundHook = bloom::events::Watch(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, OnForeground);
     if (!g_foregroundHook) {
         Wh_Log(L"Auto-hide: foreground hook failed");
         return;
     }
-    g_hookThread = GetCurrentThreadId();
-    core::g_dropsTimer = DropsTimer;
     // A launcher already in front: looked at once, after the work the apply
     // posts (its SendBackIn), as the posted work runs in order.
     core::Post([] { core::Post(EvaluateForeground); });
 }
 
 void UnwatchLauncher() {
-    core::g_dropsTimer = nullptr;
     EndCenter();
     EndLauncherLook();
     EndFrontLook();
     g_front = g_frontBefore = nullptr;
-    if (HWINEVENTHOOK hook = std::exchange(g_foregroundHook, nullptr)) {
-        if (!UnhookWinEvent(hook)) {
-            g_leftoverHook = hook;
-            Wh_Log(L"Auto-hide: foreground unhook failed (%lu)", GetLastError());
-        }
-    }
+    if (bloom::events::Drop(g_foregroundHook)) g_foregroundHook = nullptr;
     if (core::g_unloading) {
         // The tray's own check, never stopped, takes it in.
         g_heldOut = g_launcher = nullptr;
@@ -9396,22 +9394,8 @@ void UnwatchLauncher() {
     }
 }
 
-// Wh_ModUninit, after the taskbar thread's work: a hook still set (its unhook
-// failed or never ran there) is tried once more, as the callback's code goes.
-void UnhookLeftover() {
-    for (HWINEVENTHOOK* slot : {&g_foregroundHook, &g_leftoverHook}) {
-        if (HWINEVENTHOOK hook = std::exchange(*slot, nullptr)) {
-            BOOL done = UnhookWinEvent(hook);
-            DWORD error = done ? 0 : GetLastError();
-            Wh_Log(L"Auto-hide: foreground unhook at unload %d (%lu), hook thread %lu, here %lu",
-                   done, error, g_hookThread, GetCurrentThreadId());
-        }
-    }
-}
-
 // The taskbar a tray call is for (1 the primary's TrayUI, 2 a CSecondaryTray);
-// null if it isn't known yet. g_collapsed keeps the windows of taskbars that
-// are gone (a monitor went), which no longer pass as taskbars.
+// null if it isn't known yet.
 HWND TrayTaskbar(int tray, void* pThis) {
     for (auto& [h, collapsed] : g_collapsed) {
         if (core::IsTaskbarWindow(h) &&
@@ -9839,19 +9823,23 @@ void Apply(HWND taskbar) {
         core::DiagLine(L"Secondary tray %p: %p", taskbar, SecondaryTrayOf(taskbar));
     }
     core::g_onTaskbarMoved = NoteWindowPos;
+    core::g_onAutoHideGone = ForgetTaskbar;
+    core::g_dropsTimer = DropsTimer;
     WatchLauncher();
     NoteWindowPos(taskbar);
     SetDurations();
-    if (!LooksHidden(taskbar)) {
+    if (!core::IsSecondary(taskbar) && !LooksHidden(taskbar) && g_outAtApply.empty()) {
         g_outAtApply.push_back(taskbar);
         core::DiagLine(L"Out at apply %p", taskbar);
         // Once the apply's calls are done; it looks at the window again then.
-        core::Post(SendBackIn);
+        if (!core::Post(SendBackIn)) g_outAtApply.clear();
     }
 }
 
 void Restore() {
     core::g_onTaskbarMoved = nullptr;
+    core::g_onAutoHideGone = nullptr;
+    core::g_dropsTimer = nullptr;
     UnwatchLauncher();
     for (auto& [hwnd, pending] : g_pending) {
         KillTimer(hwnd, kTimerId);
@@ -9870,23 +9858,30 @@ void Restore() {
 
 }  // namespace autohide
 
+// The song's window, built on the folder popup further down.
+namespace song_window {
+void Toggle(HWND taskbar, FrameworkElement const& anchor);
+void Refresh(bool art);
+void Close();
+}  // namespace song_window
+
 // ============================================================================
 namespace media {
 // ============================================================================
-// F6: the current media session's art, title and transport buttons. One
-// worker thread owns every GSMTC object; the event handlers only flag what
-// changed and wake it, so bursts collapse into one refresh, and the taskbar
-// thread only gets the finished snapshot.
+// F6: the current media session's art, title, place in the song and transport
+// buttons. One worker thread owns every GSMTC object; the event handlers only
+// flag what changed and wake it, so bursts collapse into one refresh, and the
+// taskbar thread only gets the finished snapshot.
 
-namespace theme = settings::theme;
+namespace wm = winrt::Windows::Media;
 namespace wmc = winrt::Windows::Media::Control;
 namespace wss = winrt::Windows::Storage::Streams;
 using winrt::box_value;
 
 // What the worker should look at again.
-constexpr uint32_t kSession = 1, kProps = 2, kPlayback = 4, kResend = 8;
-// Button commands.
-constexpr uint32_t kPrevious = 1, kToggle = 2, kNext = 4;
+constexpr uint32_t kSession = 1, kProps = 2, kPlayback = 4, kResend = 8, kTimeline = 16;
+// Button commands. kSeek goes to g_seek, kRepeat to the next way of repeating.
+constexpr uint32_t kPrevious = 1, kToggle = 2, kNext = 4, kShuffle = 8, kRepeat = 16, kSeek = 32;
 constexpr uint64_t kMaxArtBytes = 8 << 20;
 
 // ---- worker -------------------------------------------------------------------
@@ -9896,6 +9891,7 @@ HANDLE g_wake;  // auto-reset
 std::atomic<bool> g_stop;
 std::atomic<uint32_t> g_dirty;
 std::atomic<uint32_t> g_commands;
+std::atomic<double> g_seek;     // a share of the song
 std::atomic<int> g_signalling;  // Signal calls in progress, for Stop
 std::atomic<int> g_handlers;    // event handlers the sources still hold, for Stop
 std::mutex g_opLock;            // g_op
@@ -9936,14 +9932,21 @@ auto Wait(Op const& op) {
     return op.get();
 }
 
+enum class Repeat { kOff, kAll, kOne };
+
 struct Snapshot {
     bool visible = false;
+    winrt::hstring app;  // the player's app ID
     winrt::hstring title, artist;
     bool playing = false;
-    bool canPrevious = false, canToggle = false, canNext = false;
+    bool canPrevious = false, canToggle = false, canNext = false, canSeek = false;
+    std::optional<bool> shuffle;   // none where the player does not take it
+    std::optional<Repeat> repeat;  // the same
+    bloom::SongPlace place;
     bool artChanged = false;
     wss::IRandomAccessStream art{nullptr};  // null with artChanged: no art
     wss::IBuffer artBytes{nullptr};         // the same art, for the island
+    std::shared_ptr<const bloom::ground::Pixels> ground;  // what its window lies on
 };
 
 void Show(Snapshot const& s);
@@ -9965,10 +9968,12 @@ struct Watcher {
     wmc::GlobalSystemMediaTransportControlsSessionManager manager{nullptr};
     winrt::event_token sessionsChanged{}, currentChanged{};
     wmc::GlobalSystemMediaTransportControlsSession session{nullptr};
-    winrt::event_token propsChanged{}, playbackChanged{};
+    winrt::event_token propsChanged{}, playbackChanged{}, timelineChanged{};
     winrt::hstring title, artist;
     uint64_t artHash = 0;  // of the art the widget shows, 0 for none
     bool shown = false;
+    bloom::SongPlace place;          // the one that was shown last,
+    int64_t told = 0, position = 0;  // and what the player had said for it
 
     // Also on the way out of an exception: no subscription may outlive the
     // worker.
@@ -10004,9 +10009,15 @@ struct Watcher {
             core::Guard(L"Media playback unsubscribe",
                         [&] { session.PlaybackInfoChanged(playbackChanged); });
         }
+        if (session && timelineChanged.value) {
+            core::Guard(L"Media timeline unsubscribe", [&] { session.TimelinePropertiesChanged(timelineChanged); });
+        }
         session = next;
         propsChanged = {};
         playbackChanged = {};
+        timelineChanged = {};
+        place = {};
+        told = position = 0;
         if (!session) {
             return;
         }
@@ -10015,6 +10026,9 @@ struct Watcher {
         });
         playbackChanged = session.PlaybackInfoChanged([ref = HandlerRef()](auto&&, auto&&) {
             core::Guard(L"Media playback changed", [] { Signal(kPlayback, 0); });
+        });
+        timelineChanged = session.TimelinePropertiesChanged([ref = HandlerRef()](auto&&, auto&&) {
+            core::Guard(L"Media timeline changed", [] { Signal(kTimeline, 0); });
         });
     }
 };
@@ -10025,6 +10039,33 @@ uint64_t Hash(const uint8_t* p, uint32_t n) {
         h = (h ^ p[i]) * 1099511628211ull;
     }
     return h ? h : 1;
+}
+
+// What the song's window lies on, worked out of its art. Null when that cannot be read.
+std::shared_ptr<const bloom::ground::Pixels> GroundOf(wss::IBuffer const& bytes) {
+    using winrt::com_ptr;
+    constexpr UINT kSide = bloom::ground::kSide;
+    com_ptr<IWICImagingFactory> wic;
+    com_ptr<IWICStream> stream;
+    com_ptr<IWICBitmapDecoder> decoder;
+    com_ptr<IWICBitmapFrameDecode> frame;
+    com_ptr<IWICBitmapScaler> small;
+    com_ptr<IWICFormatConverter> plain;
+    bloom::ground::Pixels cover(kSide * kSide);
+    if (!bytes ||
+        FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_IWICImagingFactory,
+                                wic.put_void())) ||
+        FAILED(wic->CreateStream(stream.put())) || FAILED(stream->InitializeFromMemory(bytes.data(), bytes.Length())) ||
+        FAILED(wic->CreateDecoderFromStream(stream.get(), nullptr, WICDecodeMetadataCacheOnDemand, decoder.put())) ||
+        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(wic->CreateBitmapScaler(small.put())) ||
+        FAILED(small->Initialize(frame.get(), kSide, kSide, WICBitmapInterpolationModeFant)) ||
+        FAILED(wic->CreateFormatConverter(plain.put())) ||
+        FAILED(plain->Initialize(small.get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                 WICBitmapPaletteTypeMedianCut)) ||
+        FAILED(plain->CopyPixels(nullptr, kSide * 4, kSide * kSide * 4, reinterpret_cast<BYTE*>(cover.data())))) {
+        return nullptr;
+    }
+    return std::make_shared<const bloom::ground::Pixels>(bloom::ground::Song(cover));
 }
 
 // Puts the art into `s` when it differs from what's shown. The bytes are
@@ -10062,7 +10103,31 @@ void ReadArt(Watcher& w,
         s.artChanged = true;
         s.art = copy;
         s.artBytes = raw;
+        s.ground = GroundOf(raw);
     }
+}
+
+// Where the song is now. A player that is paused or goes on often says nothing new of the place:
+// it is then where it had come to by itself.
+bloom::SongPlace PlaceOf(Watcher& w, bool playing, double rate) {
+    constexpr int64_t kLate = 24 * 3600 * 10'000'000ll;  // said longer ago than any song lasts: not a time at all
+    auto line = w.session ? w.session.GetTimelineProperties() : nullptr;
+    if (!line) return {};
+    auto seconds = [](wf::TimeSpan t) { return std::chrono::duration<double>(t).count(); };
+    int64_t now = core::FileTimeNow(), told = line.LastUpdatedTime().time_since_epoch().count(),
+            position = line.Position().count();
+    bloom::SongPlace place{.begin = seconds(line.StartTime()), .rate = rate, .playing = playing};
+    place.length = std::max(0.0, seconds(line.EndTime()) - place.begin);
+    if (told == w.told && position == w.position && place.length == w.place.length) {
+        place.at = w.place.Now(now);
+        place.told = now;
+    } else {
+        place.at = seconds(line.Position()) - place.begin;
+        place.told = told > 0 && told <= now && now - told < kLate ? told : now;
+    }
+    w.told = told;
+    w.position = position;
+    return place;
 }
 
 void Refresh(Watcher& w, uint32_t dirty) {
@@ -10095,6 +10160,21 @@ void Refresh(Watcher& w, uint32_t dirty) {
                           (s.playing ? controls.IsPauseEnabled()
                                      : controls.IsPlayEnabled());
             s.canNext = controls.IsNextEnabled();
+            s.canSeek = controls.IsPlaybackPositionEnabled();
+            if (auto on = info.IsShuffleActive(); on && controls.IsShuffleEnabled()) s.shuffle = on.Value();
+            if (auto how = info.AutoRepeatMode(); how && controls.IsRepeatEnabled()) {
+                s.repeat = how.Value() == wm::MediaPlaybackAutoRepeatMode::List    ? Repeat::kAll
+                           : how.Value() == wm::MediaPlaybackAutoRepeatMode::Track ? Repeat::kOne
+                                                                                   : Repeat::kOff;
+            }
+        }
+        if (s.visible) {
+            auto rate = info.PlaybackRate();
+            auto place = PlaceOf(w, s.playing, rate && rate.Value() > 0 ? rate.Value() : 1);
+            // Told again and again what is known already: nothing to show.
+            if (dirty == kTimeline && w.shown && w.place.Tells(place, core::FileTimeNow())) return;
+            s.place = w.place = place;
+            s.app = w.session.SourceAppUserModelId();
         }
     }
 
@@ -10105,6 +10185,7 @@ void Refresh(Watcher& w, uint32_t dirty) {
         w.shown = false;
         w.artHash = 0;
         w.title = w.artist = {};
+        w.place = {};
         s.artChanged = true;  // drops the bitmap
     } else {
         if (!w.shown || (dirty & kProps)) {
@@ -10149,6 +10230,26 @@ void Send(Watcher& w, uint32_t commands) {
     }
     if (commands & kNext) {
         w.session.TrySkipNextAsync();
+    }
+    if (commands & kSeek && w.place.Known()) {
+        w.session.TryChangePlaybackPositionAsync(
+            int64_t((w.place.begin + w.place.length * std::clamp(g_seek.load(), 0.0, 1.0)) * 1e7));
+    }
+    if (commands & (kShuffle | kRepeat)) {
+        auto info = w.session.GetPlaybackInfo();
+        if (!info) return;
+        if (commands & kShuffle) {
+            auto on = info.IsShuffleActive();
+            w.session.TryChangeShuffleActiveAsync(!(on && on.Value()));
+        }
+        if (commands & kRepeat) {
+            using Mode = wm::MediaPlaybackAutoRepeatMode;
+            auto how = info.AutoRepeatMode();
+            Mode now = how ? how.Value() : Mode::None;
+            w.session.TryChangeAutoRepeatModeAsync(now == Mode::None   ? Mode::List
+                                                   : now == Mode::List ? Mode::Track
+                                                                       : Mode::None);
+        }
     }
 }
 
@@ -10210,238 +10311,283 @@ DWORD WINAPI Worker(void* module) {
 }
 
 // ---- widget (taskbar thread) ------------------------------------------------------
+// The song's cover with its place in the song round it, and its title over its artist; under
+// the pointer the three keys stand in their place. A press anywhere else on it opens the
+// song's window (song_window), and so does the cover alone on a side taskbar.
+
+namespace ui = bloom::ui;
+
+// What the widget and the song's window show, with the art of the last snapshot that had one.
+[[clang::no_destroy]] Snapshot g_now;
 
 // One per taskbar: a XAML element lives in one tree.
 struct Ui {
     HWND taskbar = nullptr;
-    bool upright = false;  // a side taskbar's: the art over three buttons
-    FrameworkElement root{nullptr};
-    FrameworkElement info{nullptr};  // art and title, carries the tooltip
+    // What it was made for; made anew where that is another (Fits).
+    bool upright = false;  // a side taskbar's: the cover alone
+    bool dark = false;
+    double height = 0;
+    bloom::UsageShape gauge{};
+    int maxWidth = 0;
+
+    Controls::Grid root{nullptr};
+    ui::Dial dial;
     Controls::Border art{nullptr};
-    Controls::TextBlock title{nullptr};
-    Controls::Button buttons[3]{nullptr, nullptr, nullptr};
-    winrt::event_token clicks[3]{};
+    Controls::StackPanel names{nullptr}, keys{nullptr};
+    Controls::TextBlock title{nullptr}, artist{nullptr};
+    ui::Button previous, toggle, next;
+    ui::Handlers handlers;
     std::wstring tip;
     int playing = -1;
+    bool pointed = false, focused = false, keyed = false;  // the keys show
 };
 
 [[clang::no_destroy]] std::list<Ui> g_uis;
 std::vector<HWND> g_taskbars;  // applied, between Apply and Restore
 
-// Side taskbar: the art over the three buttons stacked, the title only in
-// the tooltip; the buttons as wide and a little lower than in the row.
-constexpr int kSideButtonHeight = 24;
+// The widget's height, in the pill with a little room over and under it, and what is in it as parts of that.
+constexpr double kCellHigh = 40, kCellRoom = 4, kCellLeast = 24;
+constexpr double kDialShare = 34.0 / 40, kArtShare = 25.0 / 40, kKeyShare = 32.0 / 40;
 
-// `themed`: theme brushes from the taskbar's resources; without them the
-// stock control colors stay. `upright`: a side taskbar's, the art over the buttons.
-std::wstring WidgetXaml(bool themed, bool upright) {
-    namespace t = theme;
-    auto n = [](int v) { return std::to_wstring(v); };
-    auto brush = [&](PCWSTR attribute, PCWSTR key, PCWSTR plain) {
-        std::wstring value = themed ? std::wstring(L"{ThemeResource ") + key + L"}"
-                                    : std::wstring(plain ? plain : L"");
-        return value.empty() ? std::wstring()
-                             : std::wstring(L" ") + attribute + L"=\"" + value + L"\"";
-    };
-    constexpr PCWSTR kGlyphFont = L"Segoe Fluent Icons, Segoe MDL2 Assets";
-    std::wstring radius = n(t::kMediaArtRadius);
-
-    std::wstring xaml =
-        L"<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\""
-        L" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\""
-        // Last in the pill (after the clock): no divider or padding of its
-        // own, the pill's end padding follows.
-        + std::wstring(upright ? L" HorizontalAlignment=\"Center\">" : L" VerticalAlignment=\"Center\">") +
-        L"<Border.Resources>"
-        L"<Style x:Key=\"PillMediaButton\" TargetType=\"Button\">"
-        L"<Setter Property=\"Width\" Value=\"" + n(t::kMediaButtonWidth) + L"\"/>"
-        L"<Setter Property=\"Height\" Value=\"" +
-        n(upright ? kSideButtonHeight : t::kMediaButtonHeight) + L"\"/>"
-        L"<Setter Property=\"Padding\" Value=\"0\"/>"
-        // A button keeps to the left of a column wider than it (the art's)
-        // unless set to its middle.
-        L"<Setter Property=\"HorizontalAlignment\" Value=\"Center\"/>"
-        L"<Setter Property=\"FontFamily\" Value=\"" + kGlyphFont + L"\"/>"
-        L"<Setter Property=\"FontSize\" Value=\"" + n(t::kMediaGlyphSize) + L"\"/>" +
-        (themed ? L"<Setter Property=\"Foreground\""
-                  L" Value=\"{ThemeResource TextFillColorPrimaryBrush}\"/>"
-                : L"") +
-        L"<Setter Property=\"Template\"><Setter.Value>"
-        L"<ControlTemplate TargetType=\"Button\">"
-        L"<Grid Background=\"Transparent\">"
-        L"<VisualStateManager.VisualStateGroups>"
-        L"<VisualStateGroup x:Name=\"CommonStates\">"
-        L"<VisualState x:Name=\"Normal\"/>"
-        L"<VisualState x:Name=\"PointerOver\"><VisualState.Setters>"
-        L"<Setter Target=\"Glyph.Foreground\" Value=\"" + t::kMediaHover + L"\"/>"
-        L"</VisualState.Setters></VisualState>"
-        L"<VisualState x:Name=\"Pressed\"><VisualState.Setters>"
-        L"<Setter Target=\"Glyph.Foreground\" Value=\"" + t::kMediaHover + L"\"/>"
-        L"<Setter Target=\"Glyph.Opacity\" Value=\"0.7\"/>"
-        L"</VisualState.Setters></VisualState>"
-        L"<VisualState x:Name=\"Disabled\"><VisualState.Setters>"
-        L"<Setter Target=\"Glyph.Opacity\" Value=\"0.35\"/>"
-        L"</VisualState.Setters></VisualState>"
-        L"</VisualStateGroup>"
-        L"</VisualStateManager.VisualStateGroups>"
-        L"<ContentPresenter x:Name=\"Glyph\" HorizontalAlignment=\"Center\""
-        L" VerticalAlignment=\"Center\" Content=\"{TemplateBinding Content}\""
-        L" FontFamily=\"{TemplateBinding FontFamily}\""
-        L" FontSize=\"{TemplateBinding FontSize}\""
-        L" Foreground=\"{TemplateBinding Foreground}\"/>"
-        L"</Grid>"
-        L"</ControlTemplate>"
-        L"</Setter.Value></Setter>"
-        L"</Style>"
-        L"</Border.Resources>" +
-        std::wstring(upright ? L"<StackPanel Orientation=\"Vertical\" HorizontalAlignment=\"Center\">"
-                             : L"<StackPanel Orientation=\"Horizontal\">") +
-        std::wstring(upright ? L"<StackPanel x:Name=\"Info\" Orientation=\"Vertical\""
-                               L" HorizontalAlignment=\"Center\" Margin=\"0,0,0,4\""
-                               L" Background=\"Transparent\">"
-                             : L"<StackPanel x:Name=\"Info\" Orientation=\"Horizontal\" Spacing=\"8\""
-                               L" Margin=\"0,0,4,0\" Background=\"Transparent\">") +
-        // The art covers the placeholder note; a failed decode leaves it showing.
-        L"<Grid Width=\"" + n(t::kMediaArtSize) + L"\" Height=\"" + n(t::kMediaArtSize) +
-        L"\" CornerRadius=\"" + radius + L"\"" +
-        brush(L"Background", L"ControlFillColorSecondaryBrush", L"#26808080") +
-        L">"
-        L"<TextBlock Text=\"&#xE8D6;\" FontFamily=\"" + kGlyphFont +
-        L"\" FontSize=\"14\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"" +
-        brush(L"Foreground", L"TextFillColorSecondaryBrush", nullptr) +
-        L"/>"
-        L"<Border x:Name=\"Art\" CornerRadius=\"" + radius + L"\"/>"
-        L"</Grid>"
-        L"<TextBlock x:Name=\"Title\" VerticalAlignment=\"Center\" FontSize=\"" +
-        n(t::kMediaTitleSize) +
-        L"\" TextWrapping=\"NoWrap\" TextTrimming=\"CharacterEllipsis\" MaxLines=\"1\"" +
-        std::wstring(upright ? L" Visibility=\"Collapsed\"" : L"") +
-        brush(L"Foreground", L"TextFillColorPrimaryBrush", nullptr) +
-        L"/>"
-        L"</StackPanel>"
-        L"<Button x:Name=\"Previous\" Style=\"{StaticResource PillMediaButton}\""
-        L" Content=\"&#xE892;\" AutomationProperties.Name=\"이전\"/>"
-        L"<Button x:Name=\"Toggle\" Style=\"{StaticResource PillMediaButton}\""
-        L" Content=\"&#xE768;\" AutomationProperties.Name=\"재생/일시정지\"/>"
-        L"<Button x:Name=\"Next\" Style=\"{StaticResource PillMediaButton}\""
-        L" Content=\"&#xE893;\" AutomationProperties.Name=\"다음\"/>"
-        L"</StackPanel>"
-        L"</Border>";
-    return xaml;
+double CellHeight() {
+    return std::round(std::clamp(look::PillHeight() - 2 * kCellRoom, kCellLeast, kCellHigh));
 }
 
-FrameworkElement LoadWidget(bool upright) {
-    for (bool themed : {true, false}) {
-        try {
-            return Markup::XamlReader::Load(winrt::hstring(WidgetXaml(themed, upright)))
-                .as<FrameworkElement>();
-        } catch (...) {
-            Wh_Log(L"Media widget (%s) failed: %08X",
-                   themed ? L"themed" : L"plain", winrt::to_hresult());
-        }
-    }
-    return nullptr;
+bool Fits(Ui const& ui) {
+    return ui.upright == core::IsSide(ui.taskbar) && ui.height == CellHeight() && ui.gauge == bloom::g_gauge &&
+           ui.maxWidth == settings::g.media.maxWidth;
 }
+
+Ui* UiOf(HWND taskbar) {
+    auto it = std::ranges::find(g_uis, taskbar, &Ui::taskbar);
+    return it == g_uis.end() ? nullptr : &*it;
+}
+
+// The keys in place of the words, or the words again.
+void ShowKeys(Ui& ui) {
+    bool on = !ui.upright && (ui.pointed || ui.focused);
+    if (!ui.keys || on == std::exchange(ui.keyed, on)) return;
+    ui.keys.IsHitTestVisible(on);
+    ui.keys.Opacity(on ? 1 : 0);
+    ui.names.Opacity(on ? 0 : 1);
+    ui::EaseOut(ui.keys, L"Opacity", on ? 0 : 1, on ? 1 : 0, bloom::motion::kQuickMs, true);
+    ui::EaseOut(ui.names, L"Opacity", on ? 1 : 0, on ? 0 : 1, bloom::motion::kQuickMs, true);
+}
+
+void Rebuild(HWND taskbar);
 
 Ui* Build(HWND taskbar) {
-    bool upright = core::IsSide(taskbar);
-    auto root = LoadWidget(upright);
-    if (!root) {
-        return nullptr;
-    }
-    auto part = [&](PCWSTR name) { return root.FindName(name); };
-    Ui ui;
+    auto content =
+        core::TaskbarRoot(taskbar) ? core::TaskbarRoot(taskbar).Content().try_as<FrameworkElement>() : nullptr;
+    Ui& ui = g_uis.emplace_back();
     ui.taskbar = taskbar;
-    ui.upright = upright;
+    ui.upright = core::IsSide(taskbar);
+    ui.dark = !content || content.ActualTheme() != ElementTheme::Light;
+    ui.height = CellHeight();
+    ui.gauge = bloom::g_gauge;
+    ui.maxWidth = settings::g.media.maxWidth;
+    auto const& look = look::Of(ui.dark);
+    auto tones = look::TonesOf(ui.dark);
+    const double high = ui.height, round = high * kDialShare;
+
+    Controls::Grid root;
     ui.root = root;
-    ui.info = part(L"Info").as<FrameworkElement>();
-    ui.art = part(L"Art").as<Controls::Border>();
-    ui.title = part(L"Title").as<Controls::TextBlock>();
-    const PCWSTR names[] = {L"Previous", L"Toggle", L"Next"};
-    for (int i = 0; i < 3; i++) {
-        ui.buttons[i] = part(names[i]).as<Controls::Button>();
+    root.Height(high);
+    root.Background(ui::Brush(0u));  // takes the pointer between its parts too
+    root.HorizontalAlignment(HorizontalAlignment::Center);
+    root.VerticalAlignment(VerticalAlignment::Center);
+    auto plate = ui::MakePlate({}, bloom::Corner(look, float(high)), -1, high);
+    root.Children().Append(plate.root);
+
+    // ── the cover in its dial ──
+    ui.dial = ui::MakeDial(look, look.text, round, high * 0.06, ui::kSmallDialStrokes);
+    double side = std::round(high * kArtShare);
+    auto seat = ui::Box(side / 2, look.plane2);
+    seat.Width(side);
+    seat.Height(side);
+    seat.Child(ui::Glyph(L"\uE8D6", std::round(side * 0.48), look.dim));  // until there is a cover, or without one
+    ui.art = ui::Box(side / 2, 0);
+    ui.art.Width(side);
+    ui.art.Height(side);
+    ui.dial.root.Children().Append(seat);
+    ui.dial.root.Children().Append(ui.art);
+    for (auto const& e : {seat, ui.art}) {
+        e.HorizontalAlignment(HorizontalAlignment::Center);
+        e.VerticalAlignment(VerticalAlignment::Center);
     }
-    ui.title.MaxWidth(settings::g.media.maxWidth);
-    const uint32_t commands[] = {kPrevious, kToggle, kNext};
-    for (int i = 0; i < 3; i++) {
-        uint32_t command = commands[i];
-        ui.clicks[i] = ui.buttons[i].Click([command](auto&&, auto&&) {
-            core::Guard(L"Media button", [&] { Signal(0, command); });
+
+    HWND own = taskbar;
+    auto open = [own] {
+        core::Guard(L"Song window", [&] {
+            if (Ui* ui = UiOf(own)) song_window::Toggle(own, ui->root);
         });
+    };
+    if (ui.upright) {
+        root.Width(high);
+        root.Children().Append(ui.dial.root);
+    } else {
+        // ── the words and the keys, in one place as wide as the wider of them ──
+        constexpr double kGap = 9, kEnd = 10, kBetweenKeys = 2;
+        const double key = std::round(high * kKeyShare), before = (high - round) / 2;
+        const float large = std::min(13.0f, float(high * 0.35)), small = std::min(11.5f, float(high * 0.31));
+        ui.title = ui::Text(L"", large, look.text, 600);
+        ui.artist = ui::Text(L"", small, look.dim);
+        ui.title.LineHeight(std::round(large * 1.3));
+        ui.artist.LineHeight(std::round(small * 1.25));
+        ui.names = ui::VStack(0);
+        for (auto const& words : {ui.title, ui.artist}) {
+            words.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+            words.MaxWidth(ui.maxWidth);
+            ui.names.Children().Append(words);
+        }
+        ui.names.VerticalAlignment(VerticalAlignment::Center);
+        ui.names.HorizontalAlignment(HorizontalAlignment::Left);
+        ui.names.IsHitTestVisible(false);
+
+        ui.keys = ui::HStack(kBetweenKeys);
+        ui.keys.VerticalAlignment(VerticalAlignment::Center);
+        ui.keys.HorizontalAlignment(HorizontalAlignment::Right);
+        ui.keys.Margin({0, 0, -(kEnd - before), 0});  // the last key ends where the plate's end is round
+        auto put = [&](PCWSTR glyph, std::wstring const& tip, uint32_t command) {
+            auto b = ui::MakeButton(
+                ui.handlers, look, tones, ui::Kind::kGhost, glyph, L"",
+                [command] { core::Guard(L"Media button", [&] { Signal(0, command); }); }, key);
+            b.glyph.FontSize(std::round(key * 0.44));
+            b.root.Opacity(1);
+            ui::SetTip(look, b.root, tip);
+            ui.keys.Children().Append(b.root);
+            return b;
+        };
+        ui.previous = put(L"\uE892", Tr(L"이전", L"Previous"), kPrevious);
+        ui.toggle = put(L"\uE768", Tr(L"재생/일시정지", L"Play/pause"), kToggle);
+        ui.next = put(L"\uE893", Tr(L"다음", L"Next"), kNext);
+        ui.keys.Opacity(0);
+        ui.keys.IsHitTestVisible(false);
+
+        auto place = Controls::Grid();
+        place.Children().Append(ui.names);
+        place.Children().Append(ui.keys);
+        auto row = ui::Columns({0, 0}, kGap);
+        row.Margin({before, 0, kEnd, 0});
+        row.Children().Append(ui.dial.root);
+        row.Children().Append(ui::InColumn(place, 1));
+        root.Children().Append(row);
     }
-    return &g_uis.emplace_back(std::move(ui));
+
+    // ── what the pointer and the keys do ──
+    ui::OnClick(ui.handlers, root, open);
+    auto point = [own, plate, over = bloom::Flat(look.plane1)](bool in) {
+        core::Guard(L"Media pointer", [&] {
+            Ui* ui = UiOf(own);
+            if (!ui) return;
+            ui->pointed = in;
+            plate.Paint(in ? over : bloom::Fill{});
+            ShowKeys(*ui);
+        });
+    };
+    ui::OnHover(ui.handlers, root, [point] { point(true); }, [point] { point(false); });
+    auto focus = [own](bool in) {
+        core::Guard(L"Media focus", [&] {
+            if (Ui* ui = UiOf(own)) ui->focused = in, ShowKeys(*ui);
+        });
+    };
+    ui::Keep(ui.handlers, root.GotFocus(winrt::auto_revoke, [focus](auto&&, auto&&) { focus(true); }));
+    ui::Keep(ui.handlers, root.LostFocus(winrt::auto_revoke, [focus](auto&&, auto&&) { focus(false); }));
+    // Attaching to a taskbar can change the initial theme without raising ActualThemeChanged: both are looked at.
+    auto themed = [own](auto&&, auto&&) {
+        core::Post([own] {
+            Ui* ui = UiOf(own);
+            if (ui && ui->root && ui->dark != (ui->root.ActualTheme() != ElementTheme::Light)) Rebuild(own);
+        });
+    };
+    ui::Keep(ui.handlers, root.Loaded(winrt::auto_revoke, themed));
+    ui::Keep(ui.handlers, root.ActualThemeChanged(winrt::auto_revoke, themed));
+    return &ui;
 }
 
 // Removed here, not when XAML lets go of the buttons, which may be after the
 // mod is gone.
 void Release(Ui& ui) {
-    for (int i = 0; i < 3; i++) {
-        core::Guard(L"Media button revoke", [&] { ui.buttons[i].Click(ui.clicks[i]); });
-    }
-    core::Guard(L"Media art release", [&] { ui.art.Background(nullptr); });
+    ui.handlers.clear();
+    if (ui.art) core::Guard(L"Media art release", [&] { ui.art.Background(nullptr); });
 }
 
-void SetArt(Ui& ui, wss::IRandomAccessStream const& stream) {
-    if (!stream) {
-        ui.art.Background(nullptr);
-        return;
-    }
+// The cover as a brush, decoded as large as it is shown: XAML decodes at that size times the DPI
+// scale. Not awaited; one that cannot be read leaves what lies under it.
+Media::Brush ArtBrush(wss::IRandomAccessStream const& stream, double side) {
+    if (!stream) return nullptr;
     Media::Imaging::BitmapImage bitmap;
-    // Logical pixels: XAML decodes at the shown size times the DPI scale.
     bitmap.DecodePixelType(Media::Imaging::DecodePixelType::Logical);
-    bitmap.DecodePixelHeight(theme::kMediaArtSize);
-    // Not awaited; a failed decode leaves the placeholder.
-    bitmap.SetSourceAsync(stream);
+    bitmap.DecodePixelHeight(int(side));
+    // A stream of its own: each bitmap reads from where its stream is.
+    bitmap.SetSourceAsync(stream.CloneStream());
     Media::ImageBrush brush;
     brush.Stretch(Media::Stretch::UniformToFill);
     brush.ImageSource(bitmap);
-    ui.art.Background(brush);
+    return brush;
 }
 
-void ShowOn(HWND taskbar, Snapshot const& s) {
-    auto it = std::ranges::find(g_uis, taskbar, &Ui::taskbar);
-    // A taskbar that turned since its widget was made gets one of its new form.
-    if (it != g_uis.end() && it->upright != core::IsSide(taskbar)) {
-        widgets::Remove(taskbar, L"media");
-        Release(*it);
-        g_uis.erase(it);
-        it = g_uis.end();
-    }
-    if (!s.visible) {
-        widgets::Remove(taskbar, L"media");
-        if (it != g_uis.end()) {
-            SetArt(*it, nullptr);
-        }
-        return;
-    }
-    Ui* p = it != g_uis.end() ? &*it : Build(taskbar);
-    if (!p) {
-        return;
-    }
-    auto& ui = *p;
-    ui.title.Text(s.title);
+void Dress(Ui& ui, bool art) {
+    constexpr double kPaused = 0.5;
+    Snapshot const& s = g_now;
     std::wstring tip(s.title);
-    if (!s.artist.empty()) {
-        tip += (tip.empty() ? L"" : L"\n") + std::wstring(s.artist);
+    if (!s.artist.empty()) tip += (tip.empty() ? L"" : L"\n") + std::wstring(s.artist);
+    if (ui.title) {
+        ui.title.Text(s.title);
+        ui.artist.Text(s.artist);
+        ui.artist.Visibility(s.artist.empty() ? Visibility::Collapsed : Visibility::Visible);
+        ui.previous.Enable(s.canPrevious);
+        ui.toggle.Enable(s.canToggle);
+        ui.next.Enable(s.canNext);
     }
     if (tip != ui.tip) {
         ui.tip = tip;
-        Controls::ToolTipService::SetToolTip(
-            ui.info, tip.empty() ? nullptr : box_value(winrt::hstring(tip)));
+        ui::SetTip(look::Of(ui.dark), ui.dial.root, tip);
+        Automation::AutomationProperties::SetName(ui.root, tip);
     }
     if (ui.playing != (int)s.playing) {
         ui.playing = s.playing;
-        ui.buttons[1].Content(
-            box_value(winrt::hstring(s.playing ? L"\uE769" : L"\uE768")));
+        if (ui.toggle.glyph) ui.toggle.glyph.Text(s.playing ? L"\uE769" : L"\uE768");
+        ui.art.Opacity(s.playing ? 1 : kPaused);  // a song at rest is seen without a key of its own
     }
-    ui.buttons[0].IsEnabled(s.canPrevious);
-    ui.buttons[1].IsEnabled(s.canToggle);
-    ui.buttons[2].IsEnabled(s.canNext);
-    if (s.artChanged) {
-        // A stream of its own: each bitmap reads from where its stream is.
-        SetArt(ui, s.art ? s.art.CloneStream() : nullptr);
+    if (art) ui.art.Background(ArtBrush(s.art, ui.art.Width()));
+    ui.dial.Set(s.place.Share(core::FileTimeNow()));
+}
+
+void ShowOn(HWND taskbar, bool art) {
+    Ui* ui = UiOf(taskbar);
+    if (ui && !Fits(*ui)) {
+        widgets::Remove(taskbar, L"media");
+        Release(*ui);
+        g_uis.remove_if([&](Ui const& u) { return &u == ui; });
+        ui = nullptr;
     }
-    widgets::Add(taskbar, L"media", 10, ui.root, widgets::Side::kEnd);
+    if (!g_now.visible) {
+        widgets::Remove(taskbar, L"media");
+        if (ui) ui->art.Background(nullptr);
+        return;
+    }
+    if (!ui) {
+        ui = Build(taskbar);
+        art = true;
+    }
+    Dress(*ui, art);
+    widgets::Add(taskbar, L"media", 10, ui->root, widgets::Side::kEnd);
+}
+
+void Rebuild(HWND taskbar) {
+    if (std::ranges::find(g_taskbars, taskbar) == g_taskbars.end()) return;
+    if (Ui* ui = UiOf(taskbar)) {
+        widgets::Remove(taskbar, L"media");
+        Release(*ui);
+        g_uis.remove_if([&](Ui const& u) { return &u == ui; });
+    }
+    ShowOn(taskbar, true);
+}
+
+// The style, the accent or the shape of the gauges is another one.
+void Restyle() {
+    for (HWND taskbar : g_taskbars) core::Guard(L"Media colours", [&] { Rebuild(taskbar); });
 }
 
 // Drops the widgets of taskbars that are gone.
@@ -10457,6 +10603,29 @@ void Prune() {
     }
 }
 
+// ---- the place in the song, moved on while it plays
+
+UINT_PTR g_tick = 0;
+UINT g_tickMs = 0;
+
+void Tick(HWND, UINT, UINT_PTR, DWORD) {
+    core::Guard(L"Media tick", [] {
+        int64_t now = core::FileTimeNow();
+        for (Ui& ui : g_uis)
+            if (IsWindow(ui.taskbar) && !autohide::LooksHidden(ui.taskbar)) ui.dial.Set(g_now.place.Share(now));
+    });
+}
+
+void SetTick() {
+    constexpr int kSteps = 100;  // about the small dial's way round, in DIPs
+    bool on = g_now.visible && g_now.playing && g_now.place.Known() && !g_uis.empty();
+    UINT ms = on ? bloom::SongTickMs(g_now.place.length, kSteps) : 0;
+    if (ms == g_tickMs && (g_tick || !ms)) return;
+    core::g_timers.Cancel(g_tick);
+    g_tickMs = ms;
+    if (ms) g_tick = core::g_timers.Start(ms, Tick);
+}
+
 void Show(Snapshot const& s) {
     if (g_taskbars.empty()) {
         return;
@@ -10464,10 +10633,17 @@ void Show(Snapshot const& s) {
     if (g_onShow) {
         core::Guard(L"Media island", [&] { g_onShow(s); });
     }
+    auto art = g_now.art;
+    auto ground = g_now.ground;
+    g_now = s;
+    g_now.artBytes = nullptr;  // the island's; what stays of the art is one copy
+    if (!s.artChanged) g_now.art = art, g_now.ground = ground;
     Prune();
     for (HWND taskbar : g_taskbars) {
-        core::Guard(L"Media widget", [&] { ShowOn(taskbar, s); });
+        core::Guard(L"Media widget", [&] { ShowOn(taskbar, s.artChanged); });
     }
+    SetTick();
+    core::Guard(L"Song window", [&] { song_window::Refresh(s.artChanged); });
 }
 
 // ---- lifecycle --------------------------------------------------------------------
@@ -10498,7 +10674,6 @@ void Start() {
     }
 }
 
-// A side taskbar's widget is the upright one (Build).
 void Apply(HWND taskbar) {
     if (!taskbar || std::ranges::find(g_taskbars, taskbar) != g_taskbars.end()) {
         return;
@@ -10510,6 +10685,9 @@ void Apply(HWND taskbar) {
 }
 
 void Restore() {
+    core::Guard(L"Song window", song_window::Close);
+    core::g_timers.Cancel(g_tick);
+    g_tickMs = 0;
     for (HWND taskbar : g_taskbars) {
         widgets::Remove(taskbar, L"media");
     }
@@ -10518,6 +10696,7 @@ void Restore() {
         Release(ui);
     }
     g_uis.clear();
+    g_now = {};
 }
 
 void Stop() {
@@ -11062,32 +11241,24 @@ bool Fresh(Model const& m, Account const& a, int64_t now) {
     return m.online && !a.signedOut && Age(a, now) <= FreshSeconds(a);
 }
 
-// The weekly limit: in a file with keys the one keyed "week" (all models),
-// never a model's own week, else the longest unkeyed window of a week or
-// more; in an older file the longest window, the later one on a tie.
-const Limit* Weekly(Account const& a) {
-    bool keyed =
-        std::ranges::any_of(a.limits, [](Limit const& l) { return !l.key.empty(); });
-    if (keyed) {
-        auto it = std::ranges::find(a.limits, std::wstring_view(L"week"), &Limit::key);
-        if (it != a.limits.end()) {
-            return &*it;
-        }
-    }
-    constexpr int kWeekMins = 7 * 24 * 60;
+// The limit a meter shows unless another is chosen: in a file with keys the one keyed "week"
+// (all models), else the longest one, the later on a tie. Never a model's own: an account with
+// a 5-hour limit alone shows that.
+const Limit* MainLimit(Account const& a) {
     const Limit* best = nullptr;
     for (auto const& l : a.limits) {
-        if (keyed && (!l.key.empty() || l.mins < kWeekMins)) {
-            continue;
+        if (l.key == L"week") {
+            return &l;
         }
-        if (!best || l.mins >= best->mins) {
+        bool models = l.key.starts_with(L"week-") || l.key.starts_with(L"session-");
+        if (!models && (!best || l.mins >= best->mins)) {
             best = &l;
         }
     }
     return best;
 }
 
-// The limit chosen for the account, else the weekly one.
+// The limit chosen for the account, else the main one.
 const Limit* BarLimit(Account const& a) {
     if (!a.bar.empty()) {
         auto it = std::ranges::find(a.limits, a.bar, &Limit::key);
@@ -11095,7 +11266,7 @@ const Limit* BarLimit(Account const& a) {
             return &*it;
         }
     }
-    return Weekly(a);
+    return MainLimit(a);
 }
 
 // Whether the numbers count what is left: Bloom's choice, until a right-click on
@@ -11130,7 +11301,9 @@ struct Value {
     }
 
     std::wstring Text() const {
-        return kind == kNumber ? Figure() + L"\u00A0%" + (left ? L" 남음" : L"") : Figure();
+        if (kind != kNumber) return Figure();
+        std::wstring shown = Figure() + L"\u00A0%";
+        return left ? Tr(L"{0} 남음", L"{0} left", shown) : shown;
     }
 };
 
@@ -11159,30 +11332,30 @@ std::wstring Duration(int64_t seconds) {
     int64_t mins = seconds / 60;
     int64_t days = mins / 1440, hours = mins % 1440 / 60;
     if (days > 0) {
-        return std::to_wstring(days) + L"일" +
-               (hours ? L" " + std::to_wstring(hours) + L"시간" : L"");
+        return hours ? Tr(L"{0}일 {1}시간", L"{0}d {1}h", std::to_wstring(days), std::to_wstring(hours))
+                     : Tr(L"{0}일", L"{0}d", std::to_wstring(days));
     }
     if (hours > 0) {
-        return std::to_wstring(hours) + L"시간" +
-               (mins % 60 ? L" " + std::to_wstring(mins % 60) + L"분" : L"");
+        return mins % 60 ? Tr(L"{0}시간 {1}분", L"{0}h {1}m", std::to_wstring(hours), std::to_wstring(mins % 60))
+                         : Tr(L"{0}시간", L"{0}h", std::to_wstring(hours));
     }
-    return std::to_wstring(mins) + L"분";
+    return Tr(L"{0}분", L"{0}m", std::to_wstring(mins));
 }
 
 std::wstring WindowName(int mins) {
     if (mins == 300) {
-        return L"5시간";
+        return Tr(L"5시간", L"5-hour");
     }
     if (mins == 10080) {
-        return L"주간";
+        return Tr(L"주간", L"Weekly");
     }
     if (mins > 0 && mins % 1440 == 0) {
-        return std::to_wstring(mins / 1440) + L"일";
+        return Tr(L"{0}일", L"{0}-day", std::to_wstring(mins / 1440));
     }
     if (mins > 0 && mins % 60 == 0) {
-        return std::to_wstring(mins / 60) + L"시간";
+        return Tr(L"{0}시간", L"{0}-hour", std::to_wstring(mins / 60));
     }
-    return mins > 0 ? std::to_wstring(mins) + L"분" : L"한도";
+    return mins > 0 ? Tr(L"{0}분", L"{0}-minute", std::to_wstring(mins)) : Tr(L"한도", L"Limit");
 }
 
 std::wstring Tooltip(Model const& m,
@@ -11191,25 +11364,26 @@ std::wstring Tooltip(Model const& m,
                      int64_t now) {
     std::wstring text = label.title;
     if (!a.plan.empty()) {
-        text += L" · " + a.plan;
+        text += L", " + a.plan;
     }
     for (auto const& l : a.limits) {
         Value v = Evaluate(m, a, &l, now);
         text += L"\n" + (l.name.empty() ? WindowName(l.mins) : l.name) + L" " + v.Text();
         if (v.kind == Value::kNumber && l.resetsAt > now) {
-            text += L" · " + Duration(l.resetsAt - now) + L" 뒤 리셋";
+            text += L", " + Tr(L"{0} 뒤 초기화", L"Resets in {0}", Duration(l.resetsAt - now));
         }
     }
     if (a.signedOut) {
-        text += L"\n로그인 필요";
+        text += std::wstring(L"\n") + Tr(L"로그인 필요", L"Sign in required");
     } else if (!m.online) {
-        text += L"\nBloom 꺼짐 · " +
-                Duration(std::max<int64_t>(0, now - m.writtenAt)) + L" 전";
+        text +=
+            L"\n" + Tr(L"Bloom 꺼짐, {0} 전", L"Bloom off, {0} ago", Duration(std::max<int64_t>(0, now - m.writtenAt)));
     } else if (Age(a, now) > kGiveUpSeconds) {
-        text += L"\n하루 넘게 갱신 없음";
+        text += std::wstring(L"\n") + Tr(L"하루 넘게 갱신 없음", L"Not updated in over a day");
     } else {
-        text += L"\n" + Duration(Age(a, now)) + L" 전 갱신" +
-                (Fresh(m, a, now) ? L"" : L" (오래됨)");
+        std::wstring ago = Duration(Age(a, now));
+        text += L"\n" + (Fresh(m, a, now) ? Tr(L"{0} 전 갱신", L"Updated {0} ago", ago)
+                                          : Tr(L"{0} 전 갱신 (오래됨)", L"Updated {0} ago (outdated)", ago));
     }
     return text;
 }
@@ -11531,20 +11705,79 @@ Mark MarkOf(Account const& a, bool iconDrawn) {
 
 // ---- UI (taskbar thread) -------------------------------------------------------------
 
+using Shape = bloom::UsageShape;
+
+Shape ShapeNow() {
+    switch (settings::g.usage.shape) {
+        case settings::UsageShape::kRuler:
+            return Shape::kRuler;
+        case settings::UsageShape::kNumber:
+            return Shape::kNumber;
+        case settings::UsageShape::kLine:
+            return Shape::kLine;
+        case settings::UsageShape::kEdge:
+            return Shape::kEdge;
+        default:
+            return look::g_shape.load();
+    }
+}
+
+// An edge follows its plate, not the other way round: a long name or a third
+// digit can change the plate's width. The canvas adds nothing to its measure.
+struct Edge {
+    Controls::Canvas canvas;
+    bloom::ui::EdgeGauge gauge;
+    const bloom::Look* look = nullptr;
+    uint32_t colour = 0;
+    double share = 0;
+    double corner = 0;
+
+    void Fit(double w, double h) {
+        if (w <= 2 || h <= 2 || !look) return;
+        auto fresh = bloom::ui::MakeEdgeGauge(*look, colour, w, h, std::min({corner, w / 2, h / 2}));
+        fresh.Set(share);
+        canvas.Children().Clear();
+        canvas.Children().Append(fresh.root);
+        gauge = std::move(fresh);
+    }
+};
+
+std::shared_ptr<Edge> FollowEdge(bloom::ui::Handlers& keep,
+                                 Controls::Grid const& plate,
+                                 const bloom::Look& look,
+                                 double corner) {
+    auto edge = std::make_shared<Edge>();
+    edge->look = &look;
+    edge->corner = corner;
+    edge->canvas.IsHitTestVisible(false);
+    plate.Children().Append(edge->canvas);
+    bloom::ui::Keep(keep, plate.SizeChanged(winrt::auto_revoke, [edge](auto&&, SizeChangedEventArgs const& e) {
+        core::Guard(L"Usage edge", [&] { edge->Fit(e.NewSize().Width, e.NewSize().Height); });
+    }));
+    return edge;
+}
+
+// An account on the meter.
 struct View {
     std::wstring id;
-    std::wstring mark;  // what the mark was made from, to rebuild when it changes
+    std::wstring mark;     // what it was made from, to be made again when that changes
     bool upright = false;  // a side taskbar's: the logo over the number
-    Controls::StackPanel root{nullptr};
+    // The shape it was made in and is drawn in: another one gets a view of its own (SyncViews),
+    // which may come a moment after the setting.
+    Shape shape = Shape::kRuler;
+    Controls::Grid root{nullptr};
     Controls::TextBlock initial{nullptr};  // the letter; or the account's
     Controls::Image icon{nullptr};         // own icon,
     Controls::Border tile{nullptr};        // or its letter on a tile
     Controls::TextBlock tag{nullptr};
     Controls::TextBlock percent{nullptr};
     Controls::TextBlock unit{nullptr};
-    Controls::Grid bar{nullptr};
-    Controls::Border track{nullptr};
-    Controls::Border fill{nullptr};
+    bloom::ui::Bar bar;
+    std::shared_ptr<Edge> edge;
+    bloom::ui::Handlers keep;
+    const bloom::Look* painted = nullptr;
+    uint32_t colour = 0;
+    double share = -1;
     std::wstring iconDrawn;  // the icon's path, size and color in `icon`
     std::wstring tooltip;    // the text the root's tooltip was made with
 };
@@ -11586,35 +11819,80 @@ void ReadHidden();
 // The island (F8) draws the same model; set between its Apply and Restore.
 void (*g_onModel)() = nullptr;
 
-// `dewed`: on the pill in Dew, whose frost lets more light through (dew::Words).
-theme::UsagePalette const& Palette(bool dark, bool dewed = false) {
-    return dewed ? dew::Words(dark) : dark ? theme::kUsageDark : theme::kUsageLight;
+// ---- how an account is drawn, on the pill and on the island ----
+
+struct Alert {
+    bool warn = false, danger = false;
+    explicit operator bool() const { return warn || danger; }
+};
+
+// Past the warning line, or past the danger line; the use counts, also while the number
+// shows what is left.
+Alert AlertOf(Value const& v) {
+    bool number = v.kind == Value::kNumber;
+    bool danger = number && v.percent >= theme::kUsageDangerPercent;
+    return {number && !danger && v.percent >= theme::kUsageWarnPercent, danger};
 }
 
-// Amber past the warning line, red past the danger line; none below it or
-// without a number.
-std::optional<winrt::Windows::UI::Color> AlertColor(Value const& v,
-                                                    bool dark,
-                                                    bool text,
-                                                    bool dewed = false) {
-    if (v.kind != Value::kNumber || v.percent < theme::kUsageWarnPercent) {
-        return std::nullopt;
-    }
-    auto const& p = Palette(dark, dewed);
-    if (v.percent < theme::kUsageDangerPercent) {
-        return p.warn;
-    }
-    return text ? p.dangerText : p.danger;
+// As the bare pill needs it.
+winrt::Windows::UI::Color FigureColor(Value const& v, bool dark) {
+    auto const& look = look::Of(dark);
+    auto alert = AlertOf(v);
+    return look::ToColor(v.kind == Value::kNone ? look.quiet
+                         : alert.danger         ? bloom::Readable(look.danger.word, look)
+                         : alert.warn           ? bloom::Readable(look.warn.word, look)
+                                                : look.text);
 }
 
-winrt::Windows::UI::Color FigureColor(Value const& v, bool dark, bool dewed = false) {
-    auto const& p = Palette(dark, dewed);
-    return v.kind == Value::kNone ? p.faint : AlertColor(v, dark, true, dewed).value_or(p.text);
+// The level is in Bloom's accent until it crosses a warning line.
+uint32_t LevelColor(Value const& v, bool dark) {
+    auto const& look = look::Of(dark);
+    auto mark = [&](bloom::Hue const& hue) { return bloom::Readable(hue.mark, look, {}, bloom::kMarkContrast); };
+    if (auto alert = AlertOf(v)) {
+        return mark(alert.danger ? look.danger : look.warn);
+    }
+    return look::TonesOf(dark).accent;
 }
 
 // The one color of an icon when the logo color is mono.
-winrt::Windows::UI::Color MonoTint(bool dark, bool dewed = false) {
-    return Palette(dark, dewed).muted;
+winrt::Windows::UI::Color MonoTint(bool dark) {
+    return look::ToColor(look::Of(dark).dim);
+}
+
+struct Measures {
+    double logo = 16;  // as tall as the number looks beside it
+    double level = 0;
+    double gap = 7;
+    double number = 12.5;
+    double apart = 16;
+};
+constexpr double kBarGap = 4;  // from the digits to the bar: together they are as high as the logo beside them
+constexpr double kRulerWidth = 52;
+// On a side taskbar: the plate the edge gauge goes round, and what is left free beside it and beside its figure.
+constexpr double kEdgeWide = 40, kEdgeRoom = 6;
+
+Measures MeasuresOf(bool upright, Shape shape) {
+    Measures m;
+    switch (shape) {
+        case Shape::kRuler:  // logo, number and sign share the width of its strokes
+            m.level = upright ? 30 : kRulerWidth;
+            m.logo = 14;
+            m.gap = 4;
+            m.apart = 14;
+            break;
+        case Shape::kLine:
+            m.level = 40;
+            break;
+        case Shape::kNumber:
+            m.number = 14;
+            m.gap = 6;
+            m.apart = 18;
+            break;
+        case Shape::kEdge:
+            m.gap = 6;
+            break;
+    }
+    return m;
 }
 
 // Every pixel more than half there of one grey (black, grey or white, one of
@@ -11643,8 +11921,8 @@ bool OneGrey(IconPixels const& icon) {
 
 // The one color an icon is drawn in when it is drawn in one: mono's, or the
 // text's for a one-color mark under the brand colors.
-winrt::Windows::UI::Color IconTint(bool mono, bool dark, bool dewed = false) {
-    return mono ? MonoTint(dark, dewed) : Palette(dark, dewed).text;
+winrt::Windows::UI::Color IconTint(bool mono, bool dark) {
+    return mono ? MonoTint(dark) : look::ToColor(look::Of(dark).text);
 }
 
 // The icon as the logo color draws it: in `tint` when mono or a one-color
@@ -11689,7 +11967,7 @@ std::shared_ptr<const IconPixels> Colored(std::shared_ptr<const IconPixels> cons
 
 // The tile's color: the text's, faint.
 winrt::Windows::UI::Color TileFill(bool dark) {
-    auto c = Palette(dark).text;
+    auto c = look::ToColor(look::Of(dark).text);
     c.A = theme::kUsageTileAlpha;
     return c;
 }
@@ -11697,7 +11975,7 @@ winrt::Windows::UI::Color TileFill(bool dark) {
 // The account's icon at the logo's size on this taskbar.
 UINT IconSize(HWND taskbar) {
     UINT dpi = taskbar ? GetDpiForWindow(taskbar) : 0;
-    return (UINT)std::lround(theme::kUsageLogoSize * (dpi ? dpi : 96) / 96);
+    return (UINT)std::lround(MeasuresOf(false, ShapeNow()).logo * (dpi ? dpi : 96) / 96);
 }
 
 Media::Imaging::WriteableBitmap IconBitmap(IconPixels const& icon) {
@@ -11719,145 +11997,193 @@ Media::Imaging::WriteableBitmap IconBitmap(IconPixels const& icon) {
     return bitmap;
 }
 
-// Side taskbar: an account stands upright, its logo over its number,
-// the bar under them this wide; the name tag stays in the tooltip.
-constexpr double kSideBarWidth = 30;
-// The unit after the number: this size, this faint, this far from it, and lifted
-// this much to the number's baseline.
-constexpr double kSideUnitSize = 9;
-constexpr double kSideUnitOpacity = 0.6;
-constexpr double kSideUnitGap = 1;
-constexpr double kSideUnitLift = 1;
-
-// The upright block: the mark, the number with its unit and the bar, each centred.
-std::wstring UprightXaml(std::wstring const& mark, std::wstring const& radius) {
-    return L"<StackPanel xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/"
-           L"presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\""
-           L" HorizontalAlignment=\"Center\"><Grid HorizontalAlignment=\"Center\">" +
-           mark +
-           L"</Grid><TextBlock x:Name=\"Tag\" Visibility=\"Collapsed\"/><StackPanel "
-           L"Orientation=\"Horizontal\" HorizontalAlignment=\"Center\"><TextBlock "
-           L"x:Name=\"Percent\" FontWeight=\"Medium\"/><TextBlock x:Name=\"Unit\"/>"
-           L"</StackPanel><Grid x:Name=\"Bar\" HorizontalAlignment=\"Center\"><Grid.ColumnDefinitions>"
-           L"<ColumnDefinition/><ColumnDefinition/>"
-           L"</Grid.ColumnDefinitions><Border x:Name=\"Track\" Grid.ColumnSpan=\"2\" "
-           L"CornerRadius=\"" +
-           radius + L"\"/><Border x:Name=\"Fill\" CornerRadius=\"" + radius +
-           L"\"/></Grid></StackPanel>";
+// The figure no larger than "100%" fits in `room`, so that it neither touches what is beside it nor changes its size as
+// the number grows.
+void FitFigure(View const& v, double size, double room) {
+    constexpr double kLeast = 8, kStep = 0.5;
+    constexpr winrt::Windows::Foundation::Size kAny{10000, 10000};
+    v.percent.Text(L"100");
+    v.percent.Measure(kAny);
+    v.unit.Measure(kAny);
+    double wide = v.percent.DesiredSize().Width + v.unit.DesiredSize().Width;
+    if (wide > room) {
+        size = std::max(kLeast, std::floor(size * room / wide / kStep) * kStep);
+        v.percent.FontSize(size);
+        v.unit.FontSize(size);
+    }
 }
 
-// Row: the mark and the tag at the left, the number at the right of a column
-// that holds "100 %", so only the tag's text moves the width; under it the
-// bar, split into the used and the rest. `upright`: a side taskbar's block.
-View MakeView(std::wstring const& id, std::wstring const& markKey, Mark markKind,
-              bool upright = false) {
-    std::wstring mark;
-    switch (markKind) {
-        case Mark::kIcon:
-            mark = L"<Image x:Name=\"Mark\" Stretch=\"Uniform\"/>";
-            break;
-        case Mark::kTile:
-            mark = L"<Border x:Name=\"Mark\"><TextBlock x:Name=\"Letter\" "
-                   L"FontWeight=\"SemiBold\" HorizontalAlignment=\"Center\" "
-                   L"VerticalAlignment=\"Center\"/></Border>";
-            break;
-        default:
-            mark = L"<TextBlock x:Name=\"Initial\" FontWeight=\"SemiBold\" "
-                   L"VerticalAlignment=\"Center\"/>";
-    }
-    std::wstring radius = theme::kUsageBarRadius;
-    std::wstring xaml =
-        L"<StackPanel xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/"
-        L"presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\""
-        L" VerticalAlignment=\"Center\"><Grid x:Name=\"Row\"><Grid.ColumnDefinitions>"
-        L"<ColumnDefinition Width=\"Auto\"/><ColumnDefinition Width=\"*\"/>"
-        L"</Grid.ColumnDefinitions><StackPanel Orientation=\"Horizontal\" "
-        L"VerticalAlignment=\"Center\">" +
-        mark +
-        L"<TextBlock x:Name=\"Tag\" VerticalAlignment=\"Center\" "
-        L"TextTrimming=\"CharacterEllipsis\" Visibility=\"Collapsed\"/></StackPanel>"
-        L"<StackPanel Grid.Column=\"1\" Orientation=\"Horizontal\" "
-        L"HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\"><TextBlock "
-        L"x:Name=\"Percent\" FontWeight=\"Medium\"/><TextBlock x:Name=\"Unit\"/>"
-        L"</StackPanel></Grid><Grid x:Name=\"Bar\"><Grid.ColumnDefinitions>"
-        L"<ColumnDefinition/><ColumnDefinition/>"
-        L"</Grid.ColumnDefinitions><Border x:Name=\"Track\" Grid.ColumnSpan=\"2\" "
-        L"CornerRadius=\"" +
-        radius + L"\"/><Border x:Name=\"Fill\" CornerRadius=\"" + radius +
-        L"\"/></Grid></StackPanel>";
+// On a side taskbar the mark stands over the number; the tag stays in the tooltip.
+View MakeView(std::wstring const& id, std::wstring const& markKey, Mark markKind, bool upright, Shape shape) {
+    auto m = MeasuresOf(upright, shape);
+    Media::FontFamily font{theme::kUsageFont};
+    auto text = [&](double size) {
+        Controls::TextBlock t;
+        t.FontSize(size);
+        t.FontFamily(font);
+        // As high as its capitals and digits: the room a line keeps over them would put
+        // everything here under the middle of the taskbar.
+        t.TextLineBounds(TextLineBounds::Tight);
+        t.VerticalAlignment(VerticalAlignment::Center);
+        return t;
+    };
+    auto row = [](bool vertical) {
+        Controls::StackPanel panel;
+        panel.Orientation(vertical ? Controls::Orientation::Vertical : Controls::Orientation::Horizontal);
+        panel.HorizontalAlignment(vertical ? HorizontalAlignment::Center : HorizontalAlignment::Left);
+        panel.VerticalAlignment(VerticalAlignment::Center);
+        return panel;
+    };
 
     View v;
     v.id = id;
     v.mark = markKey;
     v.upright = upright;
-    v.root = Markup::XamlReader::Load(upright ? UprightXaml(mark, radius) : xaml)
-                 .as<Controls::StackPanel>();
-    v.root.Spacing(theme::kUsageLineGap);
-    if (upright) {
-        v.bar = v.root.FindName(L"Bar").as<Controls::Grid>();
-        v.bar.Width(kSideBarWidth);
-    } else {
-        // As wide as the block without a tag; the number's column is what is
-        // left of that by the logo.
-        v.root.MinWidth(theme::kUsageBlockWidth);
-        auto row = v.root.FindName(L"Row").as<Controls::Grid>();
-        row.Height(theme::kUsageRowHeight);
-        row.ColumnDefinitions().GetAt(1).MinWidth(theme::kUsageBlockWidth - theme::kUsageLogoSize);
-        v.bar = v.root.FindName(L"Bar").as<Controls::Grid>();
-    }
-    v.bar.Height(theme::kUsageBarHeight);
-    Media::FontFamily font{theme::kUsageFont};
-    if (markKind == Mark::kInitial) {
-        v.initial = v.root.FindName(L"Initial").as<Controls::TextBlock>();
-        v.initial.FontSize(theme::kUsageInitialSize);
-        v.initial.FontFamily(font);
-    } else {
-        auto box = v.root.FindName(L"Mark").as<FrameworkElement>();
-        box.Width(theme::kUsageLogoSize);
-        box.Height(theme::kUsageLogoSize);
-        box.VerticalAlignment(VerticalAlignment::Center);
-        if (upright) {
-            box.HorizontalAlignment(HorizontalAlignment::Center);
+    v.shape = shape;
+    v.root = Controls::Grid();
+    v.root.HorizontalAlignment(HorizontalAlignment::Center);
+    v.root.VerticalAlignment(VerticalAlignment::Center);
+
+    FrameworkElement mark{nullptr};
+    switch (markKind) {
+        case Mark::kIcon:
+            v.icon = Controls::Image();
+            v.icon.Stretch(Media::Stretch::Uniform);
+            mark = v.icon;
+            break;
+        case Mark::kTile: {
+            v.tile = Controls::Border();
+            v.tile.CornerRadius(CornerRadiusHelper::FromUniformRadius(m.logo * theme::kUsageTileRadius));
+            auto letter = text(std::max(7.0, std::round(m.logo * theme::kUsageTileLetter)));
+            letter.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+            letter.HorizontalAlignment(HorizontalAlignment::Center);
+            v.tile.Child(letter);
+            mark = v.tile;
+            break;
         }
-        if (markKind == Mark::kIcon) {
-            v.icon = box.as<Controls::Image>();
-        } else {
-            v.tile = box.as<Controls::Border>();
-            v.tile.CornerRadius(CornerRadiusHelper::FromUniformRadius(
-                theme::kUsageLogoSize * theme::kUsageTileRadius));
-            auto letter = v.root.FindName(L"Letter").as<Controls::TextBlock>();
-            letter.FontSize(std::max(7.0, std::round(theme::kUsageLogoSize *
-                                                     theme::kUsageTileLetter)));
-            letter.FontFamily(font);
-        }
+        default:
+            v.initial = text(theme::kUsageInitialSize);
+            v.initial.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+            mark = v.initial;
     }
-    v.tag = v.root.FindName(L"Tag").as<Controls::TextBlock>();
-    v.tag.Margin({theme::kUsageTagGap, 0, theme::kUsageTagGap, 0});
-    v.tag.MaxWidth(theme::kUsageTagMaxEm * theme::kUsagePercentSize);
-    v.percent = v.root.FindName(L"Percent").as<Controls::TextBlock>();
-    v.unit = v.root.FindName(L"Unit").as<Controls::TextBlock>();
-    v.track = v.root.FindName(L"Track").as<Controls::Border>();
-    v.fill = v.root.FindName(L"Fill").as<Controls::Border>();
-    for (auto const& text : {v.tag, v.percent, v.unit}) {
-        text.FontSize(theme::kUsagePercentSize);
-        text.FontFamily(font);
+    if (markKind != Mark::kInitial) {
+        mark.Width(m.logo);
+        mark.Height(m.logo);
     }
+    mark.HorizontalAlignment(HorizontalAlignment::Center);
+    mark.VerticalAlignment(VerticalAlignment::Center);
+
+    v.percent = text(m.number);
     // Digits of one width, so the number keeps its place as it changes.
     Documents::Typography::SetNumeralAlignment(v.percent, FontNumeralAlignment::Tabular);
+    v.unit = text(m.number);
     v.unit.Text(theme::kUsageUnit);
+    v.percent.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    v.unit.FontWeight(v.percent.FontWeight());
+    // The edge gauge goes round a plate of one width, whatever is in it.
+    const double plate =
+        shape == Shape::kEdge ? std::min(kEdgeWide, look::PillHeight() - 2 * kEdgeRoom) : look::PillHeight();
     if (upright) {
-        // Under the mark the number and its unit are centred together: the unit
-        // small, faint and right after the number, so the number stays near the
-        // middle whatever its digits. Both sit on the bottom; the unit's smaller
-        // descent is made up so the two share a baseline.
-        v.unit.Text(L"%");
-        v.unit.FontSize(kSideUnitSize);
-        v.unit.Opacity(kSideUnitOpacity);
-        v.unit.Margin({kSideUnitGap, 0, 0, kSideUnitLift});
-        v.unit.VerticalAlignment(VerticalAlignment::Bottom);
-        v.percent.VerticalAlignment(VerticalAlignment::Bottom);
+        FitFigure(v, m.number, plate - 2 * kEdgeRoom);
+    }
+    auto figure = row(false);
+    figure.HorizontalAlignment(HorizontalAlignment::Center);
+    figure.Children().Append(v.percent);
+    figure.Children().Append(v.unit);
+    v.tag = text(12);
+    v.tag.TextTrimming(TextTrimming::CharacterEllipsis);
+    v.tag.Visibility(Visibility::Collapsed);
+    v.tag.MaxWidth(theme::kUsageTagMaxEm * v.tag.FontSize());
+
+    auto content = row(upright);
+    // StackPanel counts a collapsed tag in Spacing, too.
+    mark.Margin(upright ? Thickness{0, 0, 0, kBarGap} : Thickness{0, 0, m.gap, 0});
+    v.tag.Margin({0, 0, m.gap, 0});
+    content.Children().Append(mark);
+    content.Children().Append(v.tag);
+    auto const& look = look::Of(true);
+    if (shape == Shape::kRuler || shape == Shape::kLine) {
+        // Both rulers have nine strokes; the upright one puts them closer together.
+        v.bar = shape == Shape::kRuler ? bloom::ui::MakeRuler(look, look.text, kRulerWidth, 8)
+                                       : bloom::ui::MakeBar(look, look.text, 3);
+        v.bar.root.Width(m.level);
+        v.bar.root.HorizontalAlignment(HorizontalAlignment::Center);
+    }
+    if (!upright && shape == Shape::kLine) {
+        auto column = row(true);
+        column.Spacing(kBarGap);
+        column.Children().Append(figure);
+        column.Children().Append(v.bar.root);
+        content.Children().Append(column);
+    } else {
+        content.Children().Append(figure);
+    }
+
+    if (shape == Shape::kRuler || (upright && shape == Shape::kLine)) {
+        auto column = row(true);
+        column.Spacing(kBarGap);
+        content.HorizontalAlignment(HorizontalAlignment::Center);
+        column.Children().Append(content);
+        column.Children().Append(v.bar.root);
+        // The logo is higher than the digits beside it: with both over the strokes, the middle is a little lower.
+        if (!upright) column.Margin({0, 0, 0, 2});
+        v.root.Children().Append(column);
+    } else {
+        v.root.Children().Append(content);
+    }
+    if (shape == Shape::kEdge) {
+        constexpr float kHeight = 28;
+        if (upright) {
+            v.root.Width(plate);
+        } else {
+            v.root.Height(kHeight);
+        }
+        content.Margin(upright ? Thickness{0, 6, 0, 8} : Thickness{10, 0, 10, 0});
+        v.edge = FollowEdge(v.keep, v.root, look, bloom::Corner(look, kHeight));
     }
     return v;
+}
+
+void DrawLevel(View& v, double fraction, uint32_t colour, bool dark) {
+    if (!v.bar.root && !v.edge) return;
+    auto const& look = look::Of(dark);
+    bool repaint = v.painted != &look || v.colour != colour;
+    if (!repaint && v.share == fraction) return;
+    if (v.edge) {
+        auto& edge = *v.edge;
+        edge.share = fraction;
+        edge.colour = colour;
+        edge.look = &look;
+        if (v.painted != &look) {
+            edge.corner = bloom::Corner(look, 28);
+            v.root.CornerRadius(bloom::ui::Round(edge.corner));
+            v.root.Background(bloom::ui::Brush(look.tile));
+            edge.Fit(v.root.ActualWidth(), v.root.ActualHeight());
+        }
+        if (edge.gauge.root) {
+            if (repaint) edge.gauge.Paint(colour);
+            if (v.share < 0 || std::abs(v.share - fraction) * edge.gauge.length * 2 < bloom::motion::kLeast)
+                edge.gauge.Set(fraction);
+            else
+                edge.gauge.Move(v.share, fraction);
+        }
+    } else {
+        if (v.painted != &look) {
+            if (auto& ruler = v.bar.ruler) {
+                ruler->rest.as<Media::SolidColorBrush>().Color(look::ToColor(look.track));
+            } else {
+                v.bar.root.Children().GetAt(0).as<Controls::Border>().Background(bloom::ui::Brush(look.track));
+            }
+        }
+        if (repaint) v.bar.Paint(colour);
+        if (v.share < 0)
+            v.bar.Set(fraction);
+        else
+            v.bar.Move(v.share, fraction);
+    }
+    v.painted = &look;
+    v.colour = colour;
+    v.share = fraction;
 }
 
 void Refresh(View& v,
@@ -11870,12 +12196,11 @@ void Refresh(View& v,
     Value value = Evaluate(m, a, BarLimit(a), now);
     // The bar fills with the number: growing as it is used, or shrinking with what is left.
     double fraction = value.kind == Value::kNumber ? value.Shown() / 100.0 : 0;
-    bool dewed = dew::On();
-    auto const& p = Palette(dark, dewed);
+    auto text = look::ToColor(look::Of(dark).text);
     if (v.icon) {
         // Its own colors, or one color.
         bool mono = settings::g.usage.logoColor != settings::LogoColor::kBrand;
-        auto color = IconTint(mono, dark, dewed);
+        auto color = IconTint(mono, dark);
         std::wstring key = a.icon + L"|" + std::to_wstring(g_iconsRead) + L"|" +
                            std::to_wstring(iconPx) + L"|" + (mono ? L"m" : L"b") +
                            std::to_wstring(color.R << 16 | color.G << 8 | color.B);
@@ -11891,33 +12216,21 @@ void Refresh(View& v,
         Paint(v.tile, Controls::Border::BackgroundProperty(), TileFill(dark));
         auto letter = v.tile.Child().as<Controls::TextBlock>();
         letter.Text(label.letter);
-        Paint(letter, Controls::TextBlock::ForegroundProperty(), p.text);
+        Paint(letter, Controls::TextBlock::ForegroundProperty(), text);
     } else {
         v.initial.Text(label.initial);
-        Paint(v.initial, Controls::TextBlock::ForegroundProperty(), p.text);
+        Paint(v.initial, Controls::TextBlock::ForegroundProperty(), text);
     }
     v.tag.Text(label.tag);
     v.tag.Visibility(label.tag.empty() || v.upright ? Visibility::Collapsed : Visibility::Visible);
-    Paint(v.tag, Controls::TextBlock::ForegroundProperty(), p.text);
+    Paint(v.tag, Controls::TextBlock::ForegroundProperty(), text);
     v.percent.Text(value.Figure());
-    auto figure = FigureColor(value, dark, dewed);
+    auto figure = FigureColor(value, dark);
     Paint(v.percent, Controls::TextBlock::ForegroundProperty(), figure);
     v.unit.Visibility(value.kind == Value::kNumber ? Visibility::Visible
                                                    : Visibility::Collapsed);
     Paint(v.unit, Controls::TextBlock::ForegroundProperty(), figure);
-    Paint(v.track, Controls::Border::BackgroundProperty(), p.track);
-    // Shares of the block, whatever its width; a used limit never shows as
-    // an empty bar, at least two pixels of the narrowest block.
-    if (fraction > 0) {
-        fraction = std::max(fraction, 2 / (v.upright ? kSideBarWidth : theme::kUsageBlockWidth));
-    }
-    auto columns = v.bar.ColumnDefinitions();
-    columns.GetAt(0).Width({fraction, GridUnitType::Star});
-    columns.GetAt(1).Width({1 - fraction, GridUnitType::Star});
-    auto fill = p.text;
-    fill.A = theme::kUsageFillAlpha;
-    Paint(v.fill, Controls::Border::BackgroundProperty(),
-          AlertColor(value, dark, false, dewed).value_or(fill));
+    DrawLevel(v, fraction, LevelColor(value, dark), dark);
     v.root.Opacity(Dim(m, a, now) ? theme::kUsageDimOpacity : 1.0);
     if (auto tooltip = Tooltip(m, a, label, now); tooltip != v.tooltip ||
         !Controls::ToolTipService::GetToolTip(v.root)) {
@@ -11929,10 +12242,18 @@ void Refresh(View& v,
 // Redraws every block with the current time, without rebuilding anything.
 void RefreshAll(Ui& ui);
 
-// Taskbar thread, when only the style changed: every block drawn again in its colours.
+void SyncViews(Ui& ui, Model const& m);
+
+// Taskbar thread, when only the style or the accent changed: the blocks are made again
+// where they are for another shape, and drawn again in the colours.
 void Restyle() {
     for (auto& ui : g_uis) {
-        core::Guard(L"Usage restyle", [&] { RefreshAll(ui); });
+        core::Guard(L"Usage restyle", [&] {
+            if (ui.root && g_model) {
+                SyncViews(ui, *g_model);
+                RefreshAll(ui);
+            }
+        });
     }
 }
 
@@ -11970,24 +12291,17 @@ void EnsureRoot(Ui& ui) {
         return;
     }
     ui.upright = core::IsSide(ui.taskbar);
-    std::wstring xaml =
-        ui.upright ? L"<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/"
-                     L"presentation\" HorizontalAlignment=\"Center\">"
-                     L"<StackPanel Orientation=\"Vertical\"/></Border>"
-                   : L"<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/"
-                     L"presentation\" VerticalAlignment=\"Center\">"
-                     L"<StackPanel Orientation=\"Horizontal\"/></Border>";
-    auto root = Markup::XamlReader::Load(xaml).as<Controls::Border>();
+    Controls::Border root;
+    root.HorizontalAlignment(ui.upright ? HorizontalAlignment::Center : HorizontalAlignment::Stretch);
+    root.VerticalAlignment(ui.upright ? VerticalAlignment::Stretch : VerticalAlignment::Center);
     // gapAfter counts from the meter to the next tray icon, so its panel's own margin
     // comes off; on a side taskbar the gaps are above and below.
     auto const& u = settings::g.usage;
-    if (ui.upright) {
-        root.Margin({0, double(u.gapBefore), 0, u.gapAfter - widgets::kHostGap});
-    } else {
-        root.Margin({double(u.gapBefore), 0, u.gapAfter - widgets::kHostGap, 0});
-    }
-    ui.panel = root.Child().as<Controls::StackPanel>();
-    ui.panel.Spacing(theme::kUsageGap);
+    double before = u.gapBefore, after = u.gapAfter - widgets::kHostGap;
+    root.Margin(ui.upright ? Thickness{0, before, 0, after} : Thickness{before, 0, after, 0});
+    ui.panel = Controls::StackPanel();
+    ui.panel.Orientation(ui.upright ? Controls::Orientation::Vertical : Controls::Orientation::Horizontal);
+    root.Child(ui.panel);
     // The tooltip's numbers are drawn again just before it can open. The list
     // keeps `ui` in place, and the revokers go with it.
     Ui* p = &ui;
@@ -11995,14 +12309,20 @@ void EnsureRoot(Ui& ui) {
         winrt::auto_revoke, [p](auto&&, auto&&) {
             core::Guard(L"Usage hover", [p] { RefreshAll(*p); });
         });
-    ui.themeChanged = root.ActualThemeChanged(
-        winrt::auto_revoke, [p](auto&&, auto&&) {
-            core::Guard(L"Usage theme", [p] { RefreshAll(*p); });
-        });
     // The colors follow the theme; outside the taskbar's tree it isn't the
-    // taskbar's yet.
+    // taskbar's yet. XAML forgets a theme handler whose element was taken out of
+    // the tree and put back, as the widgets' panel does, so it's registered anew
+    // each time the meter comes in.
     ui.loaded = root.Loaded(winrt::auto_revoke, [p](auto&&, auto&&) {
-        core::Guard(L"Usage loaded", [p] { RefreshAll(*p); });
+        core::Guard(L"Usage loaded", [p] {
+            if (!p->root) {
+                return;
+            }
+            p->themeChanged.revoke();
+            p->themeChanged = p->root.ActualThemeChanged(
+                winrt::auto_revoke, [p](auto&&, auto&&) { core::Guard(L"Usage theme", [p] { RefreshAll(*p); }); });
+            RefreshAll(*p);
+        });
     });
     // Hit-testable between the blocks too. A click opens the details; a right-click
     // turns the numbers, and its press, release and menu stop here, so the
@@ -12055,11 +12375,13 @@ void EnsureRoot(Ui& ui) {
 
 void SyncViews(Ui& ui, Model const& m) {
     UINT iconPx = IconSize(ui.taskbar);
+    auto shape = ShapeNow();
     std::vector<Mark> marks;
     std::vector<std::wstring> keys;
     for (auto const& a : m.accounts) {
         marks.push_back(MarkOf(a, a.hasIcon && IconAt(a.icon, iconPx)));
-        keys.push_back(a.kind + L"|" + std::to_wstring((int)marks.back()) + L"|" + a.icon);
+        keys.push_back(a.kind + L"|" + std::to_wstring((int)marks.back()) + L"|" + a.icon + L"|" +
+                       std::to_wstring((int)shape));
     }
     bool same = ui.views.size() == m.accounts.size();
     for (size_t i = 0; same && i < ui.views.size(); i++) {
@@ -12070,8 +12392,9 @@ void SyncViews(Ui& ui, Model const& m) {
     }
     ui.panel.Children().Clear();
     ui.views.clear();
+    ui.panel.Spacing(MeasuresOf(ui.upright, shape).apart);
     for (size_t i = 0; i < m.accounts.size(); i++) {
-        ui.views.push_back(MakeView(m.accounts[i].id, keys[i], marks[i], ui.upright));
+        ui.views.push_back(MakeView(m.accounts[i].id, keys[i], marks[i], ui.upright, shape));
         ui.panel.Children().Append(ui.views.back().root);
     }
 }
@@ -12214,6 +12537,7 @@ namespace start {
 // The Start button hidden, or turned into Bloom's: the button keeps its place,
 // size, hover look and right-click menu, shows Bloom's flower instead of the
 // Windows logo, and a click opens or closes Bloom instead of the Start menu.
+// Its middle is in the accent.
 
 namespace theme = settings::theme;
 
@@ -12243,7 +12567,7 @@ struct Flower {
     Controls::Grid host{nullptr};            // the stock icon's
     Controls::Viewbox icon{nullptr};
     Shapes::Path petals{nullptr};
-    Shapes::Ellipse rose{nullptr};
+    Shapes::Ellipse middle{nullptr};
     FrameworkElement::SizeChanged_revoker stockSized;
     FrameworkElement::ActualThemeChanged_revoker themeChanged;
     UIElement::PointerPressed_revoker pressed;
@@ -12256,9 +12580,16 @@ struct Flower {
 // Whether Bloom's launcher was open at the press: the press brings the taskbar
 // forward and Bloom then hides the launcher, so a click that meant to close it
 // must not open it again. At the press the taskbar is already in front and the
-// launcher, about to hide, is still visible; it is asked then and only then.
+// launcher, about to hide, is still visible, or gone already: then it counts where
+// the taskbar took the front from it at the press or kJustBefore ahead of it.
 bool g_openAtPress = false;
 ULONGLONG g_pressedAt = 0;
+constexpr DWORD kJustBefore = 300;
+
+HWND g_ahead = nullptr;               // the launcher while it is in front, as heard
+std::optional<DWORD> g_lostAt;        // GetTickCount as a taskbar last took the front from it
+HWINEVENTHOOK g_frontHook = nullptr;  // where auto-hide has none
+HWINEVENTHOOK g_hideHook = nullptr;   // on the process of g_ahead
 
 // A launcher Bloom pinned stays shown, behind, when the press takes the focus
 // from it, and is brought forward; one not pinned has hidden itself by this
@@ -12338,7 +12669,17 @@ std::wstring BloomExe() {
     return PathFileExistsW(exe.c_str()) ? exe : std::wstring();
 }
 
-// The window is Bloom's launcher: Bloom's process, the launcher's title.
+// The program is Bloom, or the one beside it that shows the launcher for it.
+bool DrawsLauncher(PCWSTR image) {
+    std::wstring bloom = BloomExe();
+    if (bloom.empty()) {
+        return false;
+    }
+    std::wstring app = bloom.substr(0, bloom.find_last_of(L'\\') + 1) + L"bloom-app.exe";
+    return _wcsicmp(image, bloom.c_str()) == 0 || _wcsicmp(image, app.c_str()) == 0;
+}
+
+// The window is Bloom's launcher: its title, and a program that shows it.
 bool IsLauncher(HWND hwnd) {
     DWORD pid = 0;
     // A window of explorer's own would answer the title on its own thread.
@@ -12357,8 +12698,7 @@ bool IsLauncher(HWND hwnd) {
     }
     WCHAR image[MAX_PATH];
     DWORD length = ARRAYSIZE(image);
-    bool bloom = QueryFullProcessImageNameW(process, 0, image, &length) &&
-                 _wcsicmp(image, BloomExe().c_str()) == 0;
+    bool bloom = QueryFullProcessImageNameW(process, 0, image, &length) && DrawsLauncher(image);
     CloseHandle(process);
     return bloom;
 }
@@ -12366,6 +12706,63 @@ bool IsLauncher(HWND hwnd) {
 // The front window is Bloom's launcher.
 bool LauncherAhead() {
     return IsLauncher(GetForegroundWindow());
+}
+
+// One that stays set is tried again at unload.
+void Unhook(HWINEVENTHOOK& slot) {
+    if (bloom::events::Drop(slot)) {
+        slot = nullptr;
+    } else {
+        Wh_Log(L"Bloom launcher: unhook failed (%lu)", GetLastError());
+    }
+}
+
+// One that hides while it is in front was closed there (Esc, or something it ran): a click
+// after that opens it. A click takes the front from it first.
+void CALLBACK OnHide(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG, DWORD, DWORD) {
+    if (window && window == g_ahead && object == OBJID_WINDOW) {
+        g_ahead = nullptr;
+    }
+}
+
+// Taskbar thread. `window` came to the front at the tick `at`.
+void HearFront(HWND window, DWORD at) {
+    if (core::g_unloading || !window || window == g_ahead || settings::g.start.mode != settings::StartMode::kBloom) {
+        return;
+    }
+    if (std::exchange(g_ahead, nullptr) && core::IsTaskbarWindow(window)) {
+        g_lostAt = at;
+    }
+    Unhook(g_hideHook);
+    if (!IsLauncher(window)) {
+        return;
+    }
+    g_ahead = window;
+    g_lostAt.reset();
+    if (g_hideHook) return;  // the previous registration still belongs to this thread
+    DWORD pid = 0;
+    if (DWORD thread = GetWindowThreadProcessId(window, &pid)) {
+        g_hideHook = bloom::events::Watch(EVENT_OBJECT_HIDE, EVENT_OBJECT_HIDE, OnHide, pid, thread);
+    }
+}
+
+void CALLBACK OnFront(HWINEVENTHOOK, DWORD, HWND window, LONG, LONG, DWORD, DWORD at) {
+    core::Guard(L"Bloom launcher front", [&] { HearFront(window, at); });
+}
+
+// Auto-hide's news of the front are used where it has them.
+void WatchFront() {
+    if (!autohide::g_foregroundHook && !g_frontHook) {
+        g_frontHook = bloom::events::Watch(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, OnFront);
+    }
+    HearFront(GetForegroundWindow(), GetTickCount());
+}
+
+void UnwatchFront() {
+    Unhook(g_frontHook);
+    Unhook(g_hideHook);
+    g_ahead = nullptr;
+    g_lostAt.reset();
 }
 
 // Bloom's launcher is shown, in front or not. Bloom's notice cards carry its
@@ -12386,21 +12783,15 @@ bool LauncherShown() {
     return shown;
 }
 
-// A running Bloom waits for this event and then opens its launcher, or hides
-// it when it's in front; otherwise Bloom starts with its launcher open.
-void Show() {
+// Runs Bloom with that command line; one already running is handed it.
+void Run(PCWSTR arguments) {
     AllowSetForegroundWindow(ASFW_ANY);
-    if (HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, kShowEvent)) {
-        SetEvent(event);
-        CloseHandle(event);
-        return;
-    }
     std::wstring exe = BloomExe();
     if (exe.empty()) {
         Wh_Log(L"Bloom.exe not found");
         return;
     }
-    std::wstring command = L"\"" + exe + L"\" --show";
+    std::wstring command = L"\"" + exe + L"\" " + arguments;
     std::wstring dir = exe.substr(0, exe.find_last_of(L'\\'));
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
@@ -12413,8 +12804,25 @@ void Show() {
     CloseHandle(pi.hProcess);
 }
 
+// A running Bloom waits for this event and then opens its launcher, or hides
+// it when it's in front; otherwise Bloom starts with its launcher open.
+void Show() {
+    if (HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, kShowEvent)) {
+        AllowSetForegroundWindow(ASFW_ANY);
+        SetEvent(event);
+        CloseHandle(event);
+        return;
+    }
+    Run(L"--show");
+}
+
+// Bloom's 꾸미기 on the taskbar the pointer is at.
+void Customize() {
+    Run(L"--settings --settings-page taskbar-edit");
+}
+
 void CALLBACK PinnedLook(HWND, UINT, UINT_PTR, DWORD) {
-    KillTimer(nullptr, std::exchange(g_pinnedTimer, 0));
+    core::g_timers.Cancel(g_pinnedTimer);
     core::Guard(L"Bloom pinned", [] {
         if (LauncherShown() && !LauncherAhead()) {
             Show();
@@ -12425,16 +12833,27 @@ void CALLBACK PinnedLook(HWND, UINT, UINT_PTR, DWORD) {
 void Paint(Flower& f) {
     auto root = f.root.get();
     bool dark = !root || root.ActualTheme() == ElementTheme::Dark;
-    f.petals.Fill(Media::SolidColorBrush(dark ? theme::kUsageDark.text
-                                              : theme::kUsageLight.text));
-    f.rose.Fill(Media::SolidColorBrush(dark ? theme::kBloomRoseDark
-                                            : theme::kBloomRoseLight));
+    uint32_t petals = look::Of(dark).text, middle = look::TonesOf(dark).accent;
+    // An accent too close to the petals to be told from them leaves a hole there.
+    constexpr double kTold = 1.25;
+    if (bloom::Contrast(middle, petals) < kTold) {
+        middle = look::Of(dark).solid.top;
+    }
+    f.petals.Fill(Media::SolidColorBrush(look::ToColor(petals)));
+    f.middle.Fill(Media::SolidColorBrush(look::ToColor(middle)));
 }
 
 void SizeIcon(Flower& f, double size) {
     size = size > 0 ? size : theme::kBloomIconFallback;
     f.icon.Width(size);
     f.icon.Height(size);
+}
+
+// Taskbar thread, when only the style or the accent changed.
+void Restyle() {
+    for (auto& f : g_flowers) {
+        core::Guard(L"Bloom icon restyle", [&] { Paint(f); });
+    }
 }
 
 void Detach(Flower& f) {
@@ -12500,7 +12919,7 @@ void Attach(FrameworkElement const& button) {
     f.icon = Markup::XamlReader::Load(xaml).as<Controls::Viewbox>();
     auto shapes = f.icon.Child().as<Controls::Canvas>().Children();
     f.petals = shapes.GetAt(0).as<Shapes::Path>();
-    f.rose = shapes.GetAt(1).as<Shapes::Ellipse>();
+    f.middle = shapes.GetAt(1).as<Shapes::Ellipse>();
     Controls::Grid::SetRow(f.icon, Controls::Grid::GetRow(stock));
     Controls::Grid::SetColumn(f.icon, Controls::Grid::GetColumn(stock));
     Controls::Grid::SetRowSpan(f.icon, Controls::Grid::GetRowSpan(stock));
@@ -12520,10 +12939,9 @@ void Attach(FrameworkElement const& button) {
                   winrt::box_value(winrt::hstring(L"Bloom")));
     }
 
-    f.stockSized = stock.SizeChanged(
-        winrt::auto_revoke, [p](auto&&, SizeChangedEventArgs const& e) {
-            core::Guard(L"Bloom icon size", [&] { SizeIcon(*p, e.NewSize().Width); });
-        });
+    f.stockSized = stock.SizeChanged(winrt::auto_revoke, [p](auto&&, SizeChangedEventArgs const& e) {
+        core::Guard(L"Bloom icon size", [&] { SizeIcon(*p, e.NewSize().Width); });
+    });
     f.themeChanged = root.ActualThemeChanged(
         winrt::auto_revoke, [p](auto&&, auto&&) {
             core::Guard(L"Bloom icon theme", [p] { Paint(*p); });
@@ -12552,18 +12970,16 @@ void Attach(FrameworkElement const& button) {
         winrt::auto_revoke, [](auto&&, Input::TappedRoutedEventArgs const& e) {
             core::Guard(L"Bloom click", [&] {
                 e.Handled(true);
-                bool open = g_openAtPress;
-                g_openAtPress = false;
+                auto lost = std::exchange(g_lostAt, std::nullopt);
+                bool open = std::exchange(g_openAtPress, false) ||
+                            (lost && int(*lost - (DWORD(g_pressedAt) - kJustBefore)) >= 0);
                 // still in front: Bloom hides it itself on the signal
                 if (!open || LauncherAhead()) {
                     Show();
                 } else if (!g_pinnedTimer) {
                     ULONGLONG since = GetTickCount64() - g_pressedAt;
-                    g_pinnedTimer = SetTimer(
-                        nullptr, 0,
-                        since < kPinnedLookMs ? UINT(kPinnedLookMs - since)
-                                              : USER_TIMER_MINIMUM,
-                        PinnedLook);
+                    g_pinnedTimer = core::g_timers.Start(
+                        since < kPinnedLookMs ? UINT(kPinnedLookMs - since) : USER_TIMER_MINIMUM, PinnedLook);
                 }
             });
         });
@@ -12612,6 +13028,9 @@ void Apply(HWND hwnd) {
         return;
     }
     size::g_onToggleButton = OnButton;
+    if (settings::g.start.mode == settings::StartMode::kBloom) {
+        WatchFront();
+    }
     if (settings::g.start.mode != settings::StartMode::kWindows) {
         if (auto button = StartButtonOf(hwnd)) {
             OnButton(button);
@@ -12631,14 +13050,13 @@ void Apply(HWND hwnd) {
 
 void Restore() {
     size::g_onToggleButton = nullptr;
+    UnwatchFront();
     for (auto& f : g_flowers) {
         core::Guard(L"Bloom icon", [&] { Detach(f); });
     }
     g_flowers.clear();
     g_openAtPress = false;
-    if (g_pinnedTimer) {
-        KillTimer(nullptr, std::exchange(g_pinnedTimer, 0));
-    }
+    core::g_timers.Cancel(g_pinnedTimer);
 }
 
 }  // namespace start
@@ -13268,11 +13686,12 @@ struct Meter {
     // when the icon won't draw.
     std::shared_ptr<const usage::IconPixels> icon;
     bool tile = false;
-    float logoSize = 0;
+    float logoSize = 0;   // its height
+    float logoWidth = 0;  // a letter without a tile takes no more than it needs in a row
     Text initial, tag, percent, unit;
     Color color{};  // the number's
     bool dim = false;
-    float width = 0;
+    float width = 0;  // along the edge
 };
 
 // What the island shows, measured.
@@ -13305,6 +13724,12 @@ enum class Phase {
     kCollapsing,  // shrinking back from the pill as the taskbar goes in
 };
 
+// An item of an island and its place along the island's surface, as it was drawn.
+struct Section {
+    PCWSTR id;
+    float from, to;
+};
+
 // What the window region was made from.
 struct RegionKey {
     Phase phase = Phase::kIdle;
@@ -13325,6 +13750,7 @@ struct Side {
     Shape shape;
     RECT rect{};  // screen pixels
     std::wstring drawn;
+    std::vector<Section> sections;
     wuc::ContainerVisual root{nullptr};
     wuc::CompositionRoundedRectangleGeometry body{nullptr};
     wuc::ShapeVisual bodyVisual{nullptr};
@@ -13352,7 +13778,9 @@ struct Island {
     bool fullscreen = false;  // a fullscreen app is active on the monitor
     HWND fullscreenWindow = nullptr;
     bool liftedTaskbar = false;  // made topmost to come out over a fullscreen window
-    bool cameOut = false;        // StartExpand brought it out; cleared as it goes in or the island hides
+    // The island brought it out, or found it out under auto-hide; cleared as it goes in or
+    // the island hides.
+    bool cameOut = false;
     bool unreachable = false;  // logged that the taskbar can't be asked yet
     int edge = ABE_TOP;        // the screen edge it hangs from, its taskbar's (ABE_*)
     bool sharedEdge = false;   // another monitor is past the island's edge
@@ -13408,6 +13836,7 @@ struct Island {
     Shape shape;
     float filletSize = 0;  // drawn in filletSurfaces
     std::wstring drawn;    // Content::key of the surface
+    std::vector<Section> sections;  // in it
     // Screen pixels: the window (the island and the pill together), the
     // island, and the taskbar's region box with its pill's corner radius,
     // last seen while the taskbar was out.
@@ -13673,9 +14102,10 @@ void PickFonts(Island& g) {
         g.numberFont = g.textFont = g.usageFont = set;
         return;
     }
-    g.numberFont = PickFont(g.dwrite.get(), {theme::kClockFont, theme::kIslandFallbackFont});
-    g.textFont = PickFont(g.dwrite.get(), {theme::kIslandFallbackFont});
-    g.usageFont = PickFont(g.dwrite.get(), {theme::kUsageFont, theme::kIslandFallbackFont});
+    // DirectWrite accepts a single family, not XAML's comma-separated fallback list.
+    auto names = std::wstring_view(theme::kIslandFallbackFont);
+    auto first = std::wstring(names.substr(0, names.find(L',')));
+    g.numberFont = g.textFont = g.usageFont = PickFont(g.dwrite.get(), {first.c_str()});
 }
 
 // The first of `names` that is installed.
@@ -13719,17 +14149,10 @@ Color IslandText(bool dim) {
                         : (dim ? theme::kIslandWhiteDimText : theme::kIslandWhiteText);
 }
 
-// The glass pill's look at a glance: its tint, as strong as it's set; without
-// glass the pill's opaque fill.
+// The pill's look at a glance: its panel's colour, without glass the opaque one.
 Color PillColor() {
-    if (dew::On()) {  // Dew's frost, whatever the tint is set to
-        Color c = dew::For(settings::Dark()).tint;
-        c.A = settings::g.pill.glass ? c.A : 255;
-        return c;
-    }
-    Color c = settings::Dark() ? theme::kIslandPillDark : theme::kIslandPillLight;
-    c.A = settings::g.pill.glass ? (uint8_t)std::lround(settings::g.pill.tintOpacity * 2.55) : 255;
-    return c;
+    auto const& look = look::Of(settings::Dark());
+    return look::ToColor(bloom::At(settings::g.pill.glass ? look::PillLook(look.dark).panel : look.solid, 0.5));
 }
 
 // ---- memory and CPU, from the memory add-on --------------------------------------
@@ -13806,22 +14229,24 @@ MeterOutline const& OutlineOf(int kind) {
     return kind == kCpu ? cpu : ram;
 }
 
-// The add-on's colours (Bloom's tokens), the dark theme's on the black island and the
-// light one's on white: its ink, amber from 80 %, red from 90 %.
+// The memory add-on's own colours, the dark theme's on the black island and the light one's
+// on white: the text's, amber from 80 %, red from 90 %.
 Color SystemColor(int percent) {
-    bool dark = DarkIsland();
-    if (percent >= 90) {
-        return dark ? Color{255, 0xE5, 0x48, 0x4D} : Color{255, 0xDC, 0x3E, 0x42};
-    }
-    if (percent >= 80) {
-        return dark ? Color{255, 0xF7, 0xB7, 0x50} : Color{255, 0xB7, 0x79, 0x1F};
-    }
-    return dark ? Color{255, 0xEC, 0xED, 0xEE} : Color{255, 0x11, 0x18, 0x1C};
+    auto ink = bloom::BarInkOf(look::Of(DarkIsland()));
+    return look::ToColor(percent >= 90 ? ink.danger : percent >= 80 ? ink.warn : ink.text);
 }
 
 // ---- devices --------------------------------------------------------------------
 
-void CreateDevice(Island& g) {
+// All islands draw on the taskbar thread. Share the driver device, not the
+// surfaces or their D2D state. A recovery must not take back the same device
+// through another island, even if only D2D reported the loss.
+com_ptr<ID3D11Device> DrawingDevice(Island const& g) {
+    if (auto* other = FindIf([&](Island const& peer) {
+            return peer.d3d && peer.d3d != g.d3d && SUCCEEDED(peer.d3d->GetDeviceRemovedReason());
+        })) {
+        return other->d3d;
+    }
     com_ptr<ID3D11Device> d3d;
     HRESULT hr = E_FAIL;
     for (auto type : {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP}) {
@@ -13833,6 +14258,11 @@ void CreateDevice(Island& g) {
         }
     }
     check_hresult(hr);
+    return d3d;
+}
+
+void CreateDevice(Island& g) {
+    auto d3d = DrawingDevice(g);
     com_ptr<ID2D1Device> device;
     check_hresult(g.d2d->CreateDevice(d3d.as<IDXGIDevice>().get(), device.put()));
     g.device = device;
@@ -14066,18 +14496,18 @@ void DrawLogo(Island& g,
         dc->FillRoundedRectangle(&tile, Brush(dc, fill, opacity).get());
     }
     if (m.initial.layout) {
-        dc->DrawTextLayout({x + (m.logoSize - m.initial.width) / 2,
-                            top + (m.logoSize - m.initial.height) / 2},
+        dc->DrawTextLayout({x + (m.logoWidth - m.initial.width) / 2, top + m.logoSize / 2 - m.initial.inkY},
                            m.initial.layout.get(), ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
     }
 }
 
 // The column in the body of `shape` (its length down the surface, its thickness
 // across), centred both ways.
-void DrawColumn(Island& g,
-                Content const& c,
-                wuc::CompositionDrawingSurface const& surface,
-                Shape const& shape) {
+std::vector<Section> DrawColumn(Island& g,
+                                Content const& c,
+                                wuc::CompositionDrawingSurface const& surface,
+                                Shape const& shape) {
+    std::vector<Section> sections;
     Paint(surface, [&](ID2D1DeviceContext* dc) {
         float s = g.dpi / 96.0f;
         float across = shape.height;
@@ -14094,6 +14524,7 @@ void DrawColumn(Island& g,
                              shape.width - (shape.flushRight ? 0 : shape.flare)};
         dc->PushAxisAlignedClip(&bodyRect, D2D1_ANTIALIAS_MODE_ALIASED);
         float y = std::round(bodyRect.top + (bodyRect.bottom - bodyRect.top - c.width) / 2);
+        float from = y;
         for (size_t i = 0; i < c.clockLines.size(); i++) {
             Text const& t = c.clockLines[i];
             bool seconds = c.clockSeconds && i + 1 == c.clockLines.size();
@@ -14103,12 +14534,15 @@ void DrawColumn(Island& g,
             y += c.clockPitch[i];
         }
         if (!c.clockLines.empty()) {
+            sections.push_back({L"clock", from, y});
             y += gap;
         }
         if (c.media) {
             DrawArt(g, dc, middle(c.art), y, c.art, dimColor);
+            sections.push_back({L"media", y, y + c.art});
             y += c.art + gap;
         }
+        from = y;
         for (auto const& m : c.meters) {
             float opacity = m.dim ? (float)theme::kUsageDimOpacity : 1.0f;
             auto ink = Brush(dc, textColor, opacity);
@@ -14120,24 +14554,29 @@ void DrawColumn(Island& g,
                                m.percent.layout.get(), figure.get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
             y += m.width + gap;
         }
+        if (!c.meters.empty()) {
+            sections.push_back({usage::kWidgetName, from, y - gap});
+        }
         for (auto [kind, percent] : c.system) {
             DrawSystem(g, dc, kind, percent, c.systemStyle, middle(kMeterW * c.unit), y, c.unit);
+            sections.push_back({kind == kMemory ? L"memory" : L"cpu", y, y + std::round(kMeterH * c.unit)});
             y += std::round(kMeterH * c.unit) + gap;
         }
         dc->PopAxisAlignedClip();
     });
+    return sections;
 }
 
 // What `c` holds, in the body of `shape` on `surface`: the middle island's or a
-// corner one's.
-void DrawContent(Island& g,
-                 Content const& c,
-                 wuc::CompositionDrawingSurface const& surface,
-                 Shape const& shape) {
+// corner one's. Where each item went, in the order they stand.
+std::vector<Section> DrawContent(Island& g,
+                                 Content const& c,
+                                 wuc::CompositionDrawingSurface const& surface,
+                                 Shape const& shape) {
     if (c.column) {
-        DrawColumn(g, c, surface, shape);
-        return;
+        return DrawColumn(g, c, surface, shape);
     }
+    std::vector<Section> sections;
     Paint(surface, [&](ID2D1DeviceContext* dc) {
         float s = g.dpi / 96.0f;
         float h = shape.height;
@@ -14158,8 +14597,10 @@ void DrawContent(Island& g,
         float x = std::round(bodyRect.left + (bodyRect.right - bodyRect.left - c.width) / 2);
         if (c.clock.layout) {
             put(c.clock, x, midY(c.clock), text.get());
+            sections.push_back({L"clock", x, x + c.clock.width});
             x += c.clock.width + gap;
         }
+        float from = x;
         if (c.media) {
             DrawArt(g, dc, x, (h - c.art) / 2, c.art, dimColor);
             x += c.art;
@@ -14168,57 +14609,43 @@ void DrawContent(Island& g,
                 put(c.title, x, midY(c.title), text.get());
                 x += c.title.width;
             }
+            sections.push_back({L"media", from, x});
             x += gap;
         }
-        // One line: the island is too low for the widget's bar.
         float logoGap = std::round((float)theme::kIslandMeterGap * s);
         x += c.usageLead;
+        from = x;
         for (auto const& m : c.meters) {
             float opacity = m.dim ? (float)theme::kUsageDimOpacity : 1.0f;
             auto ink = Brush(dc, textColor, opacity);
             auto figure = Brush(dc, m.color, opacity);
             float left = x;
-            float top = std::round((h - m.logoSize) / 2);
-            if (m.icon) {
-                UINT px = m.icon->size;
-                if (auto bitmap = IconOnDevice(g, dc, m.icon)) {
-                    D2D1_RECT_F dest{x, top, x + px, top + px};
-                    dc->DrawBitmap(bitmap.get(), &dest, opacity,
-                                   D2D1_INTERPOLATION_MODE_LINEAR, nullptr, nullptr);
-                }
-                x += m.logoSize;
-            } else if (m.tile) {
-                float r = m.logoSize * (float)theme::kUsageTileRadius;
-                D2D1_ROUNDED_RECT tile{{x, top, x + m.logoSize, top + m.logoSize}, r, r};
-                Color fill = textColor;
-                fill.A = theme::kUsageTileAlpha;
-                dc->FillRoundedRectangle(&tile, Brush(dc, fill, opacity).get());
-                put(m.initial, x + (m.logoSize - m.initial.width) / 2,
-                    top + m.logoSize / 2 - m.initial.inkY, ink.get());
-                x += m.logoSize;
-            } else {
-                put(m.initial, x, midY(m.initial), ink.get());
-                x += m.initial.width;
-            }
-            x += logoGap;
+            DrawLogo(g, dc, m, x, std::round((h - m.logoSize) / 2), opacity, textColor, ink.get());
+            x += m.logoWidth + logoGap;
             if (m.tag.layout) {
                 put(m.tag, x, m.percent.layout ? midY(m.percent) : midY(m.tag), ink.get());
                 x += m.tag.width + logoGap;
             }
-            put(m.percent, x, midY(m.percent), figure.get());
+            float numberTop = midY(m.percent);
+            put(m.percent, x, numberTop, figure.get());
             if (m.unit.layout) {
-                put(m.unit, x + m.percent.width, midY(m.percent), figure.get());
+                put(m.unit, x + m.percent.width, numberTop, figure.get());
             }
             x = left + m.width + gap;
+        }
+        if (!c.meters.empty()) {
+            sections.push_back({usage::kWidgetName, from, x - gap});
         }
         // Memory and CPU are two items, as far apart as any two.
         for (auto [kind, percent] : c.system) {
             DrawSystem(g, dc, kind, percent, c.systemStyle, x, std::round((h - kMeterH * c.unit) / 2),
                        c.unit);
+            sections.push_back({kind == kMemory ? L"memory" : L"cpu", x, x + kMeterW * c.unit});
             x += kMeterW * c.unit + gap;
         }
         dc->PopAxisAlignedClip();
     });
+    return sections;
 }
 
 // ---- content --------------------------------------------------------------------
@@ -14316,6 +14743,53 @@ Text MakeText(Island& g,
     return t;
 }
 
+// An island has room for the mark, the tag and the number only.
+Meter MakeMeter(Island& g,
+                usage::Model const& model,
+                usage::Account const& a,
+                usage::Label const& label,
+                float logo,
+                float number,
+                int64_t now,
+                std::wstring& key) {
+    constexpr WCHAR kSeparator = L'\x1F';
+    // The dark theme's colors on the black island, the light one's on white.
+    bool dark = DarkIsland();
+    auto value = usage::Evaluate(model, a, usage::BarLimit(a), now);
+    Meter m;
+
+    auto icon = a.hasIcon ? usage::IconAt(a.icon, (UINT)logo) : nullptr;
+    auto mark = usage::MarkOf(a, icon != nullptr);
+    m.logoSize = m.logoWidth = logo;
+    if (mark == usage::Mark::kIcon) {
+        bool mono = settings::g.usage.logoColor != settings::LogoColor::kBrand;
+        m.icon = usage::Colored(icon, mono, usage::IconTint(mono, dark));
+    } else if (mark == usage::Mark::kTile) {
+        m.tile = true;
+        m.initial = MakeText(g, label.letter, std::round(logo * (float)theme::kUsageTileLetter),
+                             DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, false, &g.usageFont);
+    } else {
+        m.initial = MakeText(g, label.initial, std::round(logo * 0.85f), DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, true);
+    }
+    m.percent = MakeText(g, value.Figure(), number, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, true, &g.usageFont);
+    if (value.kind == usage::Value::kNumber) {
+        m.unit = MakeText(g, theme::kUsageUnit, number, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, false, &g.usageFont);
+    }
+    m.color = usage::FigureColor(value, dark);
+    m.dim = usage::Dim(model, a, now);
+    // The colors too: 79.6 and 80.2 both read "80".
+    key += label.initial + std::to_wstring((int)mark) + a.icon + kSeparator + value.Text() +
+           std::to_wstring(m.color.R << 16 | m.color.G << 8 | m.color.B) + kSeparator + (m.dim ? L"d" : L"") +
+           kSeparator;
+    return m;
+}
+
+// What else the accounts are drawn by, for the key.
+std::wstring UsageKey() {
+    return std::to_wstring((int)settings::g.usage.logoColor) + L'\x1F' + std::to_wstring(usage::g_iconsRead) + L'\x1F' +
+           std::to_wstring((int)look::Current());
+}
+
 // The items set to a side island at `slot`, as a column `thickness` across;
 // `width` is the column's length. The media title isn't shown there: the column
 // has no room for a line of text.
@@ -14363,38 +14837,12 @@ Content MeasureColumn(Island& g, float thickness, settings::Slot slot) {
         float number = std::round(thickness * (float)kColumnNumberSize);
         float pitch = std::round(number * (float)kColumnNumberPitch);
         for (size_t i = 0; i < model->accounts.size(); i++) {
-            auto const& a = model->accounts[i];
-            auto value = usage::Evaluate(*model, a, usage::BarLimit(a), now);
-            Meter m;
-            auto icon = a.hasIcon ? usage::IconAt(a.icon, (UINT)logo) : nullptr;
-            auto mark = usage::MarkOf(a, icon != nullptr);
-            m.logoSize = logo;
-            if (mark == usage::Mark::kIcon) {
-                bool mono = settings::g.usage.logoColor != settings::LogoColor::kBrand;
-                m.icon = usage::Colored(icon, mono, usage::IconTint(mono, DarkIsland()));
-            } else if (mark == usage::Mark::kTile) {
-                m.tile = true;
-                m.initial = MakeText(g, labels[i].letter,
-                                     std::round(logo * (float)theme::kUsageTileLetter),
-                                     DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, false, &g.usageFont);
-            } else {
-                m.initial = MakeText(g, labels[i].initial, std::round(logo * 0.85f),
-                                     DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, true);
-            }
-            m.percent = MakeText(g, value.Figure(), number, DWRITE_FONT_WEIGHT_MEDIUM, 0, true,
-                                 &g.usageFont);
-            m.color = usage::FigureColor(value, DarkIsland());
-            m.dim = usage::Dim(*model, a, now);
-            m.width = logo + logoGap + pitch;
+            Meter m = MakeMeter(g, *model, model->accounts[i], labels[i], logo, number, now, c.key);
+            m.width = m.logoSize + logoGap + pitch;
             add(m.width);
-            c.key += labels[i].initial + std::to_wstring((int)mark) + a.icon + kSeparator +
-                     value.Text() +
-                     std::to_wstring(m.color.R << 16 | m.color.G << 8 | m.color.B) +
-                     (m.dim ? L"d" : L"") + kSeparator;
             c.meters.push_back(std::move(m));
         }
-        c.key += std::to_wstring((int)settings::g.usage.logoColor) + kSeparator +
-                 std::to_wstring(usage::g_iconsRead);
+        c.key += UsageKey();
     }
     c.key += kSeparator;
     if (here(set.showMemory, set.memoryAt) || here(set.showCpu, set.cpuAt)) {
@@ -14415,7 +14863,8 @@ Content MeasureColumn(Island& g, float thickness, settings::Slot slot) {
                 add(std::round(kMeterH * c.unit));
                 c.key += std::to_wstring(kind) + L":" + std::to_wstring(percent) + L",";
             }
-            c.key += std::to_wstring(f.style) + std::to_wstring((int)DarkIsland());
+            c.key +=
+                std::to_wstring(f.style) + std::to_wstring((int)DarkIsland()) + std::to_wstring((int)look::Current());
         }
     }
     c.key += std::to_wstring(g.dpi) + kSeparator + std::to_wstring((int)thickness);
@@ -14465,56 +14914,26 @@ Content Measure(Island& g, float height, float room, settings::Slot slot) {
         int64_t now = usage::Now();
         float logoGap = std::round((float)theme::kIslandMeterGap * s);
         for (size_t i = 0; i < model->accounts.size(); i++) {
-            auto const& a = model->accounts[i];
-            auto value = usage::Evaluate(*model, a, usage::BarLimit(a), now);
-            Meter m;
-            // The dark theme's colors on the black island, the light one's on white.
-            auto icon = a.hasIcon ? usage::IconAt(a.icon, (UINT)size) : nullptr;
-            auto mark = usage::MarkOf(a, icon != nullptr);
-            m.logoSize = size;
-            if (mark == usage::Mark::kIcon) {
-                bool mono = settings::g.usage.logoColor != settings::LogoColor::kBrand;
-                m.icon = usage::Colored(icon, mono, usage::IconTint(mono, DarkIsland()));
-            } else if (mark == usage::Mark::kTile) {
-                m.tile = true;
-                m.initial = MakeText(g, labels[i].letter,
-                                     std::round(size * (float)theme::kUsageTileLetter),
-                                     DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, false, &g.usageFont);
-            } else {
-                m.initial = MakeText(g, labels[i].initial, std::round(size * 0.85f),
-                                     DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, true);
-            }
+            Meter m = MakeMeter(g, *model, model->accounts[i], labels[i], size, size, now, c.key);
             if (!labels[i].tag.empty()) {
                 m.tag = MakeText(g, labels[i].tag, size, DWRITE_FONT_WEIGHT_NORMAL,
                                  std::round(size * (float)theme::kUsageTagMaxEm), false,
                                  &g.usageFont);
+                c.key += labels[i].tag + kSeparator;
             }
-            m.percent = MakeText(g, value.Figure(), size, DWRITE_FONT_WEIGHT_MEDIUM, 0, true,
-                                 &g.usageFont);
-            if (value.kind == usage::Value::kNumber) {
-                m.unit = MakeText(g, theme::kUsageUnit, size, DWRITE_FONT_WEIGHT_NORMAL, 0,
-                                  false, &g.usageFont);
+            if (!m.icon && !m.tile) {
+                m.logoWidth = m.initial.width;
             }
-            m.color = usage::FigureColor(value, DarkIsland());
-            m.dim = usage::Dim(*model, a, now);
-            bool square = m.icon || m.tile;
-            m.width = (square ? m.logoSize : m.initial.width) + logoGap +
-                      (m.tag.layout ? m.tag.width + logoGap : 0) + m.percent.width +
-                      m.unit.width;
+            float figure = m.percent.width + m.unit.width;
+            m.width = m.logoWidth + logoGap + (m.tag.layout ? m.tag.width + logoGap : 0) + figure;
             if (c.meters.empty() && c.width > 0) {
                 c.usageLead = std::round((float)theme::kIslandUsageLead * s);
                 c.width += c.usageLead;
             }
             add(m.width);
-            // The color too: 79.6 and 80.2 both read "80".
-            c.key += labels[i].initial + std::to_wstring((int)mark) + a.icon +
-                     labels[i].tag + kSeparator + value.Text() +
-                     std::to_wstring(m.color.R << 16 | m.color.G << 8 | m.color.B) +
-                     (m.dim ? L"d" : L"") + kSeparator;
             c.meters.push_back(std::move(m));
         }
-        c.key += std::to_wstring((int)settings::g.usage.logoColor) + kSeparator +
-                 std::to_wstring(usage::g_iconsRead);
+        c.key += UsageKey();
     }
 
     c.key += kSeparator;
@@ -14534,7 +14953,8 @@ Content Measure(Island& g, float height, float room, settings::Slot slot) {
                 add(kMeterW * c.unit);
                 c.key += std::to_wstring(kind) + L":" + std::to_wstring(percent) + L",";
             }
-            c.key += std::to_wstring(f.style) + std::to_wstring((int)DarkIsland());
+            c.key +=
+                std::to_wstring(f.style) + std::to_wstring((int)DarkIsland()) + std::to_wstring((int)look::Current());
         }
     }
 
@@ -14601,7 +15021,7 @@ void NotePill(Island& g, RECT const& monitor) {
                            Across(g.edge, window));
         g.pillBox = {out.left + box.left, out.top + box.top, out.left + box.right,
                      out.top + box.bottom};
-        g.pillRadius = (float)settings::g.pill.cornerRadius * (dpi ? dpi : 96) / 96.0f;
+        g.pillRadius = (float)look::PillRadius() * (dpi ? dpi : 96) / 96.0f;
         g.pillSeen = true;
         if (side && !std::exchange(g.sidePillLogged, true)) {
             RECT pill = PillRect(g);
@@ -14627,7 +15047,7 @@ void NotePill(Island& g, RECT const& monitor) {
             start = align == settings::Align::kLeft ? 0 : Along(g.edge, monitor) - length;
         }
         g.pillBox = OutRect(g.edge, monitor, start, start + length, inset, inset + across);
-        g.pillRadius = (float)(settings::g.pill.cornerRadius * s);
+        g.pillRadius = (float)(look::PillRadius() * s);
         return;
     }
     int height = hasWindow ? window.bottom - window.top : (int)(g.shape.height * 2);
@@ -14649,15 +15069,16 @@ RECT PillRect(Island const& g) {
         UINT dpi = GetDpiForWindow(g.taskbar);
         double s = (dpi ? dpi : 96) / 96.0;
         auto px = [&](double v) { return (LONG)std::lround(v * s); };
+        double before = theme::kAppsMargin.Left, after = settings::TrayMargin().Right;
         if (SideEdge(g.edge)) {
             r.left += px(theme::kAppsMargin.Top);
-            r.top += px(theme::kAppsMargin.Left);
+            r.top += px(before);
             r.right -= px(theme::kAppsMargin.Bottom);
-            r.bottom -= px(settings::TrayMargin().Right);
+            r.bottom -= px(after);
         } else {
-            r.left += px(theme::kAppsMargin.Left);
+            r.left += px(before);
             r.top += px(theme::kAppsMargin.Top);
-            r.right -= px(settings::TrayMargin().Right);
+            r.right -= px(after);
             r.bottom -= px(theme::kAppsMargin.Bottom);
         }
     }
@@ -15044,7 +15465,7 @@ bool Layout(Island& g, bool drawOut = false) {
     shape.width = std::min(std::ceil(body) + 2 * shape.flare, (float)length);
     if (g.phase == Phase::kExpanding || g.phase == Phase::kCollapsing) {
         if (centerOn && g.centerOn && shape == g.shape && c.key != g.drawn) {
-            DrawContent(g, c, g.surface, g.shape);
+            g.sections = DrawContent(g, c, g.surface, g.shape);
             g.drawn = c.key;
         }
         return true;
@@ -15170,13 +15591,13 @@ bool Layout(Island& g, bool drawOut = false) {
     SetRegion(g);
     bool draw = g.phase != Phase::kOut || drawOut;
     if (draw && centerOn && c.key != g.drawn) {
-        DrawContent(g, c, g.surface, g.shape);
+        g.sections = DrawContent(g, c, g.surface, g.shape);
         g.drawn = c.key;
     }
     for (int i = 0; i < 2; i++) {
         Side& d = g.sides[i];
         if (draw && d.on && corner[i].key != d.drawn) {
-            DrawContent(g, corner[i], d.surface, d.shape);
+            d.sections = DrawContent(g, corner[i], d.surface, d.shape);
             d.drawn = corner[i].key;
         }
     }
@@ -15197,6 +15618,32 @@ bool Layout(Island& g, bool drawOut = false) {
                (int)c.clockLines.size(), (int)c.meters.size(), (int)c.system.size(), c.media,
                g.sides[0].on, g.sides[1].on, g.pillBox.left, g.pillBox.top, g.pillBox.right,
                g.pillBox.bottom, g.pillSeen);
+    }
+    return true;
+}
+
+// The taskbar's islands and their items, each to `add` with its screen rectangle; true
+// while they are up.
+template <class F>
+bool Parts(HWND taskbar, F&& add) {
+    Island* g = Of(taskbar);
+    if (!g || !g->shown || g->phase != Phase::kIdle) {
+        return false;
+    }
+    auto tell = [&](PCWSTR id, RECT const& rect, std::vector<Section> const& sections) {
+        add(id, rect);
+        for (auto const& s : sections) {
+            add(s.id, OutRect(g->edge, rect, (int)std::floor(s.from), (int)std::ceil(s.to), 0, Across(g->edge, rect)));
+        }
+    };
+    if (g->centerOn) {
+        tell(L"island", g->islandRect, g->sections);
+    }
+    if (g->sides[0].on) {
+        tell(L"island.start", g->sides[0].rect, g->sides[0].sections);
+    }
+    if (g->sides[1].on) {
+        tell(L"island.end", g->sides[1].rect, g->sides[1].sections);
     }
     return true;
 }
@@ -15382,6 +15829,34 @@ void Morph(Island& g, bool out) {
     core::Guard(L"Taskbar reveal", [&] { RevealWithMorph(g, out, length); });
 }
 
+// Into the topmost band for a taskbar the shell keeps out of it, over the window
+// that fills the monitor, until it goes in (SinkLiftedTaskbar). True if it was lifted.
+bool LiftTaskbar(Island& g) {
+    if (GetWindowLongPtrW(g.taskbar, GWL_EXSTYLE) & WS_EX_TOPMOST) {
+        return false;
+    }
+    g.liftedTaskbar = true;
+    SetWindowPos(g.taskbar, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    return true;
+}
+
+// A taskbar that is out already as its island shows, as when the add-on changes with
+// the pointer on it: kept over the windows like one the island brought out, until it
+// goes in, and lifted if the shell put it under one while no island kept it there.
+// With Windows' auto-hide off it never goes in, and is the shell's.
+void TakeOutTaskbar(Island& g) {
+    APPBARDATA data{.cbSize = sizeof(data)};
+    if (!(SHAppBarMessage(ABM_GETSTATE, &data) & ABS_AUTOHIDE)) {
+        return;
+    }
+    g.cameOut = true;
+    POINT pt;
+    RECT bar;
+    if (GetCursorPos(&pt) && GetWindowRect(g.taskbar, &bar) && PtInRect(&bar, pt) && !core::GameHoldsScreen()) {
+        LiftTaskbar(g);
+    }
+}
+
 // The taskbar is coming out: from the island, or from where a shrink left
 // off, to the pill, over the taskbar.
 void StartExpand(Island& g) {
@@ -15400,15 +15875,8 @@ void StartExpand(Island& g) {
     // browser in F11 marks its window fullscreen with the shell, which then
     // keeps the taskbar under it, so the taskbar came out unseen behind it.
     // Back under the window in front as it goes in (SinkLiftedTaskbar).
-    bool topmost = GetWindowLongPtrW(g.taskbar, GWL_EXSTYLE) & WS_EX_TOPMOST;
-    bool lifted = false;
-    if (!topmost) {
-        lifted = g.liftedTaskbar = true;
-        SetWindowPos(g.taskbar, HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-    }
-    core::DiagLine(L"StartExpand %d from %d taskbar %p topmost %d lifted %d", g.id, (int)from,
-                   g.taskbar, topmost, lifted);
+    bool lifted = LiftTaskbar(g);
+    core::DiagLine(L"StartExpand %d from %d taskbar %p lifted %d", g.id, (int)from, g.taskbar, lifted);
     SetRegion(g);
     Morph(g, true);
 }
@@ -15446,7 +15914,9 @@ void Show(Island& g) {
     core::DiagLine(L"Show %d taskbar %p out %d hidden %d shared %d", g.id, g.taskbar, out,
                    autohide::LooksHidden(g.taskbar), g.sharedEdge);
     Settle(g, out);
-    if (!out) {
+    if (out) {
+        TakeOutTaskbar(g);
+    } else {
         core::Guard(L"Taskbar reveal", [&] { Veil(g); });
     }
     SetRegion(g);
@@ -15698,7 +16168,7 @@ void RecheckFullscreen(Island& g);
 // once the shell takes it out of the band while it's out: a click that fronts a
 // window the shell counts as fullscreen on its monitor would put it under that
 // window for a moment. From then on it counts as lifted, so it sinks back under
-// that window as it goes in. Only one StartExpand brought out (cameOut): with
+// that window as it goes in. Only one that goes in again (cameOut): with
 // Windows' auto-hide off the island sits out for good, and a taskbar held over
 // a fullscreen video would never go in. Hide and the morph's end make the island
 // idle before they sink it, so that sink isn't kept. Never over a game that holds
@@ -15733,10 +16203,7 @@ bool KeepsTaskbarTopmost(HWND hwnd, HWND after) {
     bool topmost = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST;
     if (topmost && (g->liftedTaskbar || (g->shown && g->cameOut &&
                                          (g->phase == Phase::kExpanding || g->phase == Phase::kOut)))) {
-        QUERY_USER_NOTIFICATION_STATE state{};
-        bool d3d = SUCCEEDED(SHQueryUserNotificationState(&state)) &&
-                   state == QUNS_RUNNING_D3D_FULL_SCREEN;
-        g->liftedTaskbar = !d3d;
+        g->liftedTaskbar = !core::GameHoldsScreen();
     }
     // The shell takes every taskbar out of the band for a window it counts as
     // fullscreen, also one on another monitor (a borderless window maximized
@@ -15760,6 +16227,17 @@ bool KeepsTaskbarTopmost(HWND hwnd, HWND after) {
                        name, pt.x, pt.y);
     }
     return g->liftedTaskbar || stray;
+}
+
+// The taskbar was kept topmost by something other than its island, over a window that may
+// fill the monitor: from now on as one the island lifted, so that it sinks back as it goes in.
+// One that never goes in is left to the shell.
+void LiftedOutside(HWND hwnd) {
+    APPBARDATA data{.cbSize = sizeof(data)};
+    Island* g = OnIslandThread() ? Of(hwnd) : nullptr;
+    if (g && g->shown && (SHAppBarMessage(ABM_GETSTATE, &data) & ABS_AUTOHIDE)) {
+        g->liftedTaskbar = true;
+    }
 }
 
 // Explorer raises the taskbar as it comes out; a morph stays on top of it, and
@@ -15968,10 +16446,7 @@ void RecheckFullscreen(Island& g) {
         !CoversMonitor(g, front) || IsBrowserWindow(front)) {
         return;
     }
-    QUERY_USER_NOTIFICATION_STATE state{};
-    bool d3d = SUCCEEDED(SHQueryUserNotificationState(&state)) &&
-               state == QUNS_RUNNING_D3D_FULL_SCREEN;
-    if (!IsWindowedFill(front) || d3d) {
+    if (!IsWindowedFill(front) || core::GameHoldsScreen()) {
         SetFullscreen(g, front, front, L"recheck", -1);
     }
 }
@@ -16294,13 +16769,14 @@ void WaitForDropTargets() {
 
 // ---- lifecycle ------------------------------------------------------------------
 
+bloom::WindowClass g_windowClass;
 bool Register() {
     WNDCLASSEX wc{.cbSize = sizeof(wc),
                   .lpfnWndProc = WndProc,
                   .hInstance = Module(),
                   .hCursor = LoadCursor(nullptr, IDC_ARROW),
                   .lpszClassName = kClassName};
-    return RegisterClassEx(&wc) || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+    return g_windowClass.Register(wc);
 }
 
 void Build(Island& g, HWND taskbar) {
@@ -16468,12 +16944,15 @@ void Teardown(Island& g) {
     g.iconBitmaps.clear();
     close(g.graphics);
     close(g.compositor);
-    if (g.hwnd) {
+    if (g_windowClass.Owns(g.hwnd)) {
         if (std::exchange(g.dropTarget, false)) {
             RevokeDragDrop(g.hwnd);
         }
         DeregisterShellHookWindow(g.hwnd);
-        DestroyWindow(std::exchange(g.hwnd, nullptr));
+        if (DestroyWindow(g.hwnd) || !g_windowClass.Owns(g.hwnd))
+            g.hwnd = nullptr;
+        else
+            Wh_Log(L"Island window still open: %u", GetLastError());
     }
 }
 
@@ -16619,7 +17098,7 @@ void Restore() {
     g_thread = 0;
     g_clockText = nullptr;
     g_clock.clear();
-    UnregisterClass(kClassName, Module());
+    if (!g_windowClass.Stop()) Wh_Log(L"Island class still registered: %u", GetLastError());
     UnwatchPlaces();
 }
 
@@ -16662,7 +17141,6 @@ constexpr wchar_t kPinsDir[] = L".pins";
 constexpr wchar_t kOrderFile[] = L".order";
 constexpr wchar_t kAppIdsFile[] = L".appids";
 constexpr wchar_t kInvalidNameChars[] = L"\\/:*?\"<>|";
-constexpr wchar_t kNewFolderName[] = L"폴더";
 constexpr wchar_t kTaskListButtonClass[] = L"Taskbar.TaskListButton";
 // The click that dismisses a menu also launches its pin; ignore that launch.
 constexpr ULONGLONG kToggleMs = 500;
@@ -16759,9 +17237,10 @@ bool IsValidFolderName(const std::wstring& name) {
 
 // First of "폴더", "폴더 2", "폴더 3", ... not in `taken`.
 std::wstring NextFolderName(const std::vector<std::wstring>& taken) {
-    std::wstring name = kNewFolderName;
+    const std::wstring first = Tr(L"폴더", L"Folder");
+    std::wstring name = first;
     for (int n = 2; std::find(taken.begin(), taken.end(), name) != taken.end(); n++)
-        name = kNewFolderName + (L" " + std::to_wstring(n));
+        name = first + L" " + std::to_wstring(n);
     return name;
 }
 
@@ -18985,13 +19464,13 @@ std::vector<WORD> NameDialogTemplate() {
     dword(DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU);
     dword(0);
     t.insert(t.end(), {4, 0, 0, 200, 58, 0, 0});  // items, x, y, cx, cy, menu, class
-    text(L"폴더 이름 바꾸기");
+    text(Tr(L"폴더 이름 바꾸기", L"Rename folder"));
     t.push_back(9);
     text(L"Segoe UI");
-    item(SS_LEFT, 7, 7, 186, 9, 0xFFFF, 0x0082, L"폴더 이름");
+    item(SS_LEFT, 7, 7, 186, 9, 0xFFFF, 0x0082, Tr(L"폴더 이름", L"Folder name"));
     item(ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 7, 18, 186, 13, kNameEditId, 0x0081, L"");
-    item(BS_DEFPUSHBUTTON | WS_TABSTOP, 89, 38, 50, 14, IDOK, 0x0080, L"확인");
-    item(BS_PUSHBUTTON | WS_TABSTOP, 143, 38, 50, 14, IDCANCEL, 0x0080, L"취소");
+    item(BS_DEFPUSHBUTTON | WS_TABSTOP, 89, 38, 50, 14, IDOK, 0x0080, Tr(L"확인", L"OK"));
+    item(BS_PUSHBUTTON | WS_TABSTOP, 143, 38, 50, 14, IDCANCEL, 0x0080, Tr(L"취소", L"Cancel"));
     return t;
 }
 
@@ -19151,14 +19630,14 @@ void DragMenuItem(HWND owner, MenuSession& s, UINT from) {
     s.from = from;
 }
 
-LRESULT CALLBACK OwnerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK OwnerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, DWORD_PTR) {
     auto* s = reinterpret_cast<MenuSession*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
     if (s && msg == WM_MENUDRAG && reinterpret_cast<HMENU>(lParam) == s->menu &&
         wParam < s->items.size()) {
         DragMenuItem(hwnd, *s, wParam);
         return s->drop == MenuDrop::None ? MND_CONTINUE : MND_ENDMENU;
     }
-    return DefWindowProcW(hwnd, msg, wParam, lParam);
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
 void BuildMenu(MenuSession& s, int iconSize) {
@@ -19176,8 +19655,8 @@ void BuildMenu(MenuSession& s, int iconSize) {
         InsertMenuItemW(s.menu, i, TRUE, &mii);
     }
     if (!s.items.empty()) AppendMenuW(s.menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(s.menu, MF_STRING, kRenameId, L"이름 바꾸기…");
-    AppendMenuW(s.menu, MF_STRING, kIconId, L"아이콘 바꾸기…");
+    AppendMenuW(s.menu, MF_STRING, kRenameId, Tr(L"이름 바꾸기…", L"Rename…"));
+    AppendMenuW(s.menu, MF_STRING, kIconId, Tr(L"아이콘 바꾸기…", L"Change icon…"));
 }
 
 // Returns true when the menu should open again to show the change.
@@ -19210,7 +19689,10 @@ void WithOwnerWindow(const std::function<void(HWND)>& work, POINT pt = {}) {
     HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", nullptr, WS_POPUP, pt.x, pt.y, 0,
                                  0, nullptr, nullptr, nullptr, nullptr);
     if (!owner) return;
-    SetWindowLongPtrW(owner, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(OwnerProc));
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(owner, OwnerProc, 0)) {
+        DestroyWindow(owner);
+        return;
+    }
     AcquireSRWLockExclusive(&g_lock);
     g_menuOwners.push_back(owner);
     ReleaseSRWLockExclusive(&g_lock);
@@ -19219,7 +19701,8 @@ void WithOwnerWindow(const std::function<void(HWND)>& work, POINT pt = {}) {
     AcquireSRWLockExclusive(&g_lock);
     std::erase(g_menuOwners, owner);
     ReleaseSRWLockExclusive(&g_lock);
-    DestroyWindow(owner);
+    SetWindowLongPtrW(owner, GWLP_USERDATA, 0);
+    if (!DestroyWindow(owner) && IsWindow(owner)) WindhawkUtils::RemoveWindowSubclassFromAnyThread(owner, OwnerProc);
 }
 
 void NoteMenuClosed(const std::wstring& folder) {
@@ -19571,9 +20054,9 @@ void ShowPlate(const wux::FrameworkElement& button, bool on) {
     auto background = FindChild(button, L"BackgroundElement");
     if (!background) return;
     auto host = ElementCompositionPreview::GetElementVisual(background);
-    auto child = ElementCompositionPreview::GetElementChildVisual(background);
-    if (child && child.Comment() != kAppIdPrefix) return;  // someone else's visual
-    auto plate = child.try_as<wuc::SpriteVisual>();
+    auto layer = core::LayerOn(background, on);
+    if (!layer) return;  // someone else's visual, or no tile to take off
+    auto plate = core::InLayer(layer, kAppIdPrefix).try_as<wuc::SpriteVisual>();
     if (!on) {
         if (plate) Animate(plate, background.ActualSize(), 0.8f, 0, kFastMs, false);
         return;
@@ -19597,7 +20080,7 @@ void ShowPlate(const wux::FrameworkElement& button, bool on) {
         plate.Clip(c.CreateGeometricClip(shape));
         plate.Scale({kPlateFrom, kPlateFrom, 1});
         plate.Opacity(0);
-        ElementCompositionPreview::SetElementChildVisual(background, plate);
+        layer.Children().InsertAtTop(plate);
     }
     Animate(plate, background.ActualSize(), 1, 1, kNormalMs, true);
 }
@@ -19627,9 +20110,7 @@ void ResetButton(const wux::FrameworkElement& button, bool animate) {
     visual.Opacity(1);
     auto background = FindChild(button, L"BackgroundElement");
     if (!background) return;
-    auto plate = ElementCompositionPreview::GetElementChildVisual(background);
-    if (plate && plate.Comment() == kAppIdPrefix)
-        ElementCompositionPreview::SetElementChildVisual(background, nullptr);
+    core::RemovePart(background, kAppIdPrefix);
 }
 
 // `animate`: ease everything back and keep the list for a later snap; otherwise snap
@@ -19732,7 +20213,8 @@ Hover HoverAt(const wux::FrameworkElement& dragged, wf::Point point) {
     // A side taskbar's buttons run down its column: the shares go along y there.
     bool side = core::IsSide(dragged.XamlRoot());
     auto along = [side](wf::Point p) { return side ? p.Y : p.X; };
-    float slot = along({dragged.ActualOffset().x, dragged.ActualOffset().y});  // the drop placeholder's place
+    auto place = dragged.ActualOffset();
+    float slot = along({place.x, place.y});  // the drop placeholder's place
     for (int i = 0; i < count; i++) {
         auto child = wux::Media::VisualTreeHelper::GetChild(repeater, i)
                          .try_as<wux::FrameworkElement>();
@@ -19755,14 +20237,22 @@ Hover HoverAt(const wux::FrameworkElement& dragged, wf::Point point) {
 // The folder's apps in one row, on glass like the taskbar's. The flyout lives on the
 // taskbar's own XAML thread, so it gets the system's theme and motion.
 
+// A size of a popup's letters: `size` in its own DIPs, or more where its scale would bring
+// them under the least that reads on the screen. What holds the words grows as much.
+double WordSize(const Look& look, double size) {
+    constexpr double kLeast = 12;
+    return std::max(size, kLeast / UiScale(look));
+}
+
 // A cell holds the icon and its name when names show, centred; `spacing` separates
 // cells. Without names a cell is a square around the icon.
+constexpr double kLabelSize = 12, kLabelLine = 16;
 struct CellSize {
     double width, height;
 };
 CellSize CellOf(const Look& look) {
-    double icon = look.iconSize;
-    return look.labels ? CellSize{std::max(80.0, icon + 48), icon + 44}
+    double icon = look.iconSize, larger = WordSize(look, kLabelSize) / kLabelSize;
+    return look.labels ? CellSize{std::max(80.0, icon + 48) * larger, icon + 28 + kLabelLine * larger}
                        : CellSize{icon + 22, icon + 22};
 }
 double Pitch(const Look& look) {
@@ -19852,6 +20342,7 @@ struct PopupItem {
 struct PopupModel {
     std::wstring folder;
     std::vector<PopupItem> items;
+    uint32_t ask = 0;  // its number (g_popupAsks)
 };
 
 // An app's right-click menu in a folder, read on a worker.
@@ -19861,6 +20352,7 @@ struct AppMenuModel {
     bool shortcut = false;  // only shortcuts can go back to the taskbar
     std::vector<Document> documents;
     std::vector<HWND> windows;
+    uint32_t ask = 0;  // its number (g_popupAsks)
 };
 
 // The loose folder's apps, one cell per app in the order they came.
@@ -19963,73 +20455,142 @@ wux::Media::SolidColorBrush Brush(uint32_t argb) {
         BYTE(argb >> 24), BYTE(argb >> 16), BYTE(argb >> 8), BYTE(argb)});
 }
 
-// HeroUI v3's default theme (@heroui/styles): layers of fill rather than lines, large
-// corners. The surface is glass like the taskbar's, tinted with the theme's surface
-// (dark lifted to a middle gray), and fills on it are see-through layers. The one
-// accent is Bloom's default, rose, whatever accent Bloom shows.
-struct Palette {
-    uint32_t surface, border, hover, press, field, text, muted, accent;
-    uint32_t running;  // the accent, soft: under a running app
-    double tintOpacity, tintLuminosity;
-    uint32_t fill = 0;  // Dew: a menu row under the pointer, filled under dew::kOnFill words
-};
-constexpr Palette kDarkPalette{0xFF1A1A1D, 0x18FFFFFF, 0x14FFFFFF, 0x0CFFFFFF, 0x14FFFFFF,
-                               0xFFFCFCFC, 0xFFA1A1AA, bloom::kDefaultAccent.dark,
-                               0x30000000 | (bloom::kDefaultAccent.dark & 0xFFFFFF), 0.55, 0.8};
-constexpr Palette kLightPalette{0xFFFFFFFF, 0x14000000, 0x0F000000, 0x08000000, 0x0F000000,
-                                0xFF18181B, 0xFF71717A, bloom::kDefaultAccent.light,
-                                0x24000000 | (bloom::kDefaultAccent.light & 0xFFFFFF), 0.55, 0.85};
-constexpr double kCellRadius = 14, kFieldRadius = 12, kMenuItemRadius = 10;
-constexpr double kDewFieldRadius = 20;
 constexpr double kNamePadding = 10;  // between the name field and its bubble's edge
+constexpr double kFolderPadding = 6;  // from a folder's cells to its bubble
 
-}  // namespace folders
+namespace ui = bloom::ui;
+namespace comp = winrt::Windows::UI::Composition;
 
-namespace usage_detail {
-std::pair<uint32_t, uint32_t> BloomAccent();
+// ---- the popups' look ----------------------------------------------------------------
+// The popups are drawn in Bloom's theme (pill.uiStyle), from the tables and with the
+// parts the windows of Bloom's other add-ons are drawn with (common/bloom_look.h,
+// bloom_xaml.h). A look counts in the screen's DIPs; what is inside a popup drawn
+// scaled (UiScale) divides them by its scale.
+
+const bloom::Look& LookOf(bool dark) {
+    return look::Popup(dark);
 }
 
-namespace folders {
+// What a popup stands on: the glass that holds the window behind it down (none with
+// pill.glass off), the panel's own tint over that, and the line inside its outline.
+struct Ground {
+    wux::Media::Brush held{nullptr}, panel{nullptr}, line{nullptr};
+};
 
-// Dew's colours for the popup: its frost for the surface (a menu's with `menu`),
-// see-through fills on it, and the accent Bloom shows where the default style keeps its
-// own pink.
-Palette DewPalette(bool dark, bool menu) {
-    auto [darkAccent, lightAccent] = usage_detail::BloomAccent();
-    uint32_t accent = (dark ? darkAccent : lightAccent) & 0xFFFFFF;
-    Palette c = dark ? Palette{0xFF202025, 0x17FFFFFF, 0x1FFFFFFF, 0x12FFFFFF, 0x20FFFFFF,
-                               0xFFECEDEE, 0xFFCDCDD5, 0, 0, 0.72, 0.8}
-                     : Palette{0xFFF2F2F6, 0x14111111, 0x11111111, 0x0A111111, 0xEBFAFAFA,
-                               0xFF11181C, 0xFF3F3F46, 0, 0, 0.74, 0.85};
-    if (menu) {
-        auto frost = dew::For(dark).menu;
-        c.surface = 0xFF000000 | frost.R << 16 | frost.G << 8 | frost.B;
-        c.tintOpacity = frost.A / 255.0;
+// ... `height` high (0: not known yet) with corners of `radius`. `withPill`: the pill's tint counts here too, as the
+// popup opens beside it.
+Ground GroundOf(const bloom::Look& look, bool withPill, double height, double radius) {
+    auto const& pill = settings::g.pill;
+    Ground ground;
+    ground.line = ui::Brush(bloom::RimStops(look, float(height), float(radius)));
+    if (!pill.glass) {
+        ground.panel = ui::Brush(look.solid);
+        return ground;
     }
-    c.accent = 0xFF000000 | accent;
-    c.running = (dark ? 0x30000000 : 0x24000000) | accent;
-    c.fill = dew::SelectionShade(lightAccent, dark);
-    return c;
+    bloom::Look glass = withPill && pill.enabled ? look::PillLook(look.dark) : look;
+    ground.held = ui::HeldGlass(glass);
+    ground.panel = ui::Brush(glass.panel);
+    return ground;
 }
 
-// Overrides the brushes a control's template looks up (XAML lightweight styling).
-void SetBrushes(const wux::FrameworkElement& element,
-                std::initializer_list<std::pair<const wchar_t*, uint32_t>> brushes) {
-    auto resources = element.Resources();
-    for (const auto& [key, argb] : brushes) resources.Insert(winrt::box_value(key), Brush(argb));
+// The look's shadows under a bubble, on a visual to lay under it. Each is masked by a
+// picture of the bubble's own shape at its size: an element's own alpha mask is empty for a
+// shape under a canvas or a composition brush, and a mask stretched by its middle alone
+// (CompositionNineGridBrush) is stretched whole by a shadow.
+struct Shadows {
+    struct Cast {
+        comp::CompositionRoundedRectangleGeometry shape{nullptr};
+        comp::ShapeVisual drawn{nullptr};
+        comp::CompositionVisualSurface mask{nullptr};
+        comp::SpriteVisual caster{nullptr};
+        float spread = 0;
+    };
+    comp::ContainerVisual root{nullptr};
+    std::vector<Cast> casts;
+
+    // Calls `set(object, property, value)` for all that counts with a bubble of `size`.
+    template <class Set>
+    void Each(wf::Numerics::float2 size, Set&& set) const {
+        for (auto const& cast : casts) {
+            wf::Numerics::float2 own{size.x + 2 * cast.spread, size.y + 2 * cast.spread};
+            set(cast.shape, L"Size", own);
+            set(cast.drawn, L"Size", own);
+            set(cast.mask, L"SourceSize", own);
+            set(cast.caster, L"Size", own);
+        }
+    }
+
+    // The bubble is `size` large now, also at the end of an animation of it.
+    void Fit(wf::Numerics::float2 size) const {
+        Each(size, [](comp::CompositionObject const& object, PCWSTR property, wf::Numerics::float2) {
+            object.StopAnimation(property);
+        });
+        for (auto const& cast : casts) {
+            wf::Numerics::float2 own{size.x + 2 * cast.spread, size.y + 2 * cast.spread};
+            cast.shape.Size(own);
+            cast.drawn.Size(own);
+            cast.mask.SourceSize(own);
+            cast.caster.Size(own);
+        }
+    }
+};
+
+// ... under one with corners of `radius` and never lower than `least`. `scale` is the scale
+// it is drawn at.
+Shadows CastShadows(const comp::Compositor& c, const bloom::Look& look, double radius, double least, double scale) {
+    constexpr double kBlurOfCss = 1.5;  // a DropShadow's blur for one as CSS counts it
+    constexpr double kMostOff = 0.35;   // of the height, off each side of a shadow smaller than the bubble
+    radius = std::min(radius, least / 2);
+    Shadows shadows{c.CreateContainerVisual()};
+    for (const bloom::Cast& cast : {look.foot, look.wide}) {
+        if (!(cast.colour >> 24)) continue;
+        Shadows::Cast one;
+        one.spread = float(std::max(cast.spread / scale, -kMostOff * least));
+        float corner = std::max(1.0f, float(radius) + one.spread);
+        one.shape = c.CreateRoundedRectangleGeometry();
+        one.shape.CornerRadius({corner, corner});
+        auto shape = c.CreateSpriteShape(one.shape);
+        shape.FillBrush(c.CreateColorBrush(winrt::Windows::UI::Color{255, 0, 0, 0}));
+        one.drawn = c.CreateShapeVisual();
+        one.drawn.Shapes().Append(shape);
+        one.mask = c.CreateVisualSurface();
+        one.mask.SourceVisual(one.drawn);
+        auto picture = c.CreateSurfaceBrush(one.mask);
+        picture.Stretch(comp::CompositionStretch::Fill);
+        auto shadow = c.CreateDropShadow();
+        shadow.Mask(picture);
+        shadow.Color(ui::ColorOf(cast.colour));
+        shadow.BlurRadius(float(cast.blur * kBlurOfCss / scale));
+        shadow.Offset({0, float(cast.down / scale), 0});
+        one.caster = c.CreateSpriteVisual();
+        one.caster.Shadow(shadow);
+        one.caster.Offset({-one.spread, -one.spread, 0});
+        shadows.root.Children().InsertAtTop(one.caster);
+        shadows.casts.push_back(std::move(one));
+    }
+    return shadows;
 }
 
-// The surface as glass; with pill.glass off, the surface color alone.
-wux::Media::Brush GlassBrush(const Palette& colors) {
-    if (!settings::g.pill.glass) return Brush(colors.surface);
-    auto color = Brush(colors.surface).Color();
-    wux::Media::AcrylicBrush glass;
-    glass.BackgroundSource(wux::Media::AcrylicBackgroundSource::HostBackdrop);
-    glass.TintColor(color);
-    glass.TintOpacity(colors.tintOpacity);
-    glass.TintLuminosityOpacity(colors.tintLuminosity);
-    glass.FallbackColor(color);
-    return glass;
+// The clear room those shadows need round the bubble, on each side, in its own DIPs.
+wux::Thickness ShadowRoom(const bloom::Look& look, double scale) {
+    double side = 0, up = 0, below = 0;
+    for (const bloom::Cast& cast : {look.wide, look.foot}) {
+        if (!(cast.colour >> 24)) continue;
+        double reach = cast.blur + cast.spread;
+        side = std::max(side, reach / scale);
+        up = std::max(up, (reach - cast.down) / scale);
+        below = std::max(below, (reach + cast.down) / scale);
+    }
+    return {side, up, side, below};
+}
+
+// What of it the layout leaves them at least: on a small screen the popup is as large as these let
+// it be, and the shadows are cut where they need more.
+wux::Thickness LeastRoom(const bloom::Look& look, double scale) {
+    constexpr double kSide = 44, kUp = 10, kBelow = 62;
+    auto room = ShadowRoom(look, scale);
+    double side = std::min(room.Left, kSide / scale);
+    return {side, std::min(room.Top, kUp / scale), side, std::min(room.Bottom, kBelow / scale)};
 }
 
 // A popup window draws the desktop behind it only once DWM lets it; the taskbar's other
@@ -20057,10 +20618,10 @@ wux::Style BarePresenter() {
     auto set = [&](const wux::DependencyProperty& property, const wf::IInspectable& value) {
         setters.Append(wux::Setter(property, value));
     };
-    set(wux::Controls::Control::PaddingProperty(), winrt::box_value(wux::Thickness{}));
+    set(wux::Controls::Control::PaddingProperty(), ui::XamlBox(wux::Thickness{}));
     set(wux::Controls::Control::BackgroundProperty(), Brush(0));
-    set(wux::Controls::Control::BorderThicknessProperty(), winrt::box_value(wux::Thickness{}));
-    set(wux::Controls::Control::CornerRadiusProperty(), winrt::box_value(wux::CornerRadius{}));
+    set(wux::Controls::Control::BorderThicknessProperty(), ui::XamlBox(wux::Thickness{}));
+    set(wux::Controls::Control::CornerRadiusProperty(), ui::XamlBox(wux::CornerRadius{}));
     set(wux::Controls::FlyoutPresenter::IsDefaultShadowEnabledProperty(), winrt::box_value(false));
     set(wux::FrameworkElement::MinWidthProperty(), winrt::box_value(0.0));
     set(wux::FrameworkElement::MinHeightProperty(), winrt::box_value(0.0));
@@ -20074,14 +20635,13 @@ struct Popup {
     PopupModel model;
     Look look;
     bool light = false;  // the theme it is drawn in
-    bool dewed = false;  // drawn in the Dew style, in `dew`'s colours
-    bool menu = false;   // a menu, a question or the name field: not the folder's apps
-    Palette dew{};
-    double pixel = 1;  // a physical pixel of its screen, in that screen's DIPs
+    const bloom::Look* skin = nullptr;  // Bloom's style in that theme,
+    bloom::Tones tones{};               // and what it makes of Bloom's accent
+    double radius = 0;                  // the bubble's corners, in its own DIPs
+    ui::Menu menu;                      // only a right-click menu takes the keys when it opens
     wux::Controls::Primitives::FlyoutBase flyout{nullptr};
     wux::FrameworkElement content{nullptr};  // the bubble
     wux::Controls::Grid room{nullptr};        // the clear margin around it, for its shadow
-    wux::Shapes::Path body{nullptr};          // its glass, maybe a brush of this module
     wux::Controls::TextBox name{nullptr};
     wux::Controls::Canvas canvas{nullptr};
     std::vector<wux::Controls::Grid> cells;
@@ -20094,6 +20654,8 @@ struct Popup {
     winrt::weak_ref<wux::FrameworkElement> anchor;  // the folder's button
     bool taskbarOnTop = false;
     HWND taskbar = nullptr;  // the taskbar window it opened from
+    int edge = ABE_BOTTOM;   // that taskbar's, once it is shown,
+    std::optional<double> freeHeight;  // and the height its screen has for it (Place::free)
     bool selfClose = false;  // hidden by the mod, not dismissed by a press
     std::shared_ptr<void> foreground;  // the foreground hook while it shows
     HWND cut = nullptr;  // its window, once cut where it lies over the taskbar
@@ -20105,17 +20667,40 @@ struct Popup {
     ULONGLONG keepUntil = 0;
     // Every handler the popup attached, revoked as these go: XAML raises some events
     // (LostFocus) after the fact, and none may reach a closed popup or unloaded code.
-    std::vector<std::shared_ptr<void>> handlers;
-
-    const Palette& Colors() const {
-        return dewed ? dew : light ? kLightPalette : kDarkPalette;
-    }
+    ui::Handlers handlers;
+    // Those of what the usage details make again while they show, let go of just before it is: the
+    // details themselves and the chat's open popover.
+    ui::Handlers detailHandlers, popoverHandlers;
+    // For a popup whose owner keeps more than is in here (the usage details): closes it and lets go
+    // of all that, whoever closes it or takes its place.
+    void (*letGo)() = nullptr;
 };
 [[clang::no_destroy]] std::optional<Popup> g_popup;
 
-// A physical pixel in the bubble's own DIPs (it is drawn scaled).
-double Line(const Popup& p) {
-    return p.pixel / UiScale(p.look);
+void FitRoom(Popup& p, double high);
+
+// folders.cornerRadius is set to something of the user's, which a menu's corners follow then too
+// where the look has them do so.
+bool OwnCorners(const Popup& p) {
+    return p.skin->ownCorners && p.look.radius != settings::theme::kFolderRadiusDefault;
+}
+
+// The popup asked for last is the one that shows. Each asking takes the next number, for the usage
+// details and a menu as they are made; a folder and an app's menu take it at the click and are read
+// on a worker first, so one that is ready late may find a popup asked for after it. Taskbar thread.
+uint32_t g_popupAsks = 0;    // the last number taken
+uint32_t g_popupShown = 0;   // that of the popup made last
+uint32_t g_popupComing = 0;  // that of the folder being read now, or 0
+
+// The folder that took the number `ask` is read, whether it shows or not.
+void Came(uint32_t ask) {
+    if (g_popupComing == ask) g_popupComing = 0;
+}
+
+bool Overtaken(uint32_t ask) {
+    if (ask >= g_popupShown) return false;
+    Wh_Log(L"popup left: another was asked for after it");
+    return true;
 }
 
 template <typename Revoker>
@@ -20124,15 +20709,15 @@ void Keep(Popup& p, Revoker revoker) {
 }
 
 // Drops the popup's XAML; none of its handlers runs after this.
-void ClosePopup() {
+void DropPopup() {
     if (!g_popup) return;
     try {
         g_popup->foreground.reset();
         // Whole again, should XAML show that window for something else.
         if (g_popup->cut && IsWindow(g_popup->cut)) SetWindowRgn(g_popup->cut, nullptr, FALSE);
         if (g_popup->watch) g_popup->watch.Stop();
-        g_popup->handlers.clear();
-        if (g_popup->body) g_popup->body.Fill(nullptr);  // the brush goes now, not with XAML's last reference
+        for (auto* attached : {&g_popup->handlers, &g_popup->detailHandlers, &g_popup->popoverHandlers})
+            attached->clear();
         if (g_popup->flyout) {  // null when building it failed
             g_popup->flyout.Hide();
             if (auto flyout = g_popup->flyout.try_as<wux::Controls::Flyout>()) flyout.Content(nullptr);
@@ -20140,6 +20725,12 @@ void ClosePopup() {
     } catch (...) {
     }
     g_popup.reset();
+}
+
+// ... with what its owner keeps besides.
+void ClosePopup() {
+    if (auto letGo = g_popup ? g_popup->letGo : nullptr) core::Guard(L"Popup close", letGo);
+    DropPopup();
 }
 
 // Hides the popup on the mod's own account, so its closing switches to no other folder.
@@ -20156,22 +20747,22 @@ void SetPlateFill(const wux::Controls::Grid& plate, uint32_t argb) {
     plate.Children().GetAt(0).as<wux::Shapes::Path>().Fill(Brush(argb));
 }
 
-// A `w` by `h` plate in the smooth-cornered shape under `content`, lit under the
-// pointer as HeroUI's list items (in `lit`, when given); at rest it shows `rest`.
-wux::Controls::Grid Plate(Popup& p, double w, double h, double radius,
-                          const wux::UIElement& content, uint32_t rest = 0, uint32_t lit = 0) {
+// A `w` by `h` plate in the smooth-cornered shape under `content`: `rest`, and `lit`
+// under the pointer.
+wux::Controls::Grid
+Plate(Popup& p, double w, double h, double radius, const wux::UIElement& content, uint32_t rest, uint32_t lit) {
     wux::Controls::Grid plate;
     plate.Width(w);
     plate.Height(h);
     plate.Background(Brush(0));  // transparent but hit-testable all over
     wux::Shapes::Path fill;
     fill.Data(SmoothRect(0, 0, w, h, radius, Smoothing(p.look)));
+    fill.StrokeThickness(0);  // explorer's XAML counts it in the size, line or none
     fill.Fill(Brush(rest));
     plate.Children().Append(fill);
     plate.Children().Append(content);
-    uint32_t hover = lit ? lit : p.Colors().hover;
-    Keep(p, plate.PointerEntered(winrt::auto_revoke, [hover](const wf::IInspectable& sender, const auto&) {
-        if (auto grid = sender.try_as<wux::Controls::Grid>()) SetPlateFill(grid, hover);
+    Keep(p, plate.PointerEntered(winrt::auto_revoke, [lit](const wf::IInspectable& sender, const auto&) {
+        if (auto grid = sender.try_as<wux::Controls::Grid>()) SetPlateFill(grid, lit);
     }));
     Keep(p, plate.PointerExited(winrt::auto_revoke, [rest](const wf::IInspectable& sender, const auto&) {
         if (auto grid = sender.try_as<wux::Controls::Grid>()) SetPlateFill(grid, rest);
@@ -20179,127 +20770,67 @@ wux::Controls::Grid Plate(Popup& p, double w, double h, double radius,
     return plate;
 }
 
-constexpr double kShadowRoom = 24;  // clear margin around the bubble for its shadow
-
-// That margin on each side, in the bubble's own DIPs. Dew's shadows reach further, the
-// same on the screen at any popup scale.
-wux::Thickness ShadowRoom(const Popup& p) {
-    if (!p.dewed) return {kShadowRoom, kShadowRoom, kShadowRoom, kShadowRoom};
-    double scale = UiScale(p.look);
-    return {dew::kRoomSide / scale, dew::kRoomTop / scale, dew::kRoomSide / scale,
-            dew::kRoomBottom / scale};
-}
-
-// The popup's body: glass in the smooth-cornered shape with a soft shadow, holding
-// `content` inset by `padding`. With the pill on it is the pill's glass, as set now.
+// The popup's body: the look's ground in the smooth-cornered shape over its shadows,
+// holding `content` inset by `padding`.
 wux::FrameworkElement BuildBubble(Popup& p, const wux::FrameworkElement& content,
                                   double padding) {
-    wux::Controls::Grid shell;
-    wux::Controls::Border shadowHost;
-    wux::Shapes::Path body;
-    bool pillGlass = settings::g.pill.enabled;
-    bool dewed = p.dewed;
-    bool rim = !dewed && pillGlass && settings::g.pill.style == settings::Style::kGlass;
-    double radius = p.look.radius, smoothing = Smoothing(p.look), scale = UiScale(p.look);
-    if (pillGlass) {
-        // The tint resolves in the body's theme; the popup's own may not be the taskbar's.
-        body.RequestedTheme(p.light ? wux::ElementTheme::Light : wux::ElementTheme::Dark);
-        body.Fill(winrt::make<pill::GlassBrush>(body, true, false, pill::Part::kWhole,
-                                                dewed && p.menu));
-        if (rim) body.Stroke(pill::Rim());
-        body.StrokeThickness(rim ? 1 : 0);  // the rim's pixel is known once the body has a root
-    } else {
-        body.Fill(GlassBrush(p.Colors()));
-        body.Stroke(Brush(p.Colors().border));
-        body.StrokeThickness(1);
-    }
-    // Dew: the body's own line is the dark outer one, and the rim is a second shape
-    // just inside it. Its shadows are cast by a third, a twin of the body under it with
-    // a plain fill: the alpha mask of a shape filled by a composition brush, as the
-    // body's glass is, comes out empty but for its line.
-    wux::Shapes::Path dewRim{nullptr}, caster{nullptr};
-    auto const& look = dew::For(!p.light);
-    if (dewed) {
-        body.Stroke(wux::Media::SolidColorBrush(look.edge));
-        body.StrokeThickness(1);
-        dewRim = wux::Shapes::Path();
-        dewRim.Stroke(pill::DewRimBrush(!p.light));
-        dewRim.StrokeThickness(1);
-        dewRim.IsHitTestVisible(false);
-        caster = wux::Shapes::Path();
-        caster.Fill(Brush(p.Colors().surface));
-        caster.IsHitTestVisible(false);
-    }
-    p.body = body;
+    const bloom::Look& look = *p.skin;
+    double radius = p.radius, smoothing = Smoothing(p.look), scale = UiScale(p.look);
+    constexpr float kAny = std::numeric_limits<float>::infinity();
     content.Margin({padding, padding, padding, padding});
-    shell.Children().Append(shadowHost);
-    if (caster) shell.Children().Append(caster);
-    shell.Children().Append(body);
-    if (dewRim) shell.Children().Append(dewRim);
+    content.Measure({kAny, kAny});
+    double height = content.DesiredSize().Height;
+    Ground ground = GroundOf(look, true, height, radius);
+    wux::Controls::Grid shell;
+    // Both are drawn to the shell's size, so they lie on a Canvas and have no part in it: one that came
+    // out any larger would make the shell grow, and be drawn larger again, until XAML ends explorer.
+    wux::Controls::Canvas behind;
+    wux::Shapes::Path held, panel;
+    held.StrokeThickness(0);
+    held.Fill(ground.held);
+    panel.Fill(ground.panel);
+    panel.Stroke(ground.line);
+    panel.StrokeThickness(1 / scale);
+    behind.Children().Append(held);
+    behind.Children().Append(panel);
+    shell.Children().Append(behind);
     shell.Children().Append(content);
 
-    auto compositor = wux::Hosting::ElementCompositionPreview::GetElementVisual(shadowHost).Compositor();
-    // A shadow of the body's shape on a visual of its own.
-    auto cast = [&](float blur, float offsetY, float opacity) {
-        auto sprite = compositor.CreateSpriteVisual();
-        auto shadow = compositor.CreateDropShadow();
-        shadow.Mask((caster ? caster : body).GetAlphaMask());
-        shadow.BlurRadius(blur);
-        shadow.Offset({0, offsetY, 0});
-        shadow.Opacity(opacity);
-        if (dewed) shadow.Color(look.shade);
-        sprite.Shadow(shadow);
-        return sprite;
-    };
-    // Dew's are as deep on the screen at any popup scale.
-    auto dewCast = [&](dew::Shadow const& s) {
-        return cast(float(s.blur / scale), float(s.offsetY / scale), s.opacity);
-    };
-    auto sprite = dewed ? dewCast(look.lift) : cast(20, 6, p.light ? 0.18f : 0.45f);
-    if (dewed) {  // the short one at its foot, as large as the first
-        auto contact = dewCast(look.contact);
-        contact.RelativeSizeAdjustment({1, 1});
-        sprite.Children().InsertAtTop(contact);
-    }
-    wux::Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, sprite);
-    Keep(p, shell.SizeChanged(winrt::auto_revoke, [body, dewRim, caster, sprite, radius, smoothing, rim, scale](
-                                                      const auto&, const wux::SizeChangedEventArgs& args) {
-        wf::Size size = args.NewSize();
-        // The bubble is drawn scaled, so a physical pixel is that much more of its DIPs.
-        if (rim || dewRim) body.StrokeThickness(pill::PhysicalPixel(body) / scale);
-        // Inset by half the stroke, so the line stays inside.
-        double inset = body.StrokeThickness() / 2;
-        body.Data(SmoothRect(inset, inset, size.Width - 2 * inset, size.Height - 2 * inset, radius,
-                             smoothing));
-        if (dewRim) {  // its middle a line and a half in
-            double line = body.StrokeThickness(), in = 1.5 * line;
-            dewRim.StrokeThickness(line);
-            dewRim.Data(SmoothRect(in, in, size.Width - 2 * in, size.Height - 2 * in,
-                                   std::max(0.0, radius - line), smoothing));
-        }
-        if (caster) {  // a line in, so the body covers it
-            double in = body.StrokeThickness();
-            caster.Data(SmoothRect(in, in, size.Width - 2 * in, size.Height - 2 * in,
-                                   std::max(0.0, radius - in), smoothing));
-        }
-        sprite.Size({size.Width, size.Height});
-    }));
+    wux::Controls::Border shadowHost;
+    auto shadows = CastShadows(wux::Hosting::ElementCompositionPreview::GetElementVisual(shadowHost).Compositor(), look,
+                               radius, height, scale);
+    wux::Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, shadows.root);
+    Keep(p, shell.SizeChanged(winrt::auto_revoke,
+                              [held, panel, shadows, radius, smoothing](const wf::IInspectable& sender,
+                                                                        const wux::SizeChangedEventArgs& args) {
+                                  wf::Size size = args.NewSize();
+                                  held.Data(SmoothRect(0, 0, size.Width, size.Height, radius, smoothing));
+                                  // Inset by half the line, so it stays inside.
+                                  double inset = panel.StrokeThickness() / 2;
+                                  panel.Data(SmoothRect(inset, inset, size.Width - 2 * inset, size.Height - 2 * inset,
+                                                        std::max(0.0, radius - inset), smoothing));
+                                  shadows.Fit({size.Width, size.Height});
+                                  if (g_popup && g_popup->content == sender) FitRoom(*g_popup, size.Height);
+                              }));
 
     wux::Controls::Grid room;
-    room.Padding(ShadowRoom(p));
+    room.RequestedTheme(p.light ? wux::ElementTheme::Light : wux::ElementTheme::Dark);
+    room.Padding(ShadowRoom(look, scale));
+    room.Children().Append(shadowHost);
     room.Children().Append(shell);
-    if (dewed) {
-        // Dew's room is wide, and it is the popup's window too, where a press reaches no
-        // other: one there closes the popup, as a press outside does.
-        room.Background(Brush(0));
-        Keep(p, room.PointerPressed(winrt::auto_revoke, [shell](const auto&, const wux::Input::PointerRoutedEventArgs& args) {
-            auto at = args.GetCurrentPoint(shell).Position();
-            if (at.X >= 0 && at.Y >= 0 && at.X <= shell.ActualWidth() && at.Y <= shell.ActualHeight()) return;
-            RunOnTaskbar([] {
-                if (g_popup && g_popup->flyout && !g_popup->down) HideSelf(*g_popup);
-            });
-        }));
-    }
+    // The room is the popup's window too, where a press reaches no other: one there closes
+    // the popup, as a press outside does.
+    room.Background(Brush(0));
+    Keep(p, room.PointerPressed(winrt::auto_revoke, [shell, weak = winrt::make_weak(room)](
+                                                        const auto&, const wux::Input::PointerRoutedEventArgs& args) {
+        auto at = args.GetCurrentPoint(shell).Position();
+        if (at.X >= 0 && at.Y >= 0 && at.X <= shell.ActualWidth() && at.Y <= shell.ActualHeight()) return;
+        // Only the popup pressed: by then another may have opened in its place.
+        RunOnTaskbar([weak] {
+            auto room = weak.get();
+            if (room && g_popup && g_popup->flyout && !g_popup->down && g_popup->room == room) HideSelf(*g_popup);
+        });
+    }));
     p.content = shell;
     p.room = room;
     return room;
@@ -20406,7 +20937,7 @@ bool OutOfBubble(const Popup& p) {
 
 wux::Controls::Grid BuildCell(Popup& p, size_t index) {
     const PopupItem& item = p.model.items[index];
-    const Palette& colors = p.Colors();
+    const bloom::Look& look = *p.skin;
     CellSize size = CellOf(p.look);
 
     wux::Controls::StackPanel stack;
@@ -20418,25 +20949,25 @@ wux::Controls::Grid BuildCell(Popup& p, size_t index) {
     if (auto bitmap = ToBitmap(item.icon, item.iconSize)) image.Source(bitmap);
     stack.Children().Append(image);
     if (p.look.labels) {
-        wux::Controls::TextBlock label;
-        label.Text(item.label);
-        label.FontSize(12);
-        label.Foreground(Brush(colors.text));
+        auto label = ui::Text(item.label, WordSize(p.look, kLabelSize), look.text);
         label.MaxWidth(size.width - 8);
+        label.LineHeight(kLabelLine * label.FontSize() / kLabelSize);
         label.Margin({0, 6, 0, 0});
         label.TextAlignment(wux::TextAlignment::Center);
-        label.TextTrimming(wux::TextTrimming::CharacterEllipsis);
         stack.Children().Append(label);
     }
-    // A running app sits on a soft accent tile instead of a mark of its own.
-    auto cell = Plate(p, size.width, size.height, std::min(kCellRadius, size.width * 0.3), stack,
-                      item.running ? colors.running : 0);
+    // A running app lies on a plane, as on the taskbar. The cells' corners run inside the
+    // bubble's, whose own are at most half its height.
+    double inset = kFolderPadding + p.look.spacing / 2.0, half = size.height / 2;
+    double radius = std::max(0.0, std::min(p.radius, half + inset) - inset);
+    auto cell = Plate(p, size.width, size.height, std::min(radius, size.width / 2), stack, item.running ? look.tile : 0,
+                      look.plane1);
     cell.TranslationTransition(Slide());
     wux::Automation::AutomationProperties::SetName(cell, item.label);
     if (!p.look.labels)  // the name on hover instead
         wux::Controls::ToolTipService::SetToolTip(cell, winrt::box_value(item.label));
 
-    uint32_t press = colors.press;
+    uint32_t press = look.plane3;
     Keep(p, cell.PointerPressed(winrt::auto_revoke, [press](const wf::IInspectable& sender,
                                 const wux::Input::PointerRoutedEventArgs& args) {
         auto grid = sender.try_as<wux::Controls::Grid>();
@@ -20508,33 +21039,45 @@ wux::Controls::Grid BuildCell(Popup& p, size_t index) {
     return cell;
 }
 
-// The folder's name in a filled field whose focus shows as an accent ring, as HeroUI's
-// input. Enter or leaving it renames; Esc keeps the name.
-wux::Controls::TextBox BuildNameField(Popup& p) {
-    const Palette& colors = p.Colors();
+// How many times larger letters of `size` are drawn than that: XAML puts Windows' own text size on
+// top, the larger the letters the less.
+double Enlarged(double size) {
+    auto line = ui::Text(L"가A", size, 0);
+    auto height = [&](bool byWindows) {
+        constexpr float kAny = std::numeric_limits<float>::infinity();
+        line.IsTextScaleFactorEnabled(byWindows);
+        line.Measure({kAny, kAny});
+        return double(line.DesiredSize().Height);
+    };
+    double drawn = height(true), given = height(false);
+    return given > 0 ? drawn / given : 1;
+}
+
+// The folder's name in the look's field, the keys' own from the start. Enter or leaving it
+// renames; Esc keeps the name.
+wux::FrameworkElement BuildNameField(Popup& p) {
+    const bloom::Look& look = *p.skin;
+    double size = WordSize(p.look, 14.5), drawn = size * Enlarged(size);
+    double larger = drawn / 14.5, height = 36 * larger, side = 12 * larger;
+    // The bubble's corners run round the field's, or the field's inside the ones set.
+    double radius =
+        OwnCorners(p) ? std::clamp(p.radius - kNamePadding, 0.0, height / 2) : bloom::Corner(look, float(height));
+    if (!OwnCorners(p)) p.radius = radius + kNamePadding;
+    auto field = ui::MakePlate({.fill = bloom::Flat(look.well)}, radius, 240 * larger, height);
+    wux::Controls::Border edge;
+    edge.CornerRadius(ui::Round(radius));
+    edge.BorderThickness({1, 1, 1, 1});
+    edge.BorderBrush(Brush(bloom::Faded(look.text, 0.25)));
+    edge.IsHitTestVisible(false);
     wux::Controls::TextBox name;
+    ui::BareTextBox(name, look, p.tones, size);
     name.Text(FolderName(p.model.folder));
-    name.Width(240);
-    name.FontSize(15);
-    name.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
-    // Dew: a field this low is a capsule (the radius is past half its height), and its
-    // bubble's corner runs round the field's, the padding further out.
-    double fieldRadius = p.dewed ? kDewFieldRadius : kFieldRadius;
-    if (p.dewed) p.look.radius = (int)(kDewFieldRadius + kNamePadding);
-    name.CornerRadius({fieldRadius, fieldRadius, fieldRadius, fieldRadius});
-    name.BorderThickness({2, 2, 2, 2});
-    name.Padding({10, 5, 10, 5});
-    name.SelectionHighlightColor(Brush(colors.accent));
-    SetBrushes(name, {{L"TextControlBackground", colors.field},
-                      {L"TextControlBackgroundPointerOver", colors.hover},
-                      {L"TextControlBackgroundFocused", colors.field},
-                      {L"TextControlBorderBrush", 0},
-                      {L"TextControlBorderBrushPointerOver", 0},
-                      {L"TextControlBorderBrushFocused", colors.accent},
-                      {L"TextControlForeground", colors.text},
-                      {L"TextControlForegroundPointerOver", colors.text},
-                      {L"TextControlForegroundFocused", colors.text}});
-    wux::Automation::AutomationProperties::SetName(name, L"폴더 이름");
+    name.VerticalAlignment(wux::VerticalAlignment::Stretch);
+    double above = std::floor((height - ui::kLineShare * drawn) / 2);
+    name.Padding({side, above, side, 0});  // the whole field takes the pointer
+    field.root.Children().Append(name);
+    field.root.Children().Append(edge);
+    wux::Automation::AutomationProperties::SetName(name, Tr(L"폴더 이름", L"Folder name"));
     p.name = name;
     auto commit = [](const wux::Controls::TextBox& box) {
         if (!g_popup || g_popup->name != box) return;
@@ -20566,7 +21109,7 @@ wux::Controls::TextBox BuildNameField(Popup& p) {
     Keep(p, name.LostFocus(winrt::auto_revoke, [commit](const wf::IInspectable& sender, const auto&) {
         if (auto box = sender.try_as<wux::Controls::TextBox>()) commit(box);
     }));
-    return name;
+    return field.root;
 }
 
 // The taskbar window of the folder button last clicked: every popup starts from one, the
@@ -20672,6 +21215,69 @@ int PopupEdge(HWND taskbar, const wux::FrameworkElement& anchor, bool taskbarOnT
     return edge;
 }
 
+// The part of its monitor a popup of `taskbar`, at `edge` (ABE_*), may take, in `anchor`'s DIPs: the
+// work area, and no more than the taskbar leaves where it hides itself and the work area runs under it.
+wf::Size FreeSpace(HWND taskbar, const wux::FrameworkElement& anchor, int edge) {
+    MONITORINFO monitor{sizeof(monitor)};
+    RECT bar{};
+    auto root = anchor.XamlRoot();
+    double scale = root ? root.RasterizationScale() : 1;
+    if (scale <= 0 || !GetMonitorInfoW(core::MonitorOf(taskbar), &monitor) || !GetWindowRect(taskbar, &bar))
+        return {std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
+    auto size = [](RECT const& r) { return SIZE{r.right - r.left, r.bottom - r.top}; };
+    SIZE free = size(monitor.rcWork), whole = size(monitor.rcMonitor), own = size(bar);
+    if (core::IsSideEdge(edge)) {
+        free.cx = std::min(free.cx, whole.cx - own.cx);
+    } else {
+        free.cy = std::min(free.cy, whole.cy - own.cy);
+    }
+    return {float(free.cx / scale), float(free.cy / scale)};
+}
+
+// Where a popup opens: at its taskbar's edge (ABE_*), with `free` room there (FreeSpace).
+struct Place {
+    int edge = ABE_BOTTOM;
+    wf::Size free{std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
+};
+
+// That of a popup from the button last clicked, or from the popup that one opened.
+Place PlaceAt(const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+    int edge = PopupEdge(g_folderTaskbar, anchor, taskbarOnTop);
+    HWND taskbar = g_folderTaskbar ? g_folderTaskbar : core::TaskbarOf(anchor.XamlRoot());
+    return {edge, FreeSpace(taskbar, anchor, edge)};
+}
+
+// How large the bubble of `p` may be there, in the anchor's DIPs. Its window takes the shadows' room
+// round it too, or what they are left of it (LeastRoom), toward the taskbar only the gap (Present, which
+// beside a side taskbar keeps as much over it as under it).
+CellSize BubbleRoom(const Popup& p, const Place& place) {
+    auto shadow = LeastRoom(*p.skin, 1);
+    double gap = p.look.gap, sides = shadow.Left + shadow.Right, ends = gap;
+    if (core::IsSideEdge(place.edge)) {
+        sides = gap + shadow.Left;
+        ends = 2 * std::max(shadow.Top, shadow.Bottom);
+    } else {
+        ends += place.edge == ABE_TOP ? shadow.Bottom : shadow.Top;
+    }
+    return {place.free.Width - sides, place.free.Height - ends};
+}
+
+// The window as high as the screen has room for: what the bubble, `high` DIPs of its own, leaves goes to the
+// shadows, all they need or the rest. For a popup that is shown (Present).
+void FitRoom(Popup& p, double high) {
+    if (!p.room || !p.freeHeight) return;
+    double scale = UiScale(p.look), spare = std::max(0.0, (*p.freeHeight - p.look.gap) / scale - high);
+    wux::Thickness full = ShadowRoom(*p.skin, scale), padding = p.room.Padding();
+    if (core::IsSideEdge(p.edge)) {  // as much above as below, so the bubble's middle stays the window's
+        padding.Top = padding.Bottom =
+            std::min(std::max(full.Top, full.Bottom), std::max(0.0, *p.freeHeight / scale - high) / 2);
+    } else {
+        double& away = p.edge == ABE_TOP ? padding.Bottom : padding.Top;
+        away = std::min(p.edge == ABE_TOP ? full.Bottom : full.Top, spare);
+    }
+    if (padding != p.room.Padding()) p.room.Padding(padding);
+}
+
 // Present beside a side taskbar: right of a left one, left of a right one, its middle at
 // the anchor's along the edge. XAML keeps it on the monitor, which beside a side taskbar
 // spans the work area's height. `gap` is from the pill's far side, which keeps the
@@ -20696,14 +21302,11 @@ void PresentBeside(Popup& p, const wux::FrameworkElement& anchor, bool left) {
                p.taskbar, left ? L"left" : L"right", rootWidth, box.X, box.Y, box.Width, box.Height,
                toEdge);
     }
-    double scale = UiScale(p.look);
-    double room = std::min(kShadowRoom, p.look.gap / scale);
+    double scale = UiScale(p.look), room = 0;
     if (p.room) {
         wux::Thickness padding = p.room.Padding();
         double& toward = left ? padding.Left : padding.Right;
         room = toward = std::min(toward, p.look.gap / scale);
-        // As much above as below, so the bubble's middle stays the window's.
-        padding.Top = padding.Bottom = std::max(padding.Top, padding.Bottom);
         p.room.Padding(padding);
     }
     float offset = float(toEdge + p.look.gap - room * scale);
@@ -20725,9 +21328,8 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
     p.taskbarOnTop = taskbarOnTop;
     p.taskbar = g_folderTaskbar;
     // Out of context: called on this thread, which unhooks it as the popup closes.
-    if (HWINEVENTHOOK hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
-                                             OnForeground, 0, 0, WINEVENT_OUTOFCONTEXT))
-        p.foreground = std::shared_ptr<void>(hook, [](HWINEVENTHOOK h) { UnhookWinEvent(h); });
+    if (auto hook = bloom::events::Watch(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, OnForeground))
+        p.foreground = std::shared_ptr<void>(hook, bloom::events::Drop);
     p.flyout.ShouldConstrainToRootBounds(false);
     // Standard, not Transient: the pointer that opened it would close it at once.
     p.flyout.ShowMode(wux::Controls::Primitives::FlyoutShowMode::Standard);
@@ -20739,6 +21341,8 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
         if (g_popup && g_popup->name) {
             g_popup->name.Focus(wux::FocusState::Programmatic);
             g_popup->name.SelectAll();
+        } else if (g_popup && g_popup->menu.root) {
+            g_popup->menu.Focus();
         }
     }));
     // At the press that closes it, before that press's click could come.
@@ -20760,6 +21364,13 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
     // Always away from the taskbar's edge: toward it the popup is off its monitor, and XAML
     // pushes it back over the taskbar, where CutOverTaskbar leaves only its rim.
     int edge = PopupEdge(p.taskbar, anchor, taskbarOnTop);
+    p.edge = edge;
+    p.freeHeight = PlaceAt(anchor, taskbarOnTop).free.Height;
+    if (p.content) {
+        constexpr float kAny = std::numeric_limits<float>::infinity();
+        p.content.Measure({kAny, kAny});
+        FitRoom(p, p.content.DesiredSize().Height);
+    }
     if (core::IsSideEdge(edge)) return PresentBeside(p, anchor, edge == ABE_LEFT);
     bool below = taskbarOnTop;
     // `gap` is from the pill's edge, not the button's: a button may stop short of it (the
@@ -20776,12 +21387,11 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
         }
     } catch (...) {
     }
-    // The bubble sits kShadowRoom, at the folder size, inside the flyout's window for its
-    // shadow. Toward the taskbar only `gap` of it is kept, so the room ends at the pill's edge:
+    // The bubble sits inside the flyout's window by the room its shadows need, at the folder
+    // size. Toward the taskbar only `gap` of it is kept, so the room ends at the pill's edge:
     // XAML hit-tests the popup's content first, and the room would take the clicks meant for
     // the taskbar's buttons under it.
-    double scale = UiScale(p.look);
-    double room = std::min(kShadowRoom, p.look.gap / scale);
+    double scale = UiScale(p.look), room = 0;
     if (p.room) {  // not content's Parent(): out of the live tree it has none yet
         wux::Thickness padding = p.room.Padding();
         double& toward = below ? padding.Top : padding.Bottom;
@@ -20798,27 +21408,18 @@ void Present(Popup& p, const wux::FrameworkElement& anchor, bool taskbarOnTop, d
     Wh_Log(L"popup shows, open: %d", p.flyout.IsOpen());
 }
 
-Popup& NewPopup(const std::wstring& folder, const wux::FrameworkElement& anchor,
-                bool menu = false) {
+// `ask`: the number it took as it was asked for, or 0 for one asked for now.
+Popup& NewPopup(const std::wstring& folder, const wux::FrameworkElement& anchor, uint32_t ask = 0) {
     ClosePopup();
+    g_popupShown = ask ? ask : ++g_popupAsks;
     Popup& p = g_popup.emplace();
     p.model.folder = folder;
     p.look = CurrentLook();
     p.light = anchor.ActualTheme() == wux::ElementTheme::Light;
-    p.pixel = pill::PhysicalPixel(anchor);
-    p.menu = menu;
-    if (dew::On()) {
-        p.dewed = true;
-        p.dew = DewPalette(!p.light, menu);
-    }
-    return p;
-}
-
-// A popup that is a menu (rows, a question, the name field). Dew gives every one the
-// menu's frost and corner, whatever the folder's own corner is set to.
-Popup& NewMenu(const std::wstring& folder, const wux::FrameworkElement& anchor) {
-    Popup& p = NewPopup(folder, anchor, true);
-    if (p.dewed) p.look.radius = (int)dew::kMenuRadius;
+    p.skin = &LookOf(!p.light);
+    p.tones = bloom::TonesFor(*p.skin, look::Accent());
+    // folders.cornerRadius is made for the default look; another is rounder or sharper by as much as its panel.
+    p.radius = p.look.radius * double(p.skin->corner.panel) / bloom::LookFor(bloom::Style::kDefault, true).corner.panel;
     return p;
 }
 
@@ -20846,168 +21447,159 @@ wux::FrameworkElement Scaled(Popup& p, const wux::FrameworkElement& bubble) {
     return box;
 }
 
-// Shows `body` in the popup's glass bubble.
-void PresentBubble(Popup& p, const wux::FrameworkElement& body, double padding,
-                   const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+// Puts `body` in the popup's glass bubble, a flyout's content. Each popup is built this far
+// by a Make... function and then shown by its Show... one.
+Popup& FillBubble(Popup& p, const wux::FrameworkElement& body, double padding) {
     wux::Controls::Flyout flyout;
     flyout.FlyoutPresenterStyle(BarePresenter());
     flyout.Content(Scaled(p, BuildBubble(p, body, padding)));
     p.flyout = flyout;
-    Present(p, anchor, taskbarOnTop, 0);
+    return p;
+}
+
+Popup& MakeRenamePopup(const std::wstring& folder, const wux::FrameworkElement& anchor) {
+    Popup& p = NewPopup(folder, anchor);
+    return FillBubble(p, BuildNameField(p), kNamePadding);
 }
 
 void ShowRenamePopup(const std::wstring& folder, const wux::FrameworkElement& anchor,
                      bool taskbarOnTop) {
-    Popup& p = NewMenu(folder, anchor);
-    PresentBubble(p, BuildNameField(p), kNamePadding, anchor, taskbarOnTop);
+    Present(MakeRenamePopup(folder, anchor), anchor, taskbarOnTop, 0);
 }
 
-constexpr double kMenuIconSize = 16;
-
-// A menu row's icon: the picture, or the glyph when there is none.
-wux::UIElement MenuIcon(const Popup& p, const wchar_t* glyph, const Pixels& pixels = {},
-                        int size = 0) {
-    if (auto bitmap = ToBitmap(pixels, size)) {
-        wux::Controls::Image image;
-        image.Width(kMenuIconSize);
-        image.Height(kMenuIconSize);
-        image.Source(bitmap);
-        return image;
-    }
-    wux::Controls::FontIcon icon;
-    icon.Glyph(glyph);
-    icon.FontSize(kMenuIconSize);
-    icon.Foreground(Brush(p.Colors().text));
-    return icon;
-}
-
-// The two lines of a Dew row while it is filled, a physical pixel each: one lit along
-// its top and one shaded along its foot, both fading out round the corners. Not shown
-// until the row is filled.
-wux::Shapes::Path RowLines(const Popup& p, double w, double h, double radius) {
-    auto const& look = dew::For(!p.light);
-    double line = Line(p), turn = std::clamp(radius / h, 0.0, 0.5);
-    wux::Media::LinearGradientBrush brush;
-    brush.StartPoint({0, 0});
-    brush.EndPoint({0, 1});
-    auto clear = [](winrt::Windows::UI::Color c) {
-        c.A = 0;
-        return c;
+// Hide this menu before starting a command. A delayed click must not act on a menu
+// that has since taken its place.
+std::function<void()> MenuPress(std::function<void(const std::wstring&)> command) {
+    return [ask = g_popupShown, command = std::move(command)] {
+        core::Guard(L"Folder menu", [&] {
+            if (!g_popup || g_popupShown != ask || g_popup->selfClose) return;
+            std::wstring folder = g_popup->model.folder;
+            auto run = command;
+            HideSelf(*g_popup);
+            run(folder);
+        });
     };
-    std::pair<double, winrt::Windows::UI::Color> stops[] = {
-        {0, look.rowTop}, {turn, clear(look.rowTop)}, {1 - turn, clear(look.rowFoot)}, {1, look.rowFoot}};
-    for (auto const& [offset, color] : stops) {
-        wux::Media::GradientStop stop;
-        stop.Offset(offset);
-        stop.Color(color);
-        brush.GradientStops().Append(stop);
+}
+
+// At small folder sizes, keep menu icons and their source bitmaps at the same scale as the words.
+double MenuScale(const Look& look) {
+    constexpr double kWords = 14;
+    return WordSize(look, kWords) * UiScale(look) / kWords;
+}
+
+// A document or application's own picture goes in the glyph's place when available.
+wux::FrameworkElement MenuPicture(const Pixels& pixels, int size, double side) {
+    auto bitmap = ToBitmap(pixels, size);
+    if (!bitmap) return nullptr;
+    wux::Controls::Image image;
+    image.Width(side);
+    image.Height(side);
+    image.Source(bitmap);
+    return image;
+}
+
+enum class MenuKind { kFolder, kApp };
+
+// Let the shared menu size its rows directly. Scaled would also shrink their minimum
+// touch targets and the caption on a small folder.
+Popup& FillMenu(Popup& p, const std::vector<ui::MenuItem>& items, MenuKind kind, const Place& place) {
+    double larger = MenuScale(p.look);
+    p.radius = OwnCorners(p) ? p.radius * UiScale(p.look) : p.skin->corner.menu;
+    p.look.scale = 100;
+    auto room = BubbleRoom(p, place);
+    p.menu = ui::MakeMenu(p.handlers, *p.skin, items, {.scale = larger, .corner = p.radius});
+    constexpr float kAny = std::numeric_limits<float>::infinity();
+    auto card = p.menu.root;
+    // A fixed width can cut off the word that distinguishes Unpin from Pin.
+    // Fit all folder commands; don't widen an app menu for a long document name.
+    double limit = std::max(1.0, room.width);
+    double base = kind == MenuKind::kFolder ? 224 : 292;
+    double width = std::min(std::round(base * larger * Enlarged(14 * larger)), limit);
+    card.MinWidth(width);
+    if (kind == MenuKind::kFolder) {
+        card.Measure({kAny, kAny});
+        width = std::min(limit, std::ceil(card.DesiredSize().Width) + 2.0);
     }
-    wux::Shapes::Path lines;
-    lines.Data(SmoothRect(line / 2, line / 2, w - line, h - line, std::max(0.0, radius - line / 2),
-                          Smoothing(p.look)));
-    lines.Stroke(brush);
-    lines.StrokeThickness(line);
-    lines.IsHitTestVisible(false);
-    lines.Opacity(0);
-    return lines;
-}
-
-// A `width` wide menu row: `icon`, then `text`. A tap closes the menu, then runs `command`
-// with the popup's folder (its name now, after a rename).
-void AddMenuRow(Popup& p, const wux::Controls::StackPanel& rows, double width,
-                const std::wstring& text, const wux::UIElement& icon,
-                std::function<void(const std::wstring&)> command) {
-    constexpr double kRowHeight = 38, kInset = 12;
-    wux::Controls::StackPanel line;
-    line.Orientation(wux::Controls::Orientation::Horizontal);
-    line.VerticalAlignment(wux::VerticalAlignment::Center);
-    line.Margin({kInset, 0, kInset, 0});
-    wux::Controls::TextBlock label;
-    label.Text(text);
-    label.FontSize(14);
-    label.Margin({kInset, 0, 0, 0});
-    label.MaxWidth(width - 3 * kInset - kMenuIconSize);
-    label.TextTrimming(wux::TextTrimming::CharacterEllipsis);
-    label.Foreground(Brush(p.Colors().text));
-    line.Children().Append(icon);
-    line.Children().Append(label);
-    // Dew: the row under the pointer is filled in the accent's shade, lit along its top
-    // and shaded along its foot, and its words turn light.
-    uint32_t fill = p.Colors().fill;
-    auto row = Plate(p, width, kRowHeight, kMenuItemRadius, line, 0, fill);
-    if (fill) {
-        auto lines = RowLines(p, width, kRowHeight, kMenuItemRadius);
-        row.Children().Append(lines);
-        auto ink = [label, lines, glyph = icon.try_as<wux::Controls::FontIcon>()](uint32_t argb, bool filled) {
-            label.Foreground(Brush(argb));
-            if (glyph) glyph.Foreground(Brush(argb));
-            lines.Opacity(filled ? 1 : 0);
-        };
-        uint32_t rest = p.Colors().text;
-        Keep(p, row.PointerEntered(winrt::auto_revoke, [ink](const auto&, const auto&) { ink(dew::kOnFill, true); }));
-        Keep(p, row.PointerExited(winrt::auto_revoke, [ink, rest](const auto&, const auto&) { ink(rest, false); }));
+    card.Width(width);
+    card.Measure({kAny, kAny});
+    if (card.DesiredSize().Height > room.height) {
+        auto rows = card.Child().as<wux::Controls::StackPanel>();
+        double frame = card.DesiredSize().Height - rows.DesiredSize().Height;
+        double most = std::max(0.0, room.height - frame);
+        // Leave half a row visible: a cut exactly between rows looks like the end.
+        double cut = most, top = 0;
+        for (auto const& row : rows.Children()) {
+            double high = row.DesiredSize().Height;
+            if (row.try_as<wux::Controls::Button>() && top + high / 2 <= most) cut = top + high / 2;
+            top += high + rows.Spacing();
+        }
+        card.Child(nullptr);
+        card.Child(ui::Scrolled(rows, cut));
     }
-    wux::Automation::AutomationProperties::SetName(row, text);
-    Keep(p, row.Tapped(winrt::auto_revoke, [command](const auto&, const auto&) {
-        if (!g_popup) return;
-        std::wstring folder = g_popup->model.folder;
-        HideSelf(*g_popup);
-        command(folder);
-    }));
-    rows.Children().Append(row);
+    return FillBubble(p, card, 0);
 }
 
-void AddMenuSeparator(const Popup& p, const wux::Controls::StackPanel& rows) {
-    wux::Controls::Border separator;
-    separator.Height(1);
-    separator.Margin({10, 4, 10, 4});
-    separator.Background(Brush(p.Colors().border));
-    rows.Children().Append(separator);
+Popup& MakeDissolvePrompt(const std::wstring& folder, const wux::FrameworkElement& anchor, const Place& place) {
+    Popup& p = NewPopup(folder, anchor);
+    auto& look = *p.skin;
+    auto body = ui::VStack(8);
+    double larger = WordSize(p.look, 12.5) * UiScale(p.look) / 12.5;
+    if (OwnCorners(p)) p.radius *= UiScale(p.look);
+    p.look.scale = 100;
+    constexpr double pad = 20;
+    auto room = BubbleRoom(p, place);
+    body.Width(std::max(1.0, std::min(300 * larger, room.width) - 2 * pad));
+    auto title = ui::Wrapped(Tr(L"이 폴더를 해제할까요?", L"Ungroup this folder?"), 14 * larger, look.text);
+    ui::Weigh(title, 600);
+    title.LineHeight(19 * larger);
+    body.Children().Append(title);
+    auto hint = ui::Wrapped(
+        Tr(L"'{0}' 안의 앱은 작업표시줄로 돌아가고, 폴더는 휴지통으로 갑니다",
+           L"Apps inside '{0}' return to the taskbar, and the folder moves to the Recycle Bin", FolderName(folder)),
+        12.5 * larger, look.dim);
+    hint.LineHeight(18 * larger);
+    body.Children().Append(hint);
+    auto actions = ui::HStack(8);
+    actions.HorizontalAlignment(wux::HorizontalAlignment::Right);
+    actions.Margin({0, 8, 0, 0});
+    double high = std::max(30.0, 30 * larger);
+    auto cancel = ui::MakeButton(p.handlers, look, p.tones, ui::Kind::kPlain, L"", Tr(L"취소", L"Cancel"),
+                                 MenuPress([](const std::wstring&) {}), high);
+    auto ungroup =
+        ui::MakeButton(p.handlers, look, p.tones, ui::Kind::kMain, L"", Tr(L"해제", L"Ungroup"),
+                       MenuPress([](const std::wstring& name) { StartJob([name] { DissolveFolder(name); }); }), high);
+    for (auto const& label : {cancel.label, ungroup.label}) label.FontSize(look.type.key.size * larger);
+    actions.Children().Append(cancel.root);
+    actions.Children().Append(ungroup.root);
+    body.Children().Append(actions);
+    return FillBubble(p, ui::Scrolled(body, std::max(0.0, room.height - 2 * pad)), pad);
 }
 
-// Asks before the folder is dissolved, in the menu's bubble: the question, what happens,
-// then the two answers.
-void ShowDissolvePrompt(const std::wstring& folder, const wux::FrameworkElement& anchor,
-                        bool taskbarOnTop) {
-    constexpr double kRowWidth = 260;
-    Popup& p = NewMenu(folder, anchor);
-    wux::Controls::StackPanel rows;
-    auto text = [&](const std::wstring& value, double size, const auto& color, double top) {
-        wux::Controls::TextBlock block;
-        block.Text(value);
-        block.FontSize(size);
-        block.MaxWidth(kRowWidth - 24);
-        block.TextWrapping(wux::TextWrapping::Wrap);
-        block.Margin({12, top, 12, 0});
-        block.Foreground(Brush(color));
-        rows.Children().Append(block);
-    };
-    text(L"정말 해제하시겠습니까?", 14, p.Colors().text, 8);
-    text(L"'" + FolderName(folder) + L"' 안의 앱은 작업 표시줄로 돌아가고, 폴더는 휴지통으로 갑니다.",
-         12, p.Colors().muted, 4);
-    AddMenuSeparator(p, rows);
-    AddMenuRow(p, rows, kRowWidth, L"해제하기", MenuIcon(p, L"\xE8B7"), [](const std::wstring& folder) {
-        StartJob([folder] { DissolveFolder(folder); });
-    });
-    AddMenuRow(p, rows, kRowWidth, L"취소", MenuIcon(p, L"\xE711"), [](const std::wstring&) {});
-    PresentBubble(p, rows, 6, anchor, taskbarOnTop);
+void ShowDissolvePrompt(const std::wstring& folder, const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+    Present(MakeDissolvePrompt(folder, anchor, PlaceAt(anchor, taskbarOnTop)), anchor, taskbarOnTop, 0);
 }
 
-// The folder's right-click menu, in place of the taskbar's jump list: rows in the same
-// glass bubble as the folder's apps.
-void ShowFolderMenu(const std::wstring& folder, const wux::FrameworkElement& anchor,
-                    bool taskbarOnTop) {
-    constexpr double kRowWidth = 212;
-    Popup& p = NewMenu(folder, anchor);
-    wux::Controls::StackPanel rows;
+// The folder's right-click menu, in place of the taskbar's jump list.
+Popup& MakeFolderMenu(const std::wstring& folder,
+                      const wux::FrameworkElement& anchor,
+                      bool taskbarOnTop,
+                      const Place& place) {
+    Popup& p = NewPopup(folder, anchor);
+    std::vector<ui::MenuItem> rows;
     auto weak = winrt::make_weak(anchor);
     auto add = [&](const wchar_t* text, const wchar_t* glyph, auto command) {
-        AddMenuRow(p, rows, kRowWidth, text, MenuIcon(p, glyph), command);
+        rows.push_back({.words = text, .glyph = glyph, .action = MenuPress(command)});
+    };
+    auto customize = [&] {
+        rows.push_back(ui::MenuRule());
+        add(Tr(L"작업표시줄 꾸미기", L"Customize taskbar"), L"\xE771",
+            [](const std::wstring&) { StartJob([] { start::Customize(); }); });
     };
     if (IsLoose(folder)) {  // its apps come and go by themselves, so it only closes them
-        add(L"모든 창 닫기", L"\xE711",
+        add(Tr(L"모든 창 닫기", L"Close all windows"), L"\xE711",
             [](const std::wstring&) { CloseWindows(LooseWindows(L"")); });
-        return PresentBubble(p, rows, 6, anchor, taskbarOnTop);
+        customize();
+        return FillMenu(p, rows, MenuKind::kFolder, place);
     }
     // A row that swaps the menu for another popup on the same button, once its tap returns.
     auto then = [weak, taskbarOnTop](auto show) {
@@ -21017,39 +21609,38 @@ void ShowFolderMenu(const std::wstring& folder, const wux::FrameworkElement& anc
             });
         };
     };
-    add(L"이름 바꾸기", L"\xE8AC", then(ShowRenamePopup));
-    add(L"아이콘 바꾸기", L"\xE8B9", [](const std::wstring& folder) {
+    add(Tr(L"이름 바꾸기", L"Rename"), L"\xE8AC", then(ShowRenamePopup));
+    add(Tr(L"아이콘 바꾸기", L"Change icon"), L"\xE8B9", [](const std::wstring& folder) {
         StartJob([folder] { WithOwnerWindow([&](HWND owner) { PickFolderIcon(owner, folder); }); });
     });
-    AddMenuSeparator(p, rows);
-    add(L"폴더 해제하기", L"\xE8B7", then(ShowDissolvePrompt));
-    add(L"작업 표시줄에서 고정 해제", L"\xE77A", [](const std::wstring& folder) {
-        StartJob([folder] { UnpinFolder(folder); });
-    });
-    PresentBubble(p, rows, 6, anchor, taskbarOnTop);
+    rows.push_back(ui::MenuRule());
+    add(Tr(L"폴더 해제하기", L"Ungroup folder"), L"\xE8B7", then(ShowDissolvePrompt));
+    add(Tr(L"작업표시줄에서 고정 해제", L"Unpin from taskbar"), L"\xE77A",
+        [](const std::wstring& folder) { StartJob([folder] { UnpinFolder(folder); }); });
+    customize();
+    return FillMenu(p, rows, MenuKind::kFolder, place);
+}
+
+void ShowFolderMenu(const std::wstring& folder, const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+    Present(MakeFolderMenu(folder, anchor, taskbarOnTop, PlaceAt(anchor, taskbarOnTop)), anchor, taskbarOnTop, 0);
 }
 
 // An app's right-click menu in a folder, laid out as the taskbar's jump list: its recent
 // documents, then the app itself (a new window), taking it out, closing its windows.
-void ShowAppMenu(const AppMenuModel& model, const wux::FrameworkElement& anchor,
-                 bool taskbarOnTop) {
-    constexpr double kRowWidth = 280;
-    Popup& p = NewMenu(model.folder, anchor);
-    wux::Controls::StackPanel rows;
+Popup& MakeAppMenu(const AppMenuModel& model, const wux::FrameworkElement& anchor, const Place& place) {
+    Popup& p = NewPopup(model.folder, anchor, model.ask);
+    std::vector<ui::MenuItem> rows;
+    double side = p.skin->size.icon * MenuScale(p.look);
     if (!model.documents.empty()) {
-        wux::Controls::TextBlock header;
-        header.Text(L"최근 항목");
-        header.FontSize(12);
-        header.Margin({12, 6, 12, 4});
-        header.Foreground(Brush(p.Colors().muted));
-        rows.Children().Append(header);
-        for (const Document& document : model.documents)
-            AddMenuRow(p, rows, kRowWidth, document.label,
-                       MenuIcon(p, L"\xE8A5", document.icon, document.iconSize),
-                       [document](const std::wstring&) {
-                           StartJob([document] { OpenDocument(document); });
-                       });
-        AddMenuSeparator(p, rows);
+        rows.push_back(ui::MenuCaption(Tr(L"최근 항목", L"Recent")));
+        for (const Document& doc : model.documents) {
+            rows.push_back(
+                {.words = doc.label,
+                 .glyph = L"\xE8A5",
+                 .icon = MenuPicture(doc.icon, doc.iconSize, side),
+                 .action = MenuPress([doc](const std::wstring&) { StartJob([doc] { OpenDocument(doc); }); })});
+        }
+        rows.push_back(ui::MenuRule());
     }
     std::wstring path = model.app.path;
     LooseWindow app = model.app.loose;
@@ -21058,37 +21649,49 @@ void ShowAppMenu(const AppMenuModel& model, const wux::FrameworkElement& anchor,
     };
     if (IsLoose(model.folder))
         open = [app](const std::wstring&) { StartJob([app] { OpenLooseApp(app); }); };
-    AddMenuRow(p, rows, kRowWidth, model.app.label,
-               MenuIcon(p, L"\xE7AC", model.app.icon, model.app.iconSize), open);
+    rows.push_back({.words = model.app.label,
+                    .glyph = L"\xE7AC",
+                    .icon = MenuPicture(model.app.icon, model.app.iconSize, side),
+                    .action = MenuPress(open)});
     if (model.shortcut)
-        AddMenuRow(p, rows, kRowWidth, L"폴더에서 빼기", MenuIcon(p, L"\xE738"),
-                   [path](const std::wstring& folder) {
-                       StartJob([folder, path] { TakeOut(folder, path); });
-                   });
+        rows.push_back({.words = Tr(L"폴더에서 빼기", L"Remove from folder"),
+                        .glyph = L"\xE738",
+                        .action = MenuPress([path](const std::wstring& folder) {
+                            StartJob([folder, path] { TakeOut(folder, path); });
+                        })});
     if (IsLoose(model.folder))
-        AddMenuRow(p, rows, kRowWidth, L"작업 표시줄에 고정", MenuIcon(p, L"\xE718"),
-                   [app](const std::wstring&) { StartJob([app] { PinLoose(app); }); });
+        rows.push_back({.words = Tr(L"작업표시줄에 고정", L"Pin to taskbar"),
+                        .glyph = L"\xE718",
+                        .action = MenuPress([app](const std::wstring&) { StartJob([app] { PinLoose(app); }); })});
     if (!model.windows.empty())
-        AddMenuRow(p, rows, kRowWidth, model.windows.size() > 1 ? L"모든 창 닫기" : L"창 닫기",
-                   MenuIcon(p, L"\xE711"),
-                   [windows = model.windows](const std::wstring&) { CloseWindows(windows); });
-    PresentBubble(p, rows, 6, anchor, taskbarOnTop);
+        rows.push_back(
+            {.words =
+                 model.windows.size() > 1 ? Tr(L"모든 창 닫기", L"Close all windows") : Tr(L"창 닫기", L"Close window"),
+             .glyph = L"\xE711",
+             .action = MenuPress([windows = model.windows](const std::wstring&) { CloseWindows(windows); })});
+    return FillMenu(p, rows, MenuKind::kApp, place);
+}
+
+void ShowAppMenu(const AppMenuModel& model, const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+    Present(MakeAppMenu(model, anchor, PlaceAt(anchor, taskbarOnTop)), anchor, taskbarOnTop, 0);
 }
 
 // Right-click on an app in a folder: its menu takes the folder's place.
 void OpenAppMenu(Popup& p, const wux::Controls::Grid& cell) {
     auto it = std::find(p.cells.begin(), p.cells.end(), cell);
     if (it == p.cells.end()) return;
-    double scale = (cell.XamlRoot() ? cell.XamlRoot().RasterizationScale() : 1) * UiScale(p.look);
-    int iconSize = int(kMenuIconSize * scale + 0.5);  // the pixels it is drawn at
+    double scale = (cell.XamlRoot() ? cell.XamlRoot().RasterizationScale() : 1) * MenuScale(p.look);
+    int iconSize = int(p.skin->size.icon * scale + 0.5);  // the pixels it is drawn at
     std::wstring folder = p.model.folder;
     PopupItem app = p.model.items[it - p.cells.begin()];
     auto anchor = p.anchor;
     bool taskbarOnTop = p.taskbarOnTop;
     HideSelf(p);
-    StartJob([folder, app, iconSize, anchor, taskbarOnTop] {
+    StartJob([folder, app, iconSize, anchor, taskbarOnTop, ask = ++g_popupAsks] {
         AppMenuModel model = LoadAppMenu(folder, app, iconSize);
+        model.ask = ask;
         RunOnTaskbar([model, anchor, taskbarOnTop] {
+            if (Overtaken(model.ask)) return;
             try {
                 if (auto button = anchor.get()) ShowAppMenu(model, button, taskbarOnTop);
             } catch (...) {
@@ -21109,8 +21712,8 @@ double WorkWidth(const wux::FrameworkElement& anchor) {
     return (monitor.rcWork.right - monitor.rcWork.left) / scale;
 }
 
-void ShowFolderPopup(PopupModel model, const wux::FrameworkElement& anchor, bool taskbarOnTop) {
-    Popup& p = NewPopup(model.folder, anchor);
+Popup& MakeFolderPopup(PopupModel model, const wux::FrameworkElement& anchor) {
+    Popup& p = NewPopup(model.folder, anchor, model.ask);
     p.model = std::move(model);
 
     p.canvas = wux::Controls::Canvas();
@@ -21126,8 +21729,12 @@ void ShowFolderPopup(PopupModel model, const wux::FrameworkElement& anchor, bool
     scroll.HorizontalScrollBarVisibility(wux::Controls::ScrollBarVisibility::Auto);
     scroll.VerticalScrollMode(wux::Controls::ScrollMode::Disabled);
     scroll.VerticalScrollBarVisibility(wux::Controls::ScrollBarVisibility::Disabled);
-    scroll.MaxWidth(WorkWidth(anchor) / UiScale(p.look) - 2 * ShadowRoom(p).Left - 48);
-    PresentBubble(p, scroll, 6, anchor, taskbarOnTop);
+    scroll.MaxWidth(WorkWidth(anchor) / UiScale(p.look) - 2 * LeastRoom(*p.skin, UiScale(p.look)).Left - 48);
+    return FillBubble(p, scroll, kFolderPadding);
+}
+
+void ShowFolderPopup(PopupModel model, const wux::FrameworkElement& anchor, bool taskbarOnTop) {
+    Present(MakeFolderPopup(std::move(model), anchor), anchor, taskbarOnTop, 0);
 }
 
 // The folder whose pin carries `appId`.
@@ -21182,8 +21789,8 @@ struct PreviewWait {
 [[clang::no_destroy]] std::optional<PreviewWait> g_previewWait;
 
 void DropPreviewWait() {
-    if (g_previewWait && g_previewWait->timer) g_previewWait->timer.Stop();
-    g_previewWait.reset();
+    auto wait = std::exchange(g_previewWait, std::nullopt);
+    if (wait && wait->timer) core::Guard(L"Folder preview timer", [&] { wait->timer.Stop(); });
 }
 
 std::wstring ClassOf(HWND window) {
@@ -21301,9 +21908,10 @@ void StartWatch(Popup& p) {
 // own button) leaves the taskbar the active window, and Windows keeps an active taskbar out
 // with auto-hide on until something else is clicked. So the app window in front gets the
 // activation back, once no button is held and nothing else took it: a press that goes on to
-// open a window or another folder comes first. Taskbar thread only.
+// open a window or another folder comes first, also while that folder is still being read (its
+// popup would close at once without the taskbar active). Taskbar thread only.
 constexpr int kGiveBackMs = 300;
-constexpr ULONGLONG kGiveBackHeldMs = 3000;  // a press held this long is left alone
+constexpr ULONGLONG kGiveBackHeldMs = 3000;  // a press held, or a folder read, this long is left alone
 struct GiveBack {
     ULONGLONG since = 0;
     wux::DispatcherTimer timer{nullptr};
@@ -21311,15 +21919,34 @@ struct GiveBack {
 [[clang::no_destroy]] std::optional<GiveBack> g_giveBack;
 
 void DropGiveBack() {
-    if (g_giveBack && g_giveBack->timer) g_giveBack->timer.Stop();
-    g_giveBack.reset();
+    auto back = std::exchange(g_giveBack, std::nullopt);
+    if (back && back->timer) core::Guard(L"Folder activation timer", [&] { back->timer.Stop(); });
+}
+
+// The windows of the usage, the song and a call keep the taskbar out under them as a folder does. While the
+// folders, which set this for themselves, are off, the first of them sets it, and the last one to go takes it
+// away again. Taskbar thread.
+std::vector<PCWSTR> g_timerHolders;
+
+void HoldTimer(PCWSTR key) {
+    if (core::g_popupDropsTimer && g_timerHolders.empty()) return;  // the folders'
+    core::g_popupDropsTimer = PopupDropsTimer;
+    if (std::ranges::find(g_timerHolders, key) == g_timerHolders.end()) g_timerHolders.push_back(key);
+}
+
+void LetTimerGo(PCWSTR key) {
+    if (!std::erase(g_timerHolders, key) || !g_timerHolders.empty()) return;
+    core::g_popupDropsTimer = nullptr;
+    g_popupHeld = nullptr;
 }
 
 void GiveBackTick() {
     if (!g_giveBack) return;
     bool held = (GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000;
     bool popup = (g_popup && g_popup->flyout && g_popup->flyout.IsOpen()) || g_previewWait;
-    if (held && !popup && GetTickCount64() - g_giveBack->since < kGiveBackHeldMs) return;  // next tick
+    bool waits = GetTickCount64() - g_giveBack->since < kGiveBackHeldMs;
+    if ((held || g_popupComing) && !popup && waits) return;  // next tick
+    if (!waits) g_popupComing = 0;
     DropGiveBack();
     HWND bar = GetForegroundWindow();
     std::wstring front = ClassOf(bar);
@@ -21352,7 +21979,9 @@ void GiveBackLater() {
     g.since = GetTickCount64();
     g.timer = wux::DispatcherTimer();
     g.timer.Interval(std::chrono::milliseconds(kGiveBackMs));
-    g.timer.Tick([](const wf::IInspectable&, const wf::IInspectable&) { GiveBackTick(); });
+    g.timer.Tick([](const wf::IInspectable& sender, const wf::IInspectable&) {
+        if (g_giveBack && sender == g_giveBack->timer) core::Guard(L"Folder activation", GiveBackTick);
+    });
     g.timer.Start();
 }
 
@@ -21374,8 +22003,8 @@ void ShowHeldPopup(const wchar_t* after) {
 
 // Opens a folder's popup now, or once the previews its click closed are gone.
 void ShowAfterPreviews(std::function<void()> show) {
-    if (!g_previewWait || g_previewWait->gone ||
-        GetTickCount64() - g_previewWait->since >= kPreviewCloseWaitMs) {
+    ULONGLONG elapsed = g_previewWait ? GetTickCount64() - g_previewWait->since : 0;
+    if (!g_previewWait || g_previewWait->gone || elapsed >= kPreviewCloseWaitMs) {
         if (g_previewWait) {
             g_previewWait->show = std::move(show);
             return ShowHeldPopup(g_previewWait->gone ? L"previews closed" : L"timeout");
@@ -21386,8 +22015,11 @@ void ShowAfterPreviews(std::function<void()> show) {
     wait.show = std::move(show);
     if (wait.timer) return;  // a second click while waiting takes the first one's place
     wait.timer = wux::DispatcherTimer();
-    wait.timer.Interval(std::chrono::milliseconds(kPreviewCloseWaitMs - (GetTickCount64() - wait.since)));
-    wait.timer.Tick([](const wf::IInspectable&, const wf::IInspectable&) { ShowHeldPopup(L"timeout"); });
+    wait.timer.Interval(std::chrono::milliseconds(kPreviewCloseWaitMs - elapsed));
+    wait.timer.Tick([](const wf::IInspectable& sender, const wf::IInspectable&) {
+        if (g_previewWait && sender == g_previewWait->timer)
+            core::Guard(L"Folder preview", [] { ShowHeldPopup(L"timeout"); });
+    });
     wait.timer.Start();
 }
 
@@ -21484,13 +22116,18 @@ void OpenFolderOf(const wux::FrameworkElement& button, const std::wstring& id, P
     auto root = button.XamlRoot();
     Look look = CurrentLook();  // icons read at the pixels they are drawn at
     int iconSize = int(look.iconSize * UiScale(look) * (root ? root.RasterizationScale() : 1) + 0.5);
-    StartJob([id, iconSize, pt, weak = winrt::make_weak(button)] {
+    g_popupComing = ++g_popupAsks;
+    StartJob([id, iconSize, pt, ask = g_popupComing, weak = winrt::make_weak(button)] {
         std::wstring folder = IsLooseId(id) ? std::wstring(kLooseFolder) : FolderFromAppId(id);
         if (folder.empty() || JustClosed(folder)) {
             Wh_Log(L"folder click left alone: %s", folder.empty() ? L"no folder" : L"just closed");
+            RunOnTaskbar([ask] { Came(ask); });
             return;
         }
-        auto show = [model = LoadPopupModel(folder, iconSize), weak, pt, folder] {
+        PopupModel model = LoadPopupModel(folder, iconSize);
+        model.ask = ask;
+        auto show = [model = std::move(model), weak, pt, folder] {
+            if (Overtaken(model.ask)) return;
             try {
                 if (auto anchor = weak.get()) return ShowFolderPopup(model, anchor, TaskbarOnTop(pt));
             } catch (...) {
@@ -21500,7 +22137,11 @@ void OpenFolderOf(const wux::FrameworkElement& button, const std::wstring& id, P
             g_switchedTo.clear();  // the menu's closing would not clear it
             StartJob([folder, pt] { RunFolderMenu(folder, pt); });
         };
-        if (!RunOnTaskbar([show] { ShowAfterPreviews(show); })) RunFolderMenu(folder, pt);
+        auto came = [show, ask] {
+            Came(ask);
+            ShowAfterPreviews(show);
+        };
+        if (!RunOnTaskbar(came)) RunFolderMenu(folder, pt);
     });
 }
 
@@ -21690,7 +22331,7 @@ void WINAPI OnDragStartedGesture_Hook(void* pThis, wf::Point point) {
         std::wstring id = button ? ButtonAppId(button) : L"";
         Wh_Log(L"drag start: button=%d id=%s", bool(button), id.c_str());
         if (!id.empty() && !id.starts_with(kAppIdPrefix)) {  // folders don't go into folders
-            DragState& d = g_drag.emplace();
+            DragState d;
             d.thread = GetCurrentThreadId();
             d.dragged = winrt::make_weak(button);
             d.draggedId = id;
@@ -21698,12 +22339,17 @@ void WINAPI OnDragStartedGesture_Hook(void* pThis, wf::Point point) {
             d.timer = wux::DispatcherTimer();
             d.timer.Interval(std::chrono::milliseconds(g_mergeDelayMs.load()));
             d.timer.Tick([](const wf::IInspectable& sender, const wf::IInspectable&) {
-                if (auto timer = sender.try_as<wux::DispatcherTimer>()) timer.Stop();
-                if (DragState* d = CurrentDrag(); d && !g_unloading && !d->targetId.empty()) {
-                    Wh_Log(L"merge armed on %s", d->targetId.c_str());
-                    ShowMergeVisual(*d, true);
-                }
+                core::Guard(L"Folder merge", [&] {
+                    auto timer = sender.try_as<wux::DispatcherTimer>();
+                    if (!timer) return;
+                    timer.Stop();
+                    if (DragState* d = CurrentDrag(); d && d->timer == timer && !g_unloading && !d->targetId.empty()) {
+                        Wh_Log(L"merge armed on %s", d->targetId.c_str());
+                        ShowMergeVisual(*d, true);
+                    }
+                });
             });
+            g_drag.emplace(std::move(d));
         }
     } catch (...) {
         EndDrag();
@@ -22115,7 +22761,6 @@ struct Carry {
     POINT drawnAt{};
 };
 [[clang::no_destroy]] std::optional<Carry> g_carry;
-WNDPROC g_carryBaseProc = nullptr;  // the STATIC class's, which the carry window keeps
 
 float Progress(const Carry& c) {
     return c.ms > 0 ? std::min(1.0f, float(GetTickCount64() - c.since) / float(c.ms)) : 1.0f;
@@ -22377,10 +23022,9 @@ void CarryTick(Carry& c) {
     if (!c.landing && c.hold && GetCapture() != c.window) SetCapture(c.window);
 }
 
-LRESULT CALLBACK CarryProc(HWND window, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK CarryProc(HWND window, UINT msg, WPARAM wParam, LPARAM lParam, DWORD_PTR) {
     if (msg == WM_NCHITTEST) return HTTRANSPARENT;
-    if (!g_carry || g_carry->window != window)
-        return CallWindowProcW(g_carryBaseProc, window, msg, wParam, lParam);
+    if (!g_carry || g_carry->window != window) return DefSubclassProc(window, msg, wParam, lParam);
     try {
         Carry& c = *g_carry;
         switch (msg) {
@@ -22402,7 +23046,7 @@ LRESULT CALLBACK CarryProc(HWND window, UINT msg, WPARAM wParam, LPARAM lParam) 
         EndCarry();
         return 0;
     }
-    return CallWindowProcW(g_carryBaseProc, window, msg, wParam, lParam);
+    return DefSubclassProc(window, msg, wParam, lParam);
 }
 
 // The middle of a cell's icon, in the cell.
@@ -22443,8 +23087,10 @@ bool StartCarry(Popup& p, const wux::Controls::Grid& cell) {
         window = CreateWindowExW(kCarryStyle, L"STATIC", nullptr, WS_POPUP, LONG(cursor.x + grab.X),
                                  LONG(cursor.y + grab.Y), 1, 1, nullptr, nullptr, nullptr, nullptr);
         if (!window) return false;
-        g_carryBaseProc = reinterpret_cast<WNDPROC>(
-            SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(CarryProc)));
+        if (!WindhawkUtils::SetWindowSubclassFromAnyThread(window, CarryProc, 0)) {
+            DestroyWindow(window);
+            return false;
+        }
         Carry& c = g_carry.emplace();
         c.window = window;
         c.item = {p.model.folder, item.path, item.loose};
@@ -22465,7 +23111,10 @@ bool StartCarry(Popup& p, const wux::Controls::Grid& cell) {
         c.grab = grab;
         c.pointer = cursor;
         c.dpi = GetDpiForWindow(window);
-        SetTimer(window, kCarryTimer, kCarryTickMs, nullptr);
+        if (!SetTimer(window, kCarryTimer, kCarryTickMs, nullptr)) {
+            EndCarry();
+            return false;
+        }
         Wh_Log(L"carry out of %s", p.model.folder.c_str());
     } catch (...) {
         Wh_Log(L"carry failed to start: %08X", winrt::to_hresult());
@@ -22544,7 +23193,7 @@ void AcceptFolderDrag(void* pThis, void* args) {
         std::wstring folder = DropFolder(pThis, e);
         if (folder.empty()) return;
         e.AcceptedOperation(wadt::DataPackageOperation::Link);
-        if (auto ui = e.DragUIOverride()) ui.Caption(FolderName(folder) + L"에 넣기");
+        if (auto ui = e.DragUIOverride()) ui.Caption(Tr(L"{0}에 넣기", L"Move to {0}", FolderName(folder)));
         e.Handled(true);
     } catch (...) {
     }
@@ -22645,8 +23294,8 @@ void HideRunningLine(const wux::FrameworkElement& button) {
             if (button && IsFolderButton(button) && sender.as<wux::UIElement>().Opacity() != 0)
                 sender.SetValue(opacity, winrt::box_value(0.0));
         });
-    } else if (line.Opacity() == 0) {
-        line.ClearValue(opacity);  // a reused button that was a folder's
+    } else if (line.Opacity() == 0 && !settings::g.pill.enabled) {
+        line.ClearValue(opacity);  // a reused button that was a folder's; the pill keeps its own
     }
 }
 
@@ -22787,7 +23436,9 @@ void ApplySettings() {
     g_look = look;
     g_root = root;
     g_looseOn = f.autoRunning;
-    g_looseName = IsValidFolderName(f.runningName) ? f.runningName : kLooseName;
+    // the setting's own default stands for the word in the language shown
+    g_looseName =
+        IsValidFolderName(f.runningName) && f.runningName != kLooseName ? f.runningName : Tr(L"실행 중", L"Running");
     ReleaseSRWLockExclusive(&g_lock);
     if (root.empty()) return;
     CreateDirectoryW(root.c_str(), nullptr);
@@ -22892,9 +23543,13 @@ void WaitForWork() {
     if (g_jobs > 0 || g_taskbarWork > 0)
         Wh_Log(L"%d jobs, %d taskbar calls still pending at unload", g_jobs.load(),
                g_taskbarWork.load());
+    // A call still queued runs, or destroys, this DLL's code when its turn comes. A job
+    // needs nothing: its thread holds a reference to the DLL until it ends.
+    if (g_taskbarWork > 0) bloom::HoldForGood();
     StopWorker();
-    // shortcut: the last counted callable may still be returning from its destructor;
-    // a short grace covers that. A module reference held per call would close it for good.
+    // The last counted callable may still be returning from its destructor. The add-on's
+    // runtime frees the DLL only with no thread in its code; this covers a loader that
+    // does not look.
     Sleep(100);
 }
 
@@ -25106,7 +25761,7 @@ void TakeClaude(Conversation& c, wdj::JsonObject const& r, int64_t at, uint64_t 
                 std::wstring kind = Str(o, L"type");
                 if (kind == L"tool_result") return;
                 if (kind == L"text") add(Str(o, L"text"));
-                if (kind == L"image") text += (text.empty() ? L"" : L" ") + std::wstring(L"[이미지]");
+                if (kind == L"image") text += (text.empty() ? L"" : L" ") + std::wstring(Tr(L"[이미지]", L"[Image]"));
             }
         }
         Say(c, Said::Who::kMe, text, at, line);
@@ -25156,7 +25811,7 @@ void TakeCodex(Conversation& c, wdj::JsonObject const& r, int64_t at, uint64_t l
                 if (role == L"user" && (part.empty() || part[0] == L'<' || part.starts_with(L"# AGENTS.md"))) continue;
                 text += (text.empty() ? L"" : L"\n") + part;
             } else if (kind == L"input_image") {
-                text += (text.empty() ? L"" : L" ") + std::wstring(L"[이미지]");
+                text += (text.empty() ? L"" : L" ") + std::wstring(Tr(L"[이미지]", L"[Image]"));
             }
         }
         Say(c, role == L"user" ? Said::Who::kMe : Said::Who::kReply, text, at, line);
@@ -25376,7 +26031,7 @@ std::wstring OutputText(wdj::IJsonValue const& value) {
         auto o = Object(item);
         std::wstring kind = Str(o, L"type"), part;
         if (kind == L"image" || kind == L"input_image") {
-            part = L"[이미지]";
+            part = Tr(L"[이미지]", L"[Image]");
         } else {
             part = Str(o, L"text");
         }
@@ -25389,25 +26044,26 @@ std::wstring OutputText(wdj::IJsonValue const& value) {
 Result ReadResult(std::wstring const& path, Source source, std::wstring const& id, Place place) {
     Result r;
     if (!place.length) {
-        r.text = L"기록에 이 도구의 결과가 아직 없습니다";
+        r.text = Tr(L"기록에 이 도구의 결과가 아직 없습니다", L"No result for this tool in the log yet");
         r.missing = true;
         return r;
     }
     if (place.length > kResultBytes) {
-        r.text = L"결과가 너무 커서 읽지 않았습니다 (" + std::to_wstring(place.length / (1024 * 1024)) + L" MB)";
+        r.text = Tr(L"결과가 너무 커서 읽지 않았습니다 ({0} MB)", L"Result is too large to load ({0} MB)",
+                    std::to_wstring(place.length / (1024 * 1024)));
         return r;
     }
     auto file = OpenLog(path);
     std::string bytes;
     if (!file || !ReadAt(file.get(), place.at, (size_t)place.length, bytes) || bytes.size() != place.length) {
-        r.text = L"기록을 읽지 못했습니다";
+        r.text = Tr(L"기록을 읽지 못했습니다", L"Could not read the log");
         r.error = true;
         return r;
     }
     bytes = WithoutPictures(bytes);
     wdj::JsonObject record{nullptr};
     if (!wdj::JsonObject::TryParse(Widen(bytes), record)) {
-        r.text = L"결과 줄을 읽지 못했습니다";
+        r.text = Tr(L"결과 줄을 읽지 못했습니다", L"Could not read the result line");
         r.error = true;
         return r;
     }
@@ -25430,7 +26086,7 @@ Result ReadResult(std::wstring const& path, Source source, std::wstring const& i
     }
     r.text = Tidy(std::move(r.text));
     if (r.text.size() > kSaidChars) r.text = r.text.substr(0, kSaidChars - 1) + L"…";
-    if (r.text.empty()) r.text = L"(출력 없음)";
+    if (r.text.empty()) r.text = Tr(L"(출력 없음)", L"(No output)");
     return r;
 }
 
@@ -25676,16 +26332,17 @@ struct Ui {
         app = which;
         window = FindWindowOf(which);
         if (!window) {
-            why = which == App::kClaude ? L"Claude 앱 창이 열려 있지 않습니다" : L"Codex 앱 창이 열려 있지 않습니다";
+            why = which == App::kClaude ? Tr(L"Claude 앱 창이 열려 있지 않습니다", L"Claude app window is not open")
+                                        : Tr(L"Codex 앱 창이 열려 있지 않습니다", L"Codex app window is not open");
             return false;
         }
         if (FAILED(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_IUIAutomation,
                                     reinterpret_cast<void**>(uia.GetAddressOf())))) {
-            why = L"UI 자동화를 사용할 수 없습니다";
+            why = Tr(L"UI 자동화를 사용할 수 없습니다", L"UI Automation is unavailable");
             return false;
         }
         if (FAILED(uia->ElementFromHandle(window, &root)) || !root || FAILED(uia->CreateCacheRequest(&cache))) {
-            why = L"앱 창을 읽지 못했습니다";
+            why = Tr(L"앱 창을 읽지 못했습니다", L"Could not read the app window");
             return false;
         }
         for (PROPERTYID p : {UIA_NamePropertyId, UIA_ControlTypePropertyId, UIA_BoundingRectanglePropertyId,
@@ -25853,7 +26510,9 @@ struct Pane {
     Node edit, send, stop, model, mode, folder;
 };
 
-constexpr PCWSTR kNoPane = L"Claude 앱에 이 세션 항목이 없습니다";
+PCWSTR NoPane() {
+    return Tr(L"Claude 앱에 이 세션 항목이 없습니다", L"Could not find this session in the Claude app");
+}
 
 // The pane of the session titled `title`: its prompt box under that header,
 // the send or stop button at the box's end and the model and permission
@@ -25876,11 +26535,12 @@ bool FindPane(Ui& u, std::wstring const& title, Pane& pane, std::wstring& why) {
     Node const* edit = nullptr;
     if (!title.empty()) {
         if (heads.size() > 1) {
-            why = L"Claude 앱에 같은 제목의 항목이 둘 이상이라 고를 수 없습니다";
+            why = Tr(L"Claude 앱에 같은 제목의 항목이 둘 이상이라 고를 수 없습니다",
+                     L"Multiple items share this title in the Claude app, so it could not be selected");
             return false;
         }
         if (heads.empty()) {
-            why = kNoPane;
+            why = NoPane();
             return false;
         }
         RECT h = heads[0]->r;
@@ -25899,7 +26559,7 @@ bool FindPane(Ui& u, std::wstring const& title, Pane& pane, std::wstring& why) {
         }
     }
     if (!edit) {
-        why = L"Claude 앱에서 입력창을 찾지 못했습니다";
+        why = Tr(L"Claude 앱에서 입력창을 찾지 못했습니다", L"Could not find the input box in the Claude app");
         return false;
     }
     pane.edit = *edit;
@@ -26053,7 +26713,7 @@ enum class Change { kModel, kEffort, kMode, kUltracode };
 // pane shows it. `title` empty: the new session screen.
 bool PaneOf(Ui& u, std::wstring const& title, std::wstring const& record, Pane& pane, std::wstring& why) {
     if (FindPane(u, title, pane, why)) return true;
-    if (title.empty() || record.empty() || why != kNoPane) return false;
+    if (title.empty() || record.empty() || why != NoPane()) return false;
     if (!OpenLink(L"claude://code/continue?session=" + UrlPart(record))) return false;
     return WaitFor(6000, [&] { return FindPane(u, title, pane, why); });
 }
@@ -26063,9 +26723,11 @@ bool PaneOf(Ui& u, std::wstring const& title, std::wstring const& record, Pane& 
 // Ultracode to `on`. "" when it took.
 std::wstring SetClaude(Ui& u, Pane const& pane, Change what, Labels const& labels, int index, bool on) {
     Node button = what == Change::kMode ? pane.mode : pane.model;
-    if (!button) return what == Change::kMode ? L"권한 버튼을 찾지 못했습니다" : L"모델 버튼을 찾지 못했습니다";
+    if (!button)
+        return what == Change::kMode ? Tr(L"권한 버튼을 찾지 못했습니다", L"Could not find the permissions button")
+                                     : Tr(L"모델 버튼을 찾지 못했습니다", L"Could not find the model button");
     Menu menu = ExpandMenu(u, button);
-    if (!menu.menu) return L"앱 메뉴가 열리지 않았습니다";
+    if (!menu.menu) return Tr(L"앱 메뉴가 열리지 않았습니다", L"App menu did not open");
     Labels opened{button.name};
     std::wstring result;
     if (what == Change::kModel || what == Change::kMode) {
@@ -26075,9 +26737,10 @@ std::wstring SetClaude(Ui& u, Pane const& pane, Change what, Labels const& label
         }
         Node const* item = Pick(radios, labels, -1);
         if (!item) {
-            result = L"앱 메뉴에 '" + (labels.empty() ? L"" : labels[0]) + L"' 항목이 없습니다";
+            result = Tr(L"앱 메뉴에 '{0}' 항목이 없습니다", L"'{0}' was not found in the app menu",
+                        labels.empty() ? L"" : labels[0]);
         } else if (!Selected(*item) && !Invoke(*item)) {
-            result = L"앱 메뉴를 누르지 못했습니다";
+            result = Tr(L"앱 메뉴를 누르지 못했습니다", L"Could not click the app menu");
         }
     } else {
         Node effort;
@@ -26097,18 +26760,20 @@ std::wstring SetClaude(Ui& u, Pane const& pane, Change what, Labels const& label
         if (what == Change::kEffort) {
             Node const* item = sub.menu ? Pick(sub.items, labels, index) : nullptr;
             if (!item) {
-                result = L"앱의 노력 메뉴에 해당 단계가 없습니다";
+                result = Tr(L"앱의 노력 메뉴에 해당 단계가 없습니다", L"That level is not in the app's Effort menu");
             } else if (!Selected(*item) && !Invoke(*item)) {
-                result = L"앱 메뉴를 누르지 못했습니다";
+                result = Tr(L"앱 메뉴를 누르지 못했습니다", L"Could not click the app menu");
             }
         } else if (!toggle) {
-            result = L"앱 메뉴에서 울트라코드를 찾지 못했습니다";
+            result = Tr(L"앱 메뉴에서 울트라코드를 찾지 못했습니다", L"Could not find Ultracode in the app menu");
         } else if (Toggled(*toggle) != (int)on && !Invoke(*toggle)) {
-            result = L"울트라코드를 바꾸지 못했습니다";
+            result = Tr(L"울트라코드를 바꾸지 못했습니다", L"Could not change Ultracode");
         }
     }
     Wait(300);
-    if (result.empty() && AsksConfirm(u)) return L"Claude 앱에 뜬 확인 창에서 직접 골라 주세요";
+    if (result.empty() && AsksConfirm(u))
+        return Tr(L"Claude 앱에 뜬 확인 창에서 직접 고르세요",
+                  L"Choose directly in the confirmation prompt in the Claude app");
     CloseMenus(u, opened);
     return result;
 }
@@ -26127,20 +26792,25 @@ std::wstring ChangeClaude(std::wstring const& title, std::wstring const& record,
 // person was writing there is lost. "" when it went.
 std::wstring SendInPane(Ui& u, Pane& pane, std::wstring const& title, std::wstring const& text) {
     std::wstring why;
-    if (!Plain(ValueOf(pane.edit)).empty()) return L"Claude 앱 입력창에 작성 중인 글이 있어 보내지 않았습니다";
-    if (!SetValue(pane.edit, text)) return L"입력창에 글을 넣지 못했습니다";
+    if (!Plain(ValueOf(pane.edit)).empty())
+        return Tr(L"Claude 앱 입력창에 작성 중인 글이 있어 보내지 않았습니다",
+                  L"Not sent because the Claude app already has a draft");
+    if (!SetValue(pane.edit, text))
+        return Tr(L"입력창에 글을 넣지 못했습니다", L"Could not enter text into the input box");
     if (!WaitFor(1500, [&] { return SameText(ValueOf(pane.edit), text); })) {
         SetValue(pane.edit, L"");
-        return L"입력창에 넣은 글이 달라져 보내지 않았습니다";
+        return Tr(L"입력창에 넣은 글이 달라져 보내지 않았습니다",
+                  L"Not sent because the text in the input box changed");
     }
     Pane now;
     if (!WaitFor(1500, [&] { return FindPane(u, title, now, why) && now.send; })) {
         SetValue(pane.edit, L"");
-        return L"보내기 버튼을 찾지 못했습니다";
+        return Tr(L"보내기 버튼을 찾지 못했습니다", L"Could not find the Send button");
     }
-    if (!Invoke(now.send)) return L"보내기를 누르지 못했습니다";
+    if (!Invoke(now.send)) return Tr(L"보내기를 누르지 못했습니다", L"Could not click Send");
     if (!WaitFor(4000, [&] { return Plain(ValueOf(now.edit)).empty(); })) {
-        return L"전송 여부를 확인하지 못했습니다 (Claude 앱을 확인해 주세요)";
+        return Tr(L"전송 여부를 확인하지 못했습니다 (Claude 앱을 확인하세요)",
+                  L"Could not confirm if it was sent (check the Claude app)");
     }
     return {};
 }
@@ -26181,8 +26851,12 @@ std::wstring StartClaude(NewSession const& s, std::function<void(std::wstring)> 
     std::wstring why;
     if (!u.Open(App::kClaude, why)) return why;
     Pane pane;
-    if (!OpenLink(L"claude://code/new")) return L"Claude 앱의 새 세션 화면을 열지 못했습니다";
-    if (!WaitFor(6000, [&] { return FindPane(u, L"", pane, why); })) return L"Claude 앱의 새 세션 화면을 찾지 못했습니다";
+    if (!OpenLink(L"claude://code/new"))
+        return Tr(L"Claude 앱의 새 세션 화면을 열지 못했습니다",
+                  L"Could not open the new session screen in the Claude app");
+    if (!WaitFor(6000, [&] { return FindPane(u, L"", pane, why); }))
+        return Tr(L"Claude 앱의 새 세션 화면을 찾지 못했습니다",
+                  L"Could not find the new session screen in the Claude app");
     std::wstring shown;
     StartsWith(pane.folder.name, kFolder, &shown);
     if (!SameFolder(shown, s.folder)) {
@@ -26201,19 +26875,21 @@ std::wstring StartClaude(NewSession const& s, std::function<void(std::wstring)> 
             CloseMenus(u, {pane.folder.name});
         } else {
             CloseMenus(u, {pane.folder.name});
-            step(L"Claude 앱에서 '작업 공간 신뢰'를 눌러 주세요");
-            if (!OpenLink(L"claude://code/new?folder=" + UrlPart(s.folder))) return L"새 세션 링크를 열지 못했습니다";
+            step(Tr(L"Claude 앱에서 '작업 공간 신뢰'를 누르세요", L"Click 'Trust workspace' in the Claude app"));
+            if (!OpenLink(L"claude://code/new?folder=" + UrlPart(s.folder)))
+                return Tr(L"새 세션 링크를 열지 못했습니다", L"Could not open the new session link");
             WaitFor(6000, [&] { return AsksTrust(u); });
-            if (!WaitFor(120000, [&] { return !AsksTrust(u); })) return L"신뢰 확인을 기다리다 시간이 초과되었습니다";
+            if (!WaitFor(120000, [&] { return !AsksTrust(u); }))
+                return Tr(L"신뢰 확인을 기다리다 시간이 초과되었습니다", L"Timed out waiting for workspace trust");
         }
         if (!WaitFor(4000, [&] {
                 return FindPane(u, L"", pane, why) && StartsWith(pane.folder.name, kFolder, &shown) &&
                        SameFolder(shown, s.folder);
             })) {
-            return L"폴더가 지정되지 않아 보내지 않았습니다";
+            return Tr(L"폴더가 지정되지 않아 보내지 않았습니다", L"Not sent because no folder was selected");
         }
     }
-    step(L"모델·노력·권한을 맞추는 중…");
+    step(Tr(L"모델, 노력, 권한을 맞추는 중…", L"Setting model, effort, and permissions…"));
     std::wstring now;
     if (!s.model.empty() && !(StartsWith(pane.model.name, kModel, &now) && LeadsAny(now, s.model))) {
         if (auto e = SetClaude(u, pane, Change::kModel, s.model, -1, false); !e.empty()) return e;
@@ -26231,7 +26907,7 @@ std::wstring StartClaude(NewSession const& s, std::function<void(std::wstring)> 
         if (auto e = SetClaude(u, pane, Change::kMode, s.mode, -1, false); !e.empty()) return e;
         FindPane(u, L"", pane, why);
     }
-    step(L"첫 메시지를 보내는 중…");
+    step(Tr(L"첫 메시지를 보내는 중…", L"Sending first message…"));
     return SendInPane(u, pane, L"", s.text);
 }
 
@@ -26262,11 +26938,12 @@ bool OpenCodexThread(Ui& u, std::wstring const& title, std::wstring& why) {
         if (n.name == title) threads.push_back(n);
     }
     if (threads.size() > 1) {
-        why = L"Codex 앱에 같은 제목의 항목이 둘 이상이라 고를 수 없습니다";
+        why = Tr(L"Codex 앱에 같은 제목의 항목이 둘 이상이라 고를 수 없습니다",
+                 L"Multiple items share this title in the Codex app, so it could not be selected");
         return false;
     }
     if (threads.empty() || !Invoke(threads[0])) {
-        why = L"Codex 앱 사이드바에 이 스레드가 없습니다";
+        why = Tr(L"Codex 앱 사이드바에 이 스레드가 없습니다", L"This thread is not in the Codex app sidebar");
         return false;
     }
     Wait(800);
@@ -26275,23 +26952,26 @@ bool OpenCodexThread(Ui& u, std::wstring const& title, std::wstring& why) {
 
 std::wstring SendCodexHere(Ui& u, std::wstring const& text) {
     Node box = CodexComposer(u);
-    if (!box) return L"Codex 입력창을 찾지 못했습니다";
+    if (!box) return Tr(L"Codex 입력창을 찾지 못했습니다", L"Could not find the Codex input box");
     std::wstring before = Plain(ValueOf(box));
-    if (!before.empty() && before != Plain(box.name)) return L"Codex 앱 입력창에 작성 중인 글이 있어 보내지 않았습니다";
+    if (!before.empty() && before != Plain(box.name))
+        return Tr(L"Codex 앱 입력창에 작성 중인 글이 있어 보내지 않았습니다",
+                  L"Not sent because the Codex app already has a draft");
     if (!SetValue(box, text) || !WaitFor(1500, [&] { return SameText(ValueOf(box), text); })) {
-        return L"Codex 입력창에 글을 넣지 못했습니다";
+        return Tr(L"Codex 입력창에 글을 넣지 못했습니다", L"Could not enter text into the Codex input box");
     }
     Node send;
     if (!WaitFor(1500, [&] { return bool(send = ButtonWhere(u, [](std::wstring const& n) { return Is(n, kSend); })); })) {
         SetValue(box, L"");
-        return L"Codex가 응답 중이라 보내기 버튼이 없습니다";
+        return Tr(L"Codex가 응답 중이라 보내기 버튼이 없습니다", L"Send button is unavailable while Codex is replying");
     }
-    if (!Invoke(send)) return L"보내기를 누르지 못했습니다";
+    if (!Invoke(send)) return Tr(L"보내기를 누르지 못했습니다", L"Could not click Send");
     if (!WaitFor(4000, [&] {
             std::wstring v = Plain(ValueOf(box));
             return v.empty() || v == Plain(box.name);
         })) {
-        return L"전송 여부를 확인하지 못했습니다 (Codex 앱을 확인해 주세요)";
+        return Tr(L"전송 여부를 확인하지 못했습니다 (Codex 앱을 확인하세요)",
+                  L"Could not confirm if it was sent (check the Codex app)");
     }
     return {};
 }
@@ -26306,10 +26986,12 @@ std::wstring SendCodex(std::wstring const& title, std::wstring const& text) {
 std::wstring SetCodex(Ui& u, Change what, Labels const& labels, int index) {
     if (what == Change::kMode) {
         Node mode = ButtonWhere(u, [](std::wstring const& n) { return StartsWith(n, kCodexMode); });
-        if (!mode) return L"Codex 모드 버튼을 찾지 못했습니다";
+        if (!mode) return Tr(L"Codex 모드 버튼을 찾지 못했습니다", L"Could not find the Codex mode button");
         Menu menu = ExpandMenu(u, mode);
         Node const* item = Pick(menu.items, labels, -1);
-        std::wstring result = item && Invoke(*item) ? L"" : L"Codex 모드 메뉴에 그 항목이 없어요";
+        std::wstring result = item && Invoke(*item) ? L""
+                                                    : Tr(L"Codex 모드 메뉴에 그 항목이 없습니다",
+                                                         L"That option is not in the Codex mode menu");
         Wait(250);
         CloseMenus(u, {mode.name});
         return result;
@@ -26319,7 +27001,7 @@ std::wstring SetCodex(Ui& u, Change what, Labels const& labels, int index) {
                n.find(L"Astra") != std::wstring::npos || n.find(L"Terra") != std::wstring::npos ||
                n.find(L"Luna") != std::wstring::npos || n.find(L"Codex") != std::wstring::npos;
     });
-    if (!model) return L"Codex 모델 버튼을 찾지 못했어요";
+    if (!model) return Tr(L"Codex 모델 버튼을 찾지 못했습니다", L"Could not find the Codex model button");
     Menu menu = ExpandMenu(u, model);
     Labels opened{model.name};
     std::vector<Node> items = menu.items;
@@ -26332,7 +27014,8 @@ std::wstring SetCodex(Ui& u, Change what, Labels const& labels, int index) {
         }
     }
     Node const* item = Pick(items, labels, index);
-    std::wstring result = item && Invoke(*item) ? L"" : L"Codex 메뉴에 그 항목이 없어요";
+    std::wstring result =
+        item && Invoke(*item) ? L"" : Tr(L"Codex 메뉴에 그 항목이 없습니다", L"That option is not in the Codex menu");
     Wait(250);
     CloseMenus(u, opened);
     return result;
@@ -26356,9 +27039,10 @@ std::wstring StartCodex(NewSession const& s, std::function<void(std::wstring)> c
         return n == name + kCodexNewIn[0] || n == kCodexNewIn[1] + name;
     });
     if (!start) start = ButtonWhere(u, [](std::wstring const& n) { return Is(n, kCodexNewChat); });
-    if (!start || !Invoke(start)) return L"Codex 앱에서 새 채팅을 열지 못했어요";
+    if (!start || !Invoke(start))
+        return Tr(L"Codex 앱에서 새 채팅을 열지 못했습니다", L"Could not open a new chat in the Codex app");
     Wait(800);
-    step(L"모델·노력을 맞추는 중…");
+    step(Tr(L"모델과 노력을 맞추는 중…", L"Setting model and effort…"));
     if (!s.model.empty()) {
         if (auto e = SetCodex(u, Change::kModel, s.model, -1); !e.empty()) return e;
     }
@@ -26368,7 +27052,7 @@ std::wstring StartCodex(NewSession const& s, std::function<void(std::wstring)> c
     if (!s.mode.empty()) {
         if (auto e = SetCodex(u, Change::kMode, s.mode, -1); !e.empty()) return e;
     }
-    step(L"첫 메시지를 보내는 중…");
+    step(Tr(L"첫 메시지를 보내는 중…", L"Sending first message…"));
     return SendCodexHere(u, s.text);
 }
 
@@ -26703,122 +27387,75 @@ namespace usage_detail {
 // ============================================================================
 // A click on the usage meter opens its details: a card per account as Bloom's
 // home draws them, with every limit's number, bar and time to its reset, then
-// the Claude Code and Codex sessions. Drawn in Bloom's design system (its
-// palette, accent, popup surface, type), on the folder popup's flyout, which
-// holds the taskbar out and closes on a press elsewhere. Everything is made as
-// it opens and let go as it closes; nothing is read while it is closed. The
-// numbers count used or left as the meter does, and the switch at the top turns
-// them as a right-click on the meter does. With the chat panel on, a session
-// picked widens it with that session's chat (see "the chat panel"). Taskbar
-// thread only, but for the jobs it hands to workers.
+// the Claude Code and Codex sessions. Drawn in Bloom's style, as the folder
+// popup is and on its flyout, which holds the taskbar out and closes on a press
+// elsewhere. Everything is made as it opens and let go as it closes; nothing is
+// read while it is closed. The cards show what is left, even when the meter
+// shows use. With the chat panel on, a session picked widens it with that session's chat (see "the
+// chat panel"). Taskbar thread only, but for the jobs it hands to workers.
 
 namespace wux = winrt::Windows::UI::Xaml;
 namespace comp = winrt::Windows::UI::Composition;
+namespace ui = bloom::ui;
 using winrt::Windows::UI::Color;
 
 // ---- Bloom's design system -----------------------------------------------------------
-// Bloom's Ui\Theme\Palette.cs tokens, dark and light; the accent is Bloom's pick.
+// The colours by what they are for, from the style's look and tones (folders::Popup).
 
 struct Colors {
-    uint32_t text, dim, faint, card, tile, track, line, popup, popupLine, edge, hilite, hover, warn,
-        danger;
-    uint32_t accent = 0, accentSoft = 0, accentText = 0;
+    uint32_t text = 0, dim = 0, faint = 0;        // words, each quieter
+    uint32_t plane1 = 0, plane2 = 0, plane3 = 0;  // under the pointer; to press; in use
+    uint32_t line = 0, edge = 0;                  // between rows; one to be seen, as a table's
+    uint32_t track = 0;                           // the empty part of a level
+    bloom::Hue warn{}, danger{};
+    uint32_t accent = 0, onAccent = 0, accentText = 0;  // a mark, a glyph on it; words
 };
-constexpr Colors kDark{0xFFECEDEE, 0xFFA1A1AA, 0xFF97989A, 0x0DFFFFFF, 0x14FFFFFF,
-                       0x1AFFFFFF, 0x14FFFFFF, 0xF527272A, 0x14FFFFFF, 0x26FFFFFF,
-                       0x14FFFFFF, 0x14FFFFFF, 0xFFF7B750, 0xFFE77578};
-constexpr Colors kLight{0xFF11181C, 0xFF3F3F46, 0xFF52525B, 0x0D111111, 0x14111111,
-                        0x1A111111, 0x14111111, 0xFAFAFAFA, 0x14111111, 0x26111111,
-                        0x99FAFAFA, 0x14111111, 0xFF62420E, 0xFFB3363A};
-// Theme.Sans: Windows' UI font, Malgun Gothic for Hangul.
-constexpr PCWSTR kFont = L"Segoe UI, Segoe UI Emoji, Segoe UI Symbol, Malgun Gothic";
+// Bloom's UI font, and the language's own; the second for titles, as ui::Weigh.
+Media::FontFamily Font() {
+    return Media::FontFamily{bloom::FontList(L"Segoe UI, Segoe UI Emoji, Segoe UI Symbol")};
+}
+Media::FontFamily StrongFont() {
+    return Media::FontFamily{bloom::FontList(L"Segoe UI Semibold, Segoe UI Emoji, Segoe UI Symbol")};
+}
 constexpr PCWSTR kIconFont = L"Segoe Fluent Icons, Segoe MDL2 Assets";
-constexpr double kPopupRadius = 12, kCardRadius = 12, kSmoothing = 0.6;
-constexpr double kShadowBlur = 26, kShadowDepth = 6, kShadowOpacity = 0.3;  // LiftMenu
-constexpr double kLiftInset = 4;  // the shadow's box, in from the bubble's edge
 
-// The shadow's box for a bubble of `width` by `height`.
-wf::Numerics::float2 LiftSize(double width, double height) {
-    return {float(std::max(0.0, width - 2 * kLiftInset)), float(std::max(0.0, height - 2 * kLiftInset))};
+Colors ColorsOf(bloom::Look const& look, bloom::Tones const& tones) {
+    return {look.text,      look.dim,        look.faint,  look.plane1,
+            look.plane2,    look.plane3,     look.line,   bloom::Faded(look.text, 0.22),
+            look.track,     look.warn,       look.danger, tones.accent,
+            tones.onAccent, tones.accentText};
 }
 
-// Bloom's Hsl (Palette.cs).
-void ToHsl(uint32_t argb, double& h, double& s, double& l) {
-    double r = BYTE(argb >> 16) / 255.0, g = BYTE(argb >> 8) / 255.0, b = BYTE(argb) / 255.0;
-    double hi = std::max({r, g, b}), lo = std::min({r, g, b}), d = hi - lo;
-    l = (hi + lo) / 2;
-    if (d < 1e-9) {
-        h = s = 0;
-        return;
+// The same on a chosen row (Look::chosen), where the faint words are the quieter ones' too.
+Colors CellColorsOf(bloom::Look const& look, bloom::Tones const& tones) {
+    Colors c = ColorsOf(look, tones);
+    c.faint = c.dim;
+    c.edge = bloom::Faded(c.text, 0.35);
+    c.accentText = bloom::Readable(c.accentText, look, look.chosen.fill);
+    for (bloom::Hue* hue : {&c.warn, &c.danger}) {
+        *hue = {bloom::Readable(hue->mark, look, look.chosen.fill, bloom::kMarkContrast),
+                bloom::Readable(hue->word, look, look.chosen.fill)};
     }
-    s = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
-    h = 60 * (hi == r ? (g - b) / d + (g < b ? 6 : 0) : hi == g ? (b - r) / d + 2 : (r - g) / d + 4);
-}
-
-uint32_t FromHsl(BYTE a, double h, double s, double l) {
-    double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, hk = h / 360;
-    auto channel = [&](double t) {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        return t < 1.0 / 6 ? p + (q - p) * 6 * t
-               : t < 0.5   ? q
-               : t < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - t) * 6
-                             : p;
-    };
-    auto byte = [](double v) { return (uint32_t)std::lround(std::clamp(v, 0.0, 1.0) * 255); };
-    uint32_t r = byte(s < 1e-9 ? l : channel(hk + 1.0 / 3)), g = byte(s < 1e-9 ? l : channel(hk)),
-             b = byte(s < 1e-9 ? l : channel(hk - 1.0 / 3));
-    return (uint32_t)a << 24 | r << 16 | g << 8 | b;
-}
-
-// The accent Bloom shows, dark and light: its "accent" in settings.json (a preset,
-// or "custom" with "accentCustom", the light theme's colour). Rose without one.
-// Only the two values are looked for, in the file's bytes, once per opening.
-std::pair<uint32_t, uint32_t> BloomAccent() {
-    std::pair<uint32_t, uint32_t> rose{bloom::kDefaultAccent.dark, bloom::kDefaultAccent.light};
-    std::wstring path = bloom::SettingsPath();
-    if (path.empty()) {
-        return rose;
-    }
-    winrt::file_handle file{CreateFileW(path.c_str(), GENERIC_READ,
-                                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    LARGE_INTEGER size;
-    if (!file || !GetFileSizeEx(file.get(), &size) || size.QuadPart <= 0 ||
-        size.QuadPart > 4 * 1024 * 1024) {
-        return rose;
-    }
-    std::string bytes((size_t)size.QuadPart, '\0');
-    DWORD got = 0;
-    if (!ReadFile(file.get(), bytes.data(), (DWORD)bytes.size(), &got, nullptr)) {
-        return rose;
-    }
-    bytes.resize(got);
-    // The keys and the values Bloom writes are ASCII, so each byte widens to one character.
-    auto value = [&](std::wstring_view key) {
-        std::string needle = "\"" + std::string(key.begin(), key.end()) + "\"";
-        size_t at = bytes.find(needle);
-        if (at == std::string::npos) return std::wstring();
-        at = bytes.find_first_not_of(" \t\r\n:", at + needle.size());
-        if (at == std::string::npos || bytes[at] != '"') return std::wstring();
-        size_t end = bytes.find('"', at + 1);
-        if (end == std::string::npos) return std::wstring();
-        return std::wstring(bytes.begin() + at + 1, bytes.begin() + end);
-    };
-    auto accent = bloom::ResolveAccent(value(bloom::kSettingsAccent), value(bloom::kSettingsAccentCustom));
-    return accent ? std::pair{accent->dark, accent->light} : rose;
-}
-
-// The palette with the accent and what Bloom makes of it (Palette.Recolor).
-Colors MakeColors(bool dark) {
-    Colors c = dark ? kDark : kLight;
-    auto [darkAccent, lightAccent] = BloomAccent();
-    c.accent = dark ? darkAccent : lightAccent;
-    c.accentSoft = 0x1F000000u | (c.accent & 0xFFFFFF);
-    double h, s, l;
-    ToHsl(c.accent, h, s, l);
-    c.accentText = FromHsl(0xFF, h, s, std::clamp(l + (dark ? 0.05 : -0.06), 0.0, 1.0));
     return c;
+}
+
+// `c` with its words made to read on `ground`, all that lies on the panel under them, whatever window is behind it.
+Colors ReadableOn(bloom::Fill const& ground, Colors c, bloom::Look const& look) {
+    for (uint32_t* word : {&c.text, &c.dim, &c.faint, &c.warn.word, &c.danger.word, &c.accentText}) {
+        *word = bloom::Readable(*word, look, ground, bloom::kWordContrast, bloom::On::kPanel);
+    }
+    return c;
+}
+
+// The see-through colour that shows as `over` on `under` does.
+uint32_t Laid(uint32_t over, uint32_t under) {
+    double top = (over >> 24) / 255.0, rest = (under >> 24) / 255.0 * (1 - top), all = top + rest;
+    if (all <= 0) return 0;
+    uint32_t out = uint32_t(std::lround(all * 255)) << 24;
+    for (int shift : {0, 8, 16}) {
+        out |= uint32_t(std::lround(((over >> shift & 0xFF) * top + (under >> shift & 0xFF) * rest) / all)) << shift;
+    }
+    return out;
 }
 
 Color ToColor(uint32_t argb) {
@@ -26833,12 +27470,8 @@ Media::SolidColorBrush Brush(uint32_t argb) {
 
 // The popup's folder name: '|' never is in a folder's path.
 constexpr PCWSTR kKey = L"|usage";
-constexpr double kWidth = 360;
-constexpr double kPadding = 14;       // inside the surface
-constexpr double kCardPadX = 14, kCardPadY = 12;  // Bloom's home cards
-constexpr double kGap = 8;            // between cards
 constexpr double kMarkSize = 16;
-constexpr double kTitleSize = 14, kNameSize = 12.5, kTextSize = 11.5, kSmallSize = 11;
+constexpr double kTitleSize = 14, kNameSize = 14, kTextSize = 12.5, kSmallSize = 12.5;
 
 // A question a T3 Code session waits on, as Bloom tells it (no answer yet).
 using T3Question = ai_sessions::Question;
@@ -26873,6 +27506,7 @@ struct Chat {
     bool reviewDraft = false;  // Enter alone cannot retarget an answer to a different question
     std::optional<std::vector<T3Question>> t3Questions;
     std::vector<std::vector<size_t>> t3Picks;
+    size_t questionPage = 0;  // the picks for the other questions stay in the same reply
     uint64_t t3StopAt = 0;
     std::shared_ptr<const ai_sessions::Talk> said;
     size_t lastSaid = 0;  // the last entry drawn, to scroll down as more come
@@ -26907,16 +27541,44 @@ std::wstring DraftKey(Chat const& c) {
     return (c.codex ? L"x|" : L"c|") + c.key + L"|" + c.logPath;
 }
 
+// The colours on a card, or on the planes over it, laid together as `ground`.
+struct Palette {
+    bloom::Fill ground{};
+    bool cell = false;  // one of them is a chosen row
+    Colors colors{};
+};
+
 // What one opening holds; reset as it closes. A settings change that has to hide the popup parks its drafts.
 struct Open {
-    Colors colors{};
-    bool dark = true;
+    const bloom::Look* look = nullptr;  // Bloom's style,
+    bloom::Tones tones{};               // and what it makes of the accent
+    std::list<Palette> palettes;        // the colours by what they lie on (On...), the card's first
+    const Palette* palette = nullptr;   // the one drawn with now
+    // The plates of the list's chosen rows, kept over its redrawing (CellPlate): the corner each was
+    // made with, what it is in now and whether the drawing under way has it.
+    struct Cell {
+        double corner = 0;
+        Controls::Grid plate{nullptr};
+        Controls::Border place{nullptr};
+        bool used = false;
+    };
+    std::vector<Cell> cells;
     double rasterization = 1;  // the taskbar's pixels per DIP, for the logos
     // Held, not weak: XAML lets go of a text block's object while only its tree
     // holds it, and a weak reference to it comes back empty.
     Controls::StackPanel body{nullptr};
+    double most = std::numeric_limits<double>::infinity();  // how tall the screen lets the body be
+    Controls::ScrollViewer accountsScroll{nullptr};         // where they do not fit
     Controls::TextBlock sessionsSummary{nullptr};
     Controls::StackPanel sessionsList{nullptr};
+    Controls::ScrollViewer sessionsScroll{nullptr};
+    Controls::UserControl sessionsKeys{nullptr};
+    struct Stop {
+        std::wstring tag, words;
+        Controls::Grid view;
+    };
+    std::vector<Stop> stops;
+    std::wstring current;
     DispatcherTimer tick{nullptr};
     int ticks = 0;
     int renders = 0;  // for the first diagnostics only
@@ -26931,31 +27593,69 @@ struct Open {
     std::optional<Chat> chat;
     ChatDrafts drafts;
     bool listed = false;  // whether this opening was built with a session list
+    // On a screen too narrow for both the chat takes the details' place in the bubble, which then
+    // keeps its width, and gives it back as it closes.
+    bool chatOver = false;
     Controls::Grid chatColumn{nullptr}, chatPanel{nullptr}, chatOverlay{nullptr};
     Controls::StackPanel chatHead{nullptr}, chatSaid{nullptr}, chatChips{nullptr};
     Controls::Border chatMeter{nullptr};
+    ui::Handlers headHandlers, chipHandlers;
+    std::wstring headShows, chipsShow;  // what the two were drawn from
+    // The chips under the box, to light as the pointer comes, and how wide a row of them may be.
+    struct ChipPlate {
+        std::wstring tag;
+        ui::Plate plate;
+        bool open = false;  // lit while its popover is
+    };
+    std::vector<ChipPlate> chipPlates;
+    double chipsRoom = 0;
     Controls::ScrollViewer chatScroll{nullptr};
-    std::vector<std::pair<size_t, wux::UIElement>> saidRows;  // in chatSaid, each by what it shows
+    // The rows in chatSaid, each by what it shows, with the handlers of its links: they go with the row.
+    struct SaidRow {
+        size_t key = 0;
+        wux::UIElement view{nullptr};
+        ui::Handlers links;
+    };
+    std::vector<SaidRow> saidRows;
+    ui::Handlers madeLinks;  // those of the row being made
     Controls::TextBlock chatStatus{nullptr};
     Controls::TextBox chatBox{nullptr}, folderBox{nullptr};
-    Controls::Border chatSend{nullptr}, chatStopMark{nullptr};
+    Controls::Grid folderField{nullptr};  // what the folder box lies in
+    Controls::Button chatSend{nullptr};
+    ui::Plate sendIdle, sendReady;  // the button's plate, and the one it has with words to send
+    Controls::Border chatStopMark{nullptr};
     Controls::TextBlock chatArrow{nullptr}, chatFine{nullptr};
     // A T3 question's choice rows not picked, by tag, lit as the pointer comes.
-    std::vector<std::pair<std::wstring, Controls::Border>> pickRows;
+    struct Pick {
+        std::wstring tag;
+        Controls::Border row;
+        uint32_t plane = 0, lit = 0;  // at rest, and under the pointer
+    };
+    std::vector<Pick> pickRows;
     DispatcherTimer t3Timer{nullptr};  // only while a T3 send or stop waits
     std::vector<std::wstring> chatFolders;  // as the folder popover lists them
-    std::wstring chatHover, chatPressed;
+    // The open popover: which it is, all it shows, its place over the chips, its height and, where
+    // that is more than fits, what it scrolls in.
+    struct Popover {
+        std::wstring menu, shows;
+        Controls::StackPanel place{nullptr};
+        double height = 0;
+        Controls::ScrollViewer scroll{nullptr};
+    };
+    Popover popover;
+    std::wstring chatHover;
     // The bubble (`shell`, in its shadow's `room`) and its shadow, which the widening
     // draws on the compositor; the running widening (+1 opening, -1 closing); the wide
     // bubble's place from the narrow one's and the room each needs beside the other.
     Controls::Grid room{nullptr}, shell{nullptr};
-    comp::SpriteVisual lift{nullptr};
+    folders::Shadows lift;
     comp::CompositionRoundedRectangleGeometry clipShape{nullptr};
     comp::CompositionScopedBatch widenBatch{nullptr};
     winrt::event_token widenDone{};
     int widening = 0;
     uint32_t widenRun = 0;
     double widenTo = 0, slide = 0, spareLeft = 0, spareRight = 0;
+    double shadowSide = 0;  // the room at the bubble's sides that its shadows have
     // The meter's taskbar edge (ABE_*): beside a side taskbar the wide bubble grows away
     // from it, and the room on its side stays as folders::Present left it.
     int edge = ABE_BOTTOM;
@@ -26969,9 +27669,6 @@ struct Open {
 [[clang::no_destroy]] std::optional<ChatDrafts> g_parkedDrafts;
 uint32_t g_chatGeneration = 0;  // never reset on reopen: late work must not land in another session
 uint64_t g_chatRequest = 0;
-// Set when the popup hooked the tray's hide timer itself (the folders, which do
-// it otherwise, are off); undone as the meter goes.
-bool g_ownsTimerHook = false;
 // The chat folder box's lookup whose answer is taken: each Enter, a folder picked
 // from the list, a chat opened and a new session sent move it on, so a slow answer that
 // comes after them changes nothing. Kept across openings, so one opening's answer never lands in the
@@ -26996,6 +27693,17 @@ void KeepDraft(Open& o) {
     o.drafts[key] = {
         std::move(text), c.t3DraftRequest, c.folder,    c.model,   c.mode,
         c.effort,        c.codex,          c.ultracode, c.sending, c.tone == 2 && !c.sending ? c.status : L""};
+}
+
+// This opening's drafts wait for the next one: `all` of them, or those with a send not confirmed yet.
+void ParkDrafts(Open& o, bool all) {
+    if (all || (o.chat && o.chat->sending)) KeepDraft(o);
+    for (auto& [key, draft] : o.drafts) {
+        if (!all && !draft.sending) continue;
+        if (!g_parkedDrafts) g_parkedDrafts.emplace();
+        (*g_parkedDrafts)[key] = std::move(draft);
+    }
+    o.drafts.clear();
 }
 
 // While changing tabs (and during the close animation) the draft can outlive the chat. A successful
@@ -27036,7 +27744,7 @@ void RestoreDraft(Open& o) {
     c.sending = d.sending;
     if (c.sending) {
         c.busy = c.sending->session.empty();
-        c.status = L"보내는 중…";
+        c.status = Tr(L"보내는 중…", L"Sending…");
     } else if (!d.error.empty()) {
         c.status = d.error;
         c.tone = 2;
@@ -27046,10 +27754,82 @@ void RestoreDraft(Open& o) {
 }
 
 Colors const& C() {
-    return g_open->colors;
+    return g_open->palette->colors;
+}
+
+bloom::Look const& L() {
+    return *g_open->look;
+}
+
+bloom::Tones const& Tones() {
+    return g_open->tones;
+}
+
+// The palette for what lies on `ground` (none: on the bare panel), made the first time it is asked for.
+Palette const* PaletteOn(bloom::Fill const& ground, bool cell) {
+    auto& known = g_open->palettes;
+    for (auto const& p : known) {
+        if (p.cell == cell && p.ground == ground) return &p;
+    }
+    Colors plain = cell ? CellColorsOf(L(), Tones()) : ColorsOf(L(), Tones());
+    if (ground == bloom::Fill{}) plain.faint = L().quiet;
+    known.push_back({ground, cell, ReadableOn(ground, plain, L())});
+    return &known.back();
+}
+
+// While one of these lives, C() is the colours that read on what is drawn on.
+struct Colouring {
+    Palette const* was = g_open->palette;
+    Colouring() = default;
+    Colouring(Colouring const&) = delete;
+    ~Colouring() {
+        if (g_open) g_open->palette = was;
+    }
+};
+
+// ... on the bare panel, beside its cards.
+struct OnPanel : Colouring {
+    OnPanel() { g_open->palette = PaletteOn({}, false); }
+};
+
+// ... on one more plane.
+struct OnPlane : Colouring {
+    explicit OnPlane(bloom::Fill const& plane, bool cell = false) {
+        // It may lie anywhere on what is under it, so on the end that is harder to read over.
+        auto light = [](uint32_t c) { return bloom::Luminance(bloom::Over(c, L().solid.top)); };
+        bloom::Fill const& ground = was->ground;
+        bool top = (light(ground.top) > light(ground.bottom)) == L().dark;
+        uint32_t under = top ? ground.top : ground.bottom;
+        g_open->palette = PaletteOn({Laid(plane.top, under), Laid(plane.bottom, under)}, cell || was->cell);
+    }
+    explicit OnPlane(uint32_t plane) : OnPlane(bloom::Flat(plane)) {}
+};
+
+// The colours that read on `plane` over what is drawn on now.
+Colors const& OnPlaneColors(bloom::Fill const& plane) {
+    OnPlane on(plane);
+    return C();  // the palettes stay for the opening
+}
+
+// ... on a row: the chosen one's plate, or the plane another has under the pointer, there or
+// not, so its words stay as they are.
+struct OnRow : OnPlane {
+    explicit OnRow(bool chosen) : OnPlane(chosen ? L().chosen.fill : bloom::Flat(C().plane1), chosen) {}
+};
+
+// The corner of a small button or badge `height` high.
+double SmallCorner(double height) {
+    return bloom::Corner(L(), height);
 }
 
 // ---- pieces -------------------------------------------------------------------------------------
+
+// Words in semibold. Malgun Gothic has none, so its bold stands beside Segoe UI's semibold.
+template <class T>
+void Strong(T const& words) {
+    words.FontFamily(StrongFont());
+    words.FontWeight(winrt::Windows::UI::Text::FontWeights::Bold());
+}
 
 Controls::TextBlock Text(std::wstring const& text, double size, uint32_t color,
                          winrt::Windows::UI::Text::FontWeight weight =
@@ -27057,8 +27837,9 @@ Controls::TextBlock Text(std::wstring const& text, double size, uint32_t color,
     Controls::TextBlock t;
     t.Text(text);
     t.FontSize(size);
-    t.FontFamily(Media::FontFamily{kFont});
+    t.FontFamily(Font());
     t.FontWeight(weight);
+    if (weight.Weight == 600) Strong(t);
     t.Foreground(Brush(color));
     t.TextTrimming(TextTrimming::CharacterEllipsis);
     t.VerticalAlignment(VerticalAlignment::Center);
@@ -27072,62 +27853,99 @@ auto Semi() {
 // Numbers that keep their width as they count.
 Controls::TextBlock Figures() {
     Controls::TextBlock t;
-    t.FontFamily(Media::FontFamily{kFont});
+    t.FontFamily(Font());
     t.VerticalAlignment(VerticalAlignment::Center);
     t.TextTrimming(TextTrimming::CharacterEllipsis);
     Documents::Typography::SetNumeralAlignment(t, FontNumeralAlignment::Tabular);
     return t;
 }
 
-auto Medium() {
-    return winrt::Windows::UI::Text::FontWeights::Medium();
-}
-
-Documents::Run Span(std::wstring const& text, double size, uint32_t color, bool medium = false) {
+Documents::Run Span(std::wstring const& text, double size, uint32_t color, bool strong = false) {
     Documents::Run run;
     run.Text(text);
     run.FontSize(size);
     run.Foreground(Brush(color));
-    if (medium) {
-        run.FontWeight(Medium());
-    }
+    if (strong) Strong(run);
     return run;
 }
 
-// `shape` drawn as `owner`'s smooth-cornered outline, inset by `inset`, following
-// its size. It sits on a canvas, which asks for no room, so the outline never
-// changes the size it follows: a shape in the layout itself would feed its own
-// size back, and a layout that doesn't settle is a crash (XAML's layout cycle).
-Controls::Canvas Outline(Controls::Grid const& owner, Shapes::Path const& shape, double radius,
-                         double inset) {
-    Controls::Canvas holder;
-    holder.IsHitTestVisible(false);
-    holder.Children().Append(shape);
-    if (folders::g_popup) {
-        folders::Keep(*folders::g_popup,
-                      owner.SizeChanged(winrt::auto_revoke, [shape, radius, inset](
-                                                                auto&&, SizeChangedEventArgs const& e) {
-                          core::Guard(L"Usage outline", [&] {
-                              auto size = e.NewSize();
-                              shape.Data(folders::SmoothRect(
-                                  inset, inset, std::max(0.0, size.Width - 2 * inset),
-                                  std::max(0.0, size.Height - 2 * inset), radius, kSmoothing));
-                          });
-                      }));
-    }
-    return holder;
+// From the surface's edge to its cards.
+double Padding() {
+    return L().size.regionGap;
 }
 
-// A smooth-cornered fill (Bloom's SmoothBorder) behind `content`, its size.
-Controls::Grid Surface(FrameworkElement const& content, uint32_t fill, double radius,
-                       Thickness padding) {
-    Controls::Grid surface;
-    Shapes::Path shape;
-    shape.Fill(Brush(fill));
+// Width inside the shell; its padding and the inset together put words at padX.
+double Width() {
+    return (g_open->listed ? 392 : L().size.window) - 2 * Padding();
+}
+
+double Inset() {
+    return L().size.padX - Padding();
+}
+
+// A group's card, `content` inside `padding`. With `cut` its corners cut the content, for
+// one that scrolls.
+Controls::Grid Card(FrameworkElement const& content, Thickness padding, bool cut = false) {
+    auto card = ui::MakePlate(L().region, L().corner.region, -80, -40).root;
+    if (cut) {
+        Controls::Border edge;
+        edge.CornerRadius(ui::Round(L().corner.region));
+        edge.Child(content);
+        card.Children().Append(edge);
+    } else {
+        content.Margin(padding);
+        card.Children().Append(content);
+    }
+    return card;
+}
+
+// The card that lies in the surface's lower corners is as round there as they want it.
+void RoundLast(Controls::Grid const& card) {
+    double in = L().corner.region, out = L().corner.outer;
+    for (auto const& part : card.Children()) {
+        if (auto face = part.try_as<Controls::Border>()) face.CornerRadius({in, in, out, out});
+    }
+}
+
+// `content` on a plate of its own, `padding` inside it.
+Controls::Grid On(bloom::Surface const& surface, double corner, FrameworkElement const& content, Thickness padding) {
+    auto plate = ui::MakePlate(surface, corner, -2 * std::max(corner, 4.0), -2 * std::max(corner, 4.0));
     content.Margin(padding);
-    surface.Children().Append(Outline(surface, shape, radius, 0));
-    surface.Children().Append(content);
-    return surface;
+    plate.root.Children().Append(content);
+    return plate.root;
+}
+
+// The same as wide as `content`, `height` high, for a place that gives it any width: there a
+// plate's shadows would take their picture's own.
+ui::Plate Capsule(bloom::Surface const& surface, FrameworkElement const& content, double height, double pad) {
+    constexpr float kAny = std::numeric_limits<float>::infinity();
+    content.Measure({kAny, kAny});
+    auto plate = ui::MakePlate(surface, SmallCorner(height), std::ceil(content.DesiredSize().Width + 2 * pad), height);
+    content.HorizontalAlignment(HorizontalAlignment::Center);
+    content.VerticalAlignment(VerticalAlignment::Center);
+    plate.root.Children().Append(content);
+    return plate;
+}
+
+// The plate of one of the list's chosen rows with `content` on it. The list is redrawn
+// every second and the plate's shadows are pictures, so DrawSessions gives all of them free
+// again and one already made with this corner is taken off its old row.
+Controls::Border CellPlate(FrameworkElement const& content, double corner) {
+    auto& cells = g_open->cells;
+    corner = std::min(double(L().corner.row), corner);
+    auto cell = std::ranges::find_if(cells, [&](auto const& c) { return !c.used && c.corner == corner; });
+    if (cell == cells.end()) {
+        auto plate = ui::MakePlate(L().chosen, corner, -2 * corner, -2 * corner).root;
+        plate.Children().Append(Controls::Border{});  // holds the row
+        cell = cells.insert(cells.end(), {corner, plate});
+    }
+    cell->used = true;
+    if (cell->place) cell->place.Child(nullptr);
+    cell->place = Controls::Border{};
+    cell->place.Child(cell->plate);
+    auto on = cell->plate.Children();
+    on.GetAt(on.Size() - 1).as<Controls::Border>().Child(content);
+    return cell->place;
 }
 
 // A line: `left` taking the room, `right` at its end.
@@ -27159,78 +27977,20 @@ std::wstring Joined(std::initializer_list<std::wstring> parts) {
     std::wstring out;
     for (auto const& part : parts) {
         if (part.empty()) continue;
-        if (!out.empty()) out += L" · ";
+        if (!out.empty()) out += L", ";
         out += part;
     }
     return out;
 }
 
 // A ring `size` across on the track, filled clockwise from the top to `fraction`.
-Controls::Grid Ring(double fraction, uint32_t fill, double size) {
-    constexpr double kThickness = 2;
-    Controls::Grid ring;
-    ring.Width(size);
-    ring.Height(size);
-    Shapes::Ellipse track;
-    track.Stroke(Brush(C().track));
-    track.StrokeThickness(kThickness);
-    ring.Children().Append(track);
-    fraction = std::clamp(fraction, 0.0, 1.0);
-    if (fraction >= 0.999) {
-        Shapes::Ellipse full;
-        full.Stroke(Brush(fill));
-        full.StrokeThickness(kThickness);
-        ring.Children().Append(full);
-    } else if (fraction > 0) {
-        double c = size / 2, r = c - kThickness / 2, angle = 2 * std::numbers::pi * fraction;
-        Media::PathFigure figure;
-        figure.StartPoint({float(c), float(c - r)});
-        Media::ArcSegment arc;
-        arc.Size({float(r), float(r)});
-        arc.IsLargeArc(fraction > 0.5);
-        arc.SweepDirection(Media::SweepDirection::Clockwise);
-        arc.Point({float(c + r * std::sin(angle)), float(c - r * std::cos(angle))});
-        figure.Segments().Append(arc);
-        Media::PathGeometry geometry;
-        geometry.Figures().Append(figure);
-        Shapes::Path path;
-        path.Data(geometry);
-        path.Stroke(Brush(fill));
-        path.StrokeThickness(kThickness);
-        path.StrokeStartLineCap(Media::PenLineCap::Round);
-        path.StrokeEndLineCap(Media::PenLineCap::Round);
-        ring.Children().Append(path);
-    }
-    return ring;
-}
-
-// Bloom's home bar (HomeViews.Bar): 4 high, `fill` (the accent; red when the
-// limit is nearly used up) on the track.
-Controls::Grid Bar(double fraction, uint32_t fill, double width = 0) {
-    Controls::Grid bar;
-    bar.Height(4);
-    if (width > 0) {
-        bar.Width(width);
-    }
-    fraction = std::clamp(fraction, 0.0, 1.0);
-    Controls::ColumnDefinition shown, rest;
-    shown.Width({std::max(fraction, 0.0001), GridUnitType::Star});
-    rest.Width({std::max(1 - fraction, 0.0001), GridUnitType::Star});
-    bar.ColumnDefinitions().Append(shown);
-    bar.ColumnDefinitions().Append(rest);
-    auto radius = CornerRadiusHelper::FromUniformRadius(2);
-    Controls::Border back;
-    back.CornerRadius(radius);
-    back.Background(Brush(C().track));
-    Controls::Grid::SetColumnSpan(back, 2);
-    bar.Children().Append(back);
-    if (fraction > 0) {
-        Controls::Border front;
-        front.CornerRadius(radius);
-        front.Background(Brush(fill));
-        bar.Children().Append(front);
-    }
-    return bar;
+FrameworkElement Ring(double fraction, uint32_t fill, double size, double stroke) {
+    bloom::Look on = L();
+    on.track = C().track;
+    auto ring = ui::MakeRing(on, fill, size, stroke);
+    ring.Set(fraction);
+    ring.root.VerticalAlignment(VerticalAlignment::Center);
+    return ring.root;
 }
 
 // The local date and time of a Unix time: "11/12 (수) 18:00".
@@ -27243,10 +28003,11 @@ std::wstring LocalTime(int64_t unix) {
         !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) {
         return {};
     }
-    static constexpr PCWSTR kDays[] = {L"일", L"월", L"화", L"수", L"목", L"금", L"토"};
+    const PCWSTR days[] = {Tr(L"일", L"Sun"), Tr(L"월", L"Mon"), Tr(L"화", L"Tue"), Tr(L"수", L"Wed"),
+                           Tr(L"목", L"Thu"), Tr(L"금", L"Fri"), Tr(L"토", L"Sat")};
     WCHAR text[40];
-    swprintf_s(text, L"%u/%u (%ls) %02u:%02u", local.wMonth, local.wDay,
-               kDays[local.wDayOfWeek % 7], local.wHour, local.wMinute);
+    swprintf_s(text, L"%u/%u (%ls) %02u:%02u", local.wMonth, local.wDay, days[local.wDayOfWeek % 7], local.wHour,
+               local.wMinute);
     return text;
 }
 
@@ -27271,9 +28032,9 @@ FrameworkElement Mark(usage::Account const& a, usage::Label const& label) {
             Controls::Border tile;
             tile.Width(kMarkSize);
             tile.Height(kMarkSize);
-            tile.CornerRadius(CornerRadiusHelper::FromUniformRadius(4));
-            tile.Background(Brush(C().tile));
-            auto letter = Text(label.letter, 10, C().text, Semi());
+            tile.CornerRadius(CornerRadiusHelper::FromUniformRadius(5));
+            tile.Background(Brush(C().plane2));
+            auto letter = Text(label.letter, kSmallSize, C().text, Semi());
             letter.HorizontalAlignment(HorizontalAlignment::Center);
             tile.Child(letter);
             return tile;
@@ -27283,166 +28044,222 @@ FrameworkElement Mark(usage::Account const& a, usage::Label const& label) {
     }
 }
 
-// A limit as TokenCat shows one: "주간  68% 남음" and the time to its reset at the
-// end; under them its bar. The reset's date is in the tooltip. The numbers
-// count the way Bloom shows them, whichever way the meter was turned.
-FrameworkElement LimitRow(usage::Model const& m, usage::Account const& a, usage::Limit const& l,
-                          int64_t now) {
-    usage::Value v = usage::Evaluate(m, a, &l, now);
-    v.left = m.left;
-    bool number = v.kind == usage::Value::kNumber;
-    bool hot = number && v.percent >= settings::theme::kUsageDangerPercent;
-    Controls::StackPanel row;
-    row.Margin({0, 2, 0, 0});
-    auto left = Figures();
-    left.Inlines().Append(Span((l.name.empty() ? usage::WindowName(l.mins) : l.name) + L"  ", kSmallSize, C().dim));
-    if (hot) {  // a mark as well as the colour
-        auto mark = Span(L"\xE7BA ", 10.5, C().danger);
-        mark.FontFamily(Media::FontFamily{kIconFont});
-        left.Inlines().Append(mark);
-    }
-    auto figure = Span(v.Figure() + (number ? L"%" : L""), kNameSize, hot ? C().danger : C().text);
-    figure.FontWeight(Semi());
-    left.Inlines().Append(figure);
-    if (number) {
-        left.Inlines().Append(Span(v.left ? L" 남음" : L" 사용", kSmallSize, C().dim));
-    }
-    FrameworkElement right{nullptr};
-    if (number && l.resetsAt > now) {
-        right = Text(usage::Duration(l.resetsAt - now) + L" 후 초기화", kSmallSize, C().faint);
-    }
-    row.Children().Append(Line(left, right));
-    auto bar = Bar(number ? v.Shown() / 100.0 : 0, hot ? C().danger : C().accent);
-    bar.Margin({0, 4, 0, 3});
-    row.Children().Append(bar);
-    if (std::wstring at = LocalTime(l.resetsAt); !at.empty()) {
-        Controls::ToolTipService::SetToolTip(row, winrt::box_value(at + L" 초기화"));
-    }
-    return row;
+// The colour of an account's level: amber and red past the meter's lines, else the accent.
+uint32_t LevelColor(usage::Value const& v) {
+    if (v.kind == usage::Value::kNumber && v.percent >= settings::theme::kUsageDangerPercent) return C().danger.mark;
+    if (v.kind == usage::Value::kNumber && v.percent >= settings::theme::kUsageWarnPercent) return C().warn.mark;
+    return C().accent;
+}
+
+uint32_t LevelInk(usage::Value const& v) {
+    if (v.kind == usage::Value::kNumber && v.percent >= settings::theme::kUsageDangerPercent) return C().danger.word;
+    if (v.kind == usage::Value::kNumber && v.percent >= settings::theme::kUsageWarnPercent) return C().warn.word;
+    return C().text;
+}
+
+const usage::Limit* Primary(usage::Account const& a) {
+    auto main = usage::MainLimit(a);
+    return main || a.limits.empty() ? main : &a.limits.front();
+}
+
+bool Weekly(usage::Limit const& l) {
+    return l.key == L"week" || (l.key.empty() && l.mins == 7 * 24 * 60);
+}
+
+std::wstring LimitName(usage::Limit const& l) {
+    return l.name.empty() ? usage::WindowName(l.mins) : l.name;
 }
 
 // When the account's numbers came, or why they can't.
 std::wstring Status(usage::Model const& m, usage::Account const& a, int64_t now) {
     if (!m.online) {
-        return L"Bloom 꺼짐 · " + usage::Duration(std::max<int64_t>(0, now - m.writtenAt)) + L" 전";
+        return Tr(L"Bloom 꺼짐, {0} 전", L"Bloom off, {0} ago",
+                  usage::Duration(std::max<int64_t>(0, now - m.writtenAt)));
     }
     if (usage::Age(a, now) > usage::kGiveUpSeconds) {
-        return L"하루 넘게 갱신 없음";
+        return Tr(L"하루 넘게 갱신 없음", L"Not updated in over a day");
     }
-    return usage::Duration(usage::Age(a, now)) + L" 전";
+    return Tr(L"{0} 전", L"{0} ago", usage::Duration(usage::Age(a, now)));
 }
 
-// The eye at the end of an account's head: a click takes the account off the
-// meter and the island, or puts it back. The last account shown stays.
-FrameworkElement ShowToggle(usage::Account const& a, bool hidden, bool last) {
-    Controls::Border button;
-    button.Width(22);
-    button.Height(20);
-    button.Margin({6, 0, -4, 0});
-    button.CornerRadius(CornerRadiusHelper::FromUniformRadius(5));
-    button.Background(Brush(0));  // the whole box takes the pointer
-    button.VerticalAlignment(VerticalAlignment::Center);
-    auto eye = Text(hidden ? L"\xED1A" : L"\xE890", 12, hidden ? C().faint : C().dim);
-    eye.FontFamily(Media::FontFamily{kIconFont});
-    eye.HorizontalAlignment(HorizontalAlignment::Center);
-    eye.VerticalAlignment(VerticalAlignment::Center);
-    button.Child(eye);
-    std::wstring tip = last     ? L"보이는 계정이 하나뿐이라 숨길 수 없습니다"
-                       : hidden ? L"작업표시줄에 보이기"
-                                : L"작업표시줄에서 숨기기";
-    Controls::ToolTipService::SetToolTip(button, winrt::box_value(winrt::hstring(tip)));
-    Automation::AutomationProperties::SetName(button, tip);
-    if (last) {
-        button.Opacity(0.4);
-        return button;
-    }
-    button.PointerEntered([](auto const& sender, auto&&) {
-        sender.template as<Controls::Border>().Background(Brush(C().tile));
-    });
-    button.PointerExited([](auto const& sender, auto&&) {
-        sender.template as<Controls::Border>().Background(Brush(0));
-    });
-    // The card is made again by the change, so the change waits for the click to end.
-    button.Tapped([id = a.id, hidden](auto&&, Input::TappedRoutedEventArgs const& e) {
-        e.Handled(true);
-        core::Post([id, hidden] {
-            core::Guard(L"Usage account shown", [&] { usage::SetHidden(id, !hidden); });
+void LetGo();
+
+Controls::Button Connect() {
+    return ui::MakeButton(folders::g_popup->detailHandlers, L(), Tones(), ui::Kind::kPlain, L"",
+                          Tr(L"계정 연결", L"Connect account"),
+                          [] {
+                              core::Post([] {
+                                  core::Guard(L"Usage accounts", [] {
+                                      if (!Ours()) return;
+                                      LetGo();
+                                      start::Run(L"--settings --settings-page accounts");
+                                  });
+                              });
+                          })
+        .root;
+}
+
+// Keep the eye's space when it is hidden so the figure never moves. Tab can reveal the
+// button even before the pointer has visited its card.
+void ShowToggle(Controls::Grid const& card,
+                Controls::Grid const& head,
+                usage::Account const& a,
+                bool hidden,
+                bool last) {
+    auto& keep = folders::g_popup->detailHandlers;
+    std::wstring tip = last ? Tr(L"보이는 계정이 하나뿐이라 숨길 수 없습니다", L"Cannot hide the only visible account")
+                       : hidden ? Tr(L"작업표시줄에 보이기", L"Show on taskbar")
+                                : Tr(L"작업표시줄에서 숨기기", L"Hide from taskbar");
+    auto eye =
+        ui::IconButton(keep, L(), Tones(), hidden ? L"\xED1A" : L"\xE890", tip, [id = a.id, hidden, last] {
+            if (last) return;
+            core::Post([id, hidden] { core::Guard(L"Usage account shown", [&] { usage::SetHidden(id, !hidden); }); });
+        }).root;
+    eye.Margin({4, 0, -6, 0});
+    eye.Opacity(0);
+    eye.IsEnabled(!last);
+    auto hover = std::make_shared<bool>(false);
+    auto reveal = [weak = winrt::make_weak(eye), hover, last] {
+        if (auto b = weak.get()) b.Opacity(*hover || b.FocusState() != FocusState::Unfocused ? (last ? 0.45 : 1) : 0);
+    };
+    ui::OnHover(
+        keep, card,
+        [hover, reveal] {
+            *hover = true;
+            reveal();
+        },
+        [hover, reveal] {
+            *hover = false;
+            reveal();
         });
-    });
-    return button;
+    ui::Keep(keep, eye.GotFocus(winrt::auto_revoke, [reveal](auto&&, auto&&) { reveal(); }));
+    ui::Keep(keep, eye.LostFocus(winrt::auto_revoke, [reveal](auto&&, auto&&) { reveal(); }));
+    head.Children().Append(ui::InColumn(eye, 4));
 }
 
-// Bloom's home card: [mark][name][plan] … [when][eye], then the limits; a
-// signed-out account says so instead. Old numbers are dimmed, and the whole of
-// an account taken off the meter.
+// Keep all limits and their exact reset times. A long list continues on a new line
+// rather than pushing the figure or a second limit outside the card.
 FrameworkElement AccountCard(usage::Model const& m, usage::Account const& a,
                              usage::Label const& label, int64_t now, bool hidden, bool last) {
+    auto main = Primary(a);
+    auto value = [&](const usage::Limit* l) {
+        auto v = usage::Evaluate(m, a, l, now);
+        v.left = true;
+        return v;
+    };
+    auto v = value(main);
+    bool stale = usage::Dim(m, a, now);
+    bool number = !a.signedOut && v.kind == usage::Value::kNumber;
+    double pad = Inset();
     Controls::StackPanel stack;
-    Controls::Grid head;
-    head.Margin({0, 0, 0, 5});
-    for (int c = 0; c < 5; c++) {
-        Controls::ColumnDefinition column;
-        column.Width(c == 1 ? GridLength{1, GridUnitType::Star} : GridLengthHelper::Auto());
-        head.ColumnDefinitions().Append(column);
-    }
+    stack.Spacing(6);
+    auto card = Card(stack, {pad, 12, pad, 12});
+    auto head = ui::Columns({28, -1, 0, 0, 0}, 0);
     auto mark = Mark(a, label);
-    mark.Margin({0, 0, 6, 0});
+    mark.HorizontalAlignment(HorizontalAlignment::Left);
     mark.VerticalAlignment(VerticalAlignment::Center);
     head.Children().Append(mark);
     auto name = Text(label.title, kNameSize, C().text, Semi());
-    Controls::Grid::SetColumn(name, 1);
-    head.Children().Append(name);
+    ui::SetTip(L(), name, label.title);
+    head.Children().Append(ui::InColumn(name, 1));
     if (!a.plan.empty()) {
+        OnPlane on(C().plane1);
         Controls::Border badge;
-        badge.Height(16);
-        badge.CornerRadius(CornerRadiusHelper::FromUniformRadius(4));
-        badge.Background(Brush(C().tile));
-        badge.Padding({5, 0, 5, 0});
-        badge.Margin({6, 0, 0, 0});
+        badge.Height(18);
+        badge.MaxWidth(84);
+        badge.CornerRadius(ui::Round(SmallCorner(18)));
+        badge.Background(Brush(C().plane1));
+        badge.Padding({6, 0, 6, 0});
+        badge.Margin({6, 0, 8, 0});
         badge.VerticalAlignment(VerticalAlignment::Center);
-        badge.Child(Text(a.plan, kSmallSize, C().dim, Medium()));
-        Controls::Grid::SetColumn(badge, 2);
-        head.Children().Append(badge);
+        badge.Child(Text(a.plan, 11.5, C().dim));
+        ui::SetTip(L(), badge, a.plan);
+        head.Children().Append(ui::InColumn(badge, 2));
     }
-    if (!a.signedOut) {
-        auto when = Text(Status(m, a, now), kSmallSize, C().faint);
-        when.Margin({6, 0, 0, 0});
-        Controls::ToolTipService::SetToolTip(when, winrt::box_value(L"마지막으로 받은 때"));
-        Controls::Grid::SetColumn(when, 3);
-        head.Children().Append(when);
-    }
-    if (!a.id.empty()) {
-        auto toggle = ShowToggle(a, hidden, last);
-        Controls::Grid::SetColumn(toggle, 4);
-        head.Children().Append(toggle);
+    if (!a.signedOut && main) {
+        auto figure = ui::HStack(0);
+        figure.Children().Append(ui::Figure(v.Figure(), 24, LevelInk(v), L().type.level.weight));
+        if (number) figure.Children().Append(ui::Unit(L"%", L().type.unit, 24));
+        ui::SetTip(L(), figure,
+                   LimitName(*main) + L"  " + Tr(L"마지막으로 받은 때", L"Last updated") + L" " + Status(m, a, now));
+        head.Children().Append(ui::InColumn(figure, 3));
     }
     stack.Children().Append(head);
-    if (a.signedOut) {
-        auto need = Text(L"로그인이 풀려 사용량을 받지 못했습니다", kSmallSize, C().dim);
-        need.TextWrapping(TextWrapping::Wrap);
-        stack.Children().Append(need);
+    if (number) {
+        auto shape = look::g_shape.load();
+        auto gauge = ui::MakeGauge(L(), LevelColor(v), shape, Width() - 2 * pad);
+        double share = v.Shown() / 100.0;
+        if (gauge.root) {
+            gauge.Set(share);
+            stack.Children().Append(gauge.root);
+        } else if (shape == bloom::UsageShape::kEdge) {
+            auto edge = usage::FollowEdge(folders::g_popup->detailHandlers, card, L(), L().corner.region);
+            edge->colour = LevelColor(v);
+            edge->share = share;
+            if (hidden) edge->canvas.Opacity(0.45);
+        }
+    }
+    if (a.signedOut || !main || stale) {
+        std::wstring message = a.signedOut
+                                   ? Tr(L"로그인이 풀려 사용량을 받지 못했습니다", L"Signed out. Could not fetch usage")
+                               : !main ? Tr(L"받은 한도가 없습니다", L"No usage limits yet")
+                                       : Status(m, a, now);
+        auto issue = Text(message, kSmallSize, C().warn.word);
+        issue.TextWrapping(TextWrapping::Wrap);
+        stack.Children().Append(a.signedOut || !main ? Line(issue, Connect()) : Line(issue, nullptr));
     } else {
-        Controls::StackPanel rows;
-        rows.Opacity(usage::Dim(m, a, now) ? 0.55 : 1.0);
+        std::wstring reset;
+        if (!Weekly(*main)) reset = LimitName(*main);
+        if (main->resetsAt > now) {
+            if (!reset.empty()) reset += L"  ";
+            reset += Tr(L"{0} 뒤 초기화", L"Resets in {0}", usage::Duration(main->resetsAt - now));
+        }
+        auto when = Text(reset, kSmallSize, C().faint);
+        auto tip = [](FrameworkElement const& part, usage::Limit const& l) {
+            if (auto at = LocalTime(l.resetsAt); !at.empty())
+                ui::SetTip(L(), part, Tr(L"{0} 초기화", L"Resets {0}", at));
+        };
+        tip(when, *main);
+        auto row = ui::HStack(12);
+        row.HorizontalAlignment(HorizontalAlignment::Right);
+        auto width = [](FrameworkElement const& part) {
+            constexpr auto any = std::numeric_limits<float>::infinity();
+            part.Measure({any, any});
+            return part.DesiredSize().Width;
+        };
+        double room = Width() - 2 * pad, used = width(when);
         for (auto const& l : a.limits) {
-            rows.Children().Append(LimitRow(m, a, l, now));
-        }
-        if (a.limits.empty()) {
-            rows.Children().Append(Text(L"받은 한도가 없습니다", kSmallSize, C().dim));
-        }
-        stack.Children().Append(rows);
-    }
-    if (hidden) {  // all but the eye
-        for (uint32_t i = 1; i < stack.Children().Size(); i++) {
-            stack.Children().GetAt(i).Opacity(0.45);
-        }
-        for (auto const& part : head.Children()) {
-            if (Controls::Grid::GetColumn(part.as<FrameworkElement>()) != 4) {
-                part.Opacity(0.45);
+            if (&l == main) continue;
+            auto other = value(&l);
+            auto part = Text(LimitName(l) + L" " + other.Figure() + (other.kind == usage::Value::kNumber ? L"%" : L""),
+                             kSmallSize, LevelInk(other));
+            part.MaxWidth(room);
+            tip(part, l);
+            double need = width(part) + 12;
+            if (used + need > room && used > 0) {
+                if (when)
+                    stack.Children().Append(Line(when, row));
+                else
+                    stack.Children().Append(row);
+                when = nullptr;
+                row = ui::HStack(12);
+                row.HorizontalAlignment(HorizontalAlignment::Right);
+                used = 0;
             }
+            row.Children().Append(part);
+            used += need;
         }
+        if (when && (!reset.empty() || row.Children().Size()))
+            stack.Children().Append(Line(when, row));
+        else if (row.Children().Size())
+            stack.Children().Append(row);
     }
-    return Surface(stack, C().card, kCardRadius, {kCardPadX, kCardPadY, kCardPadX, kCardPadY});
+    if (hidden) {
+        for (auto const& part : head.Children()) part.Opacity(0.45);
+        for (uint32_t i = 1; i < stack.Children().Size(); ++i) stack.Children().GetAt(i).Opacity(0.45);
+    }
+    if (!a.id.empty()) ShowToggle(card, head, a, hidden, last);
+    return card;
 }
 
 // ---- sessions --------------------------------------------------------------------------
@@ -27453,9 +28270,9 @@ FrameworkElement AccountCard(usage::Model const& m, usage::Account const& a,
 
 constexpr size_t kMaxSessions = 12;
 constexpr size_t kAgentsShown = 3;  // under a closed session; the rest in one line
-// The list keeps one height, scrolling past it, so the popup never grows over
-// the taskbar as sessions come and go.
-constexpr double kSessionsHeight = 300;
+// The list keeps one height, scrolling past it, so the popup never grows over the taskbar
+// as sessions come and go. On a low screen it gives way to the accounts, down to the least.
+constexpr double kSessionsHeight = 300, kSessionsLeast = 120;
 constexpr int kLookEveryTicks = 2;  // a look every other second while open
 constexpr int64_t kCopiedSeconds = 2;  // a copy button says so this long
 constexpr double kIndent = 14;  // under the title, past the dot
@@ -27502,11 +28319,11 @@ std::wstring Compact(int n) {
 // "방금", "40초 전", "3분 전", "2시간 전", "1일 전".
 std::wstring Ago(int64_t seconds) {
     seconds = std::max<int64_t>(0, seconds);
-    if (seconds < 10) return L"방금";
-    if (seconds < 60) return std::to_wstring(seconds / 10 * 10) + L"초 전";
-    if (seconds < 3600) return std::to_wstring(seconds / 60) + L"분 전";
-    if (seconds < 86400) return std::to_wstring(seconds / 3600) + L"시간 전";
-    return std::to_wstring(seconds / 86400) + L"일 전";
+    if (seconds < 10) return Tr(L"방금", L"Just now");
+    if (seconds < 60) return Tr(L"{0}초 전", L"{0}s ago", std::to_wstring(seconds / 10 * 10));
+    if (seconds < 3600) return Tr(L"{0}분 전", L"{0}m ago", std::to_wstring(seconds / 60));
+    if (seconds < 86400) return Tr(L"{0}시간 전", L"{0}h ago", std::to_wstring(seconds / 3600));
+    return Tr(L"{0}일 전", L"{0}d ago", std::to_wstring(seconds / 86400));
 }
 
 // "0:41", "1:02:05".
@@ -27527,46 +28344,47 @@ std::wstring ToolWords(std::wstring const& name) {
         return std::ranges::any_of(names, [&](PCWSTR n) { return name == n; });
     };
     if (name.starts_with(L"mcp__") || any({L"ListMcpResourcesTool", L"ReadMcpResourceTool"})) {
-        return L"MCP 도구 실행";
+        return Tr(L"MCP 도구 실행", L"MCP tool");
     }
     if (any({L"Bash", L"BashOutput", L"exec", L"exec_command", L"shell", L"local_shell", L"js",
              L"unified_exec"})) {
-        return L"명령 실행";
+        return Tr(L"명령 실행", L"Running command");
     }
     if (any({L"Read", L"Write", L"Edit", L"MultiEdit", L"NotebookEdit", L"Glob", L"Grep",
              L"apply_patch"})) {
-        return L"파일 작업";
+        return Tr(L"파일 작업", L"Editing files");
     }
     if (any({L"WebFetch", L"WebSearch", L"web_search", L"web_fetch"})) {
-        return L"웹 조회";
+        return Tr(L"웹 조회", L"Web lookup");
     }
     if (any({L"Task", L"Agent", L"Workflow", L"SendMessage", L"ListAgents", L"spawn_agent",
              L"wait_agent", L"send_message", L"followup_task", L"list_agents", L"close_agent"})) {
-        return L"하위 에이전트 대기";
+        return Tr(L"하위 에이전트 대기", L"Waiting on subagent");
     }
-    return L"도구 실행";
+    return Tr(L"도구 실행", L"Running tool");
 }
 
 std::wstring StateWords(ai_sessions::Row const& r) {
     using ai_sessions::State;
     switch (r.state) {
         case State::kInput:
-            return r.tool == L"ExitPlanMode" ? L"계획 승인 대기" : L"질문 답변 대기";
+            return r.tool == L"ExitPlanMode" ? Tr(L"계획 승인 대기", L"Plan approval")
+                                             : Tr(L"질문 답변 대기", L"Awaiting answer");
         case State::kTool:
             return ToolWords(r.tool);
         case State::kWorking:
         case State::kOutput:
-            return L"진행";
+            return Tr(L"진행", L"Working");
         case State::kStale:
-            return L"로그 대기";
+            return Tr(L"로그 대기", L"Waiting for logs");
         case State::kComplete:
-            return L"완료";
+            return Tr(L"완료", L"Done");
         case State::kInterrupted:
-            return L"중단";
+            return Tr(L"중단", L"Stopped");
         case State::kUnfinished:
-            return L"종료 기록 없음";
+            return Tr(L"종료 기록 없음", L"No end record");
         default:
-            return L"대기";
+            return Tr(L"대기", L"Idle");
     }
 }
 
@@ -27591,7 +28409,7 @@ uint32_t DotColor(ai_sessions::Row const& r) {
     using ai_sessions::State;
     switch (r.state) {
         case State::kInput:
-            return C().warn;
+            return C().warn.mark;
         case State::kTool:
         case State::kWorking:
         case State::kOutput:
@@ -27657,22 +28475,39 @@ bool Copied(std::wstring const& tag, int64_t now) {
     return g_open->copied == tag && now - g_open->copiedAt <= kCopiedSeconds;
 }
 
-// A button on the details (Bloom's tile fill, lighter under the pointer).
+// One focus target survives the list's redraw. The stops below are data, not controls:
+// the new views take over the old tag, including the actions in an expanded row.
+FrameworkElement StopAt(FrameworkElement const& content,
+                        std::wstring const& tag,
+                        std::wstring const& words,
+                        double height,
+                        size_t position = SIZE_MAX) {
+    if (tag.empty()) return content;
+    Controls::Grid view;
+    view.CornerRadius(ui::Round(std::min(height / 2, double(L().corner.row))));
+    view.Children().Append(content);
+    SetTag(view, tag);
+    Automation::AutomationProperties::SetName(view, words);
+    auto& all = g_open->stops;
+    all.insert(all.begin() + std::min(position, all.size()), Open::Stop{tag, words, view});
+    return view;
+}
+
+// A button on the details.
 FrameworkElement Action(std::wstring const& tag, PCWSTR glyph, std::wstring const& label,
                         int64_t now) {
     bool copied = Copied(tag, now);
-    Controls::Border button;
-    button.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-    button.Background(Brush(g_open->hover == tag ? C().edge : C().tile));
-    button.Padding({9, 4, 10, 4});
-    button.Margin({0, 0, 6, 0});
-    auto icon = Text(copied ? L"\xE73E" : glyph, 11, copied ? C().accentText : C().dim);
+    auto surface = Shadeless(L().control);
+    if (g_open->hover == tag) surface.fill = L().controlOver;
+    OnPlane on(surface.fill);
+    auto icon = Text(copied ? L"\xE73E" : glyph, 12, copied ? C().accentText : C().dim);
     icon.FontFamily(Media::FontFamily{kIconFont});
     icon.Margin({0, 0, 6, 0});
-    button.Child(Across({icon, Text(copied ? L"복사됨" : label, kSmallSize, C().text, Medium())}));
-    SetTag(button, tag);
-    Automation::AutomationProperties::SetName(button, label);
-    return button;
+    auto button =
+        Capsule(surface, Across({icon, Text(copied ? Tr(L"복사됨", L"Copied") : label, kSmallSize, C().text)}), 30, 10)
+            .root;
+    button.Margin({0, 0, 6, 0});
+    return StopAt(button, tag, label, 30);
 }
 
 // The PowerShell line that resumes a session in its folder, as TokenCat makes
@@ -27728,7 +28563,7 @@ bool CopyText(std::wstring const& text) {
     return ok;
 }
 
-// "└ ■ Explore  a3e6d1ab · 파일 작업 … 2분 전  1,234 tok"
+// "└ ■ Explore  00000001  파일 작업 … 2분 전  1,234 tok"
 FrameworkElement AgentLine(ai_sessions::Row const& a, int64_t now) {
     auto what = Figures();
     what.Inlines().Append(Span(a.role.empty() ? L"Subagent" : a.role, kSmallSize, C().text, true));
@@ -27738,7 +28573,7 @@ FrameworkElement AgentLine(ai_sessions::Row const& a, int64_t now) {
     if (!id.empty()) {
         what.Inlines().Append(Span(L"  " + id, kSmallSize, C().faint));
     }
-    what.Inlines().Append(Span(L" · " + StateWords(a), kSmallSize, C().faint));
+    what.Inlines().Append(Span(L"  " + StateWords(a), kSmallSize, C().faint));
     int tokens = a.Live() && a.turnOutput ? *a.turnOutput : a.lastTurnOutput;
     auto when = Figures();
     when.Inlines().Append(Span(Ago(now - a.liveAt), kSmallSize, C().faint));
@@ -27760,12 +28595,11 @@ FrameworkElement AgentLine(ai_sessions::Row const& a, int64_t now) {
     auto mark = StateMark(a, 7);
     mark.Margin({0, 0, 7, 0});
     auto line = Columns(Across({elbow, mark}), what, when);
-    line.Margin({4, 4, 0, 0});
+    line.Height(L().size.row);
+    line.Margin({4, 0, 0, 0});
     return line;
 }
 
-// A session this one started: "└ ▣ title · 진행 … 2분 전  1,234 tok", outlined
-// under the pointer; a click opens its details under it.
 FrameworkElement Details(ai_sessions::Row const& r, std::wstring const& key, int64_t now);
 
 // The session whose chat is open (not closing).
@@ -27774,12 +28608,24 @@ bool Chatting(std::wstring const& key) {
     return !key.empty() && o.chat && !o.chat->fresh && o.chat->key == key && o.widenTo > 0;
 }
 
+// A session this one started: "└ ▣ title  진행 … 2분 전  1,234 tok", lit under the
+// pointer; a click opens its chat, or its details under it.
 FrameworkElement ChildLine(ai_sessions::Row const& c, int64_t now) {
     std::wstring key = KeyOf(c);
     std::wstring tag = key.empty() ? L"" : L"row|" + key;
+    // On a chosen row of its own, or a plane where the session it is under is the chosen one.
+    bool chatting = Chatting(key), nested = g_open->palette->cell;
+    std::optional<OnPlane> on;
+    if (nested) {
+        on.emplace(chatting ? C().plane3 : C().plane1);
+    } else if (chatting) {
+        on.emplace(L().chosen.fill, true);
+    }
     auto what = Figures();
-    what.Inlines().Append(Span(c.title.empty() ? L"제목 없는 세션" : c.title, kSmallSize, C().text, true));
-    what.Inlines().Append(Span(L" · " + StateWords(c), kSmallSize, c.state == ai_sessions::State::kInput ? C().warn : C().faint));
+    what.Inlines().Append(
+        Span(c.title.empty() ? Tr(L"제목 없는 세션", L"Untitled session") : c.title, kSmallSize, C().text, true));
+    what.Inlines().Append(
+        Span(L"  " + StateWords(c), kSmallSize, c.state == ai_sessions::State::kInput ? C().warn.word : C().faint));
     int tokens = c.Live() ? c.turnOutput.value_or(0) : c.lastTurnOutput;
     auto when = Figures();
     when.Inlines().Append(Span(Ago(now - c.liveAt), kSmallSize, C().faint));
@@ -27809,23 +28655,27 @@ FrameworkElement ChildLine(ai_sessions::Row const& c, int64_t now) {
     mark.VerticalAlignment(VerticalAlignment::Center);
     mark.Child(state);
     mark.Margin({0, 0, 7, 0});
-    Controls::Border line;
-    line.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
+    Controls::Border words;
+    words.CornerRadius(ui::Round(SmallCorner(24)));
     // Rows touch, their spacing inside them: a gap would be the parent's, and the pointer
     // crossing it would light the whole session.
-    line.Padding({4, 4, 0, 4});
-    line.Background(Brush(Chatting(key)                              ? C().accentSoft
-                          : !tag.empty() && g_open->hover == tag ? C().hover
-                                                                 : 0));
-    line.Child(Columns(Across({elbow, mark}), what, when));
-    Controls::ToolTipService::SetToolTip(line, winrt::box_value(L"이 세션이 띄운 하위 세션"));
-    if (!tag.empty()) {
-        SetTag(line, tag);
-        Automation::AutomationProperties::SetName(line, c.title);
-    }
+    words.Height(L().size.row);
+    words.Padding({6, 0, 8, 0});
+    words.Margin({0, 0, -8, 0});  // its figures end where the others do
+    bool lit = !chatting && !tag.empty() && g_open->hover == tag;
+    words.Background(Brush(chatting && nested ? C().plane3 : lit ? C().plane1 : 0));
+    words.Child(Columns(Across({elbow, mark}), what, when));
+    FrameworkElement line = words;
+    if (chatting && !nested) line = CellPlate(words, 12);
+    Controls::ToolTipService::SetToolTip(
+        line, winrt::box_value(Tr(L"이 세션이 띄운 하위 세션", L"Subsession started by this session")));
+    line = StopAt(line, tag,
+                  Joined({c.title.empty() ? Tr(L"제목 없는 세션", L"Untitled session") : c.title, StateWords(c)}),
+                  L().size.row, chatting);
     if (key.empty() || g_open->expanded != key) {
         return line;
     }
+    on.reset();  // the details lie under the line, on what it lies on
     Controls::StackPanel open;
     open.Children().Append(line);
     open.Children().Append(Details(c, key, now));
@@ -27836,48 +28686,51 @@ FrameworkElement ChildLine(ai_sessions::Row const& c, int64_t now) {
 // model, tool and when its log is written, then the two buttons.
 FrameworkElement Details(ai_sessions::Row const& r, std::wstring const& key, int64_t now) {
     Controls::StackPanel panel;
-    panel.Margin({28, 8, 10, 4});
-    panel.Spacing(3);
+    panel.Margin({16, 0, 10, 4});
     panel.Background(Brush(0));  // a click here leaves it open
     SetTag(panel, L"none|");
     auto field = [&](PCWSTR label, std::wstring const& value, FrameworkElement const& end) {
         auto name = Text(label, kSmallSize, C().faint);
-        name.Width(56);
+        name.Width(60);
         auto text = Text(value, kSmallSize, C().text);
         text.IsTextSelectionEnabled(false);
-        panel.Children().Append(Columns(name, text, end));
+        auto row = Columns(name, text, end);
+        row.Height(L().size.row);
+        ui::SetTip(L(), text, value);
+        panel.Children().Append(row);
     };
     std::wstring copyTag = L"copy|" + key;
     bool copied = Copied(copyTag, now);
     Controls::Border copy;
-    copy.Width(22);
-    copy.Height(20);
-    copy.CornerRadius(CornerRadiusHelper::FromUniformRadius(4));
-    copy.Background(Brush(g_open->hover == copyTag ? C().edge : 0));
-    auto glyph = Text(copied ? L"\xE73E" : L"\xE8C8", 11, copied ? C().accentText : C().dim);
+    copy.Width(28);
+    copy.Height(28);
+    copy.CornerRadius(ui::Round(SmallCorner(28)));
+    copy.Background(Brush(g_open->hover == copyTag ? C().plane2 : 0));
+    auto glyph = Text(copied ? L"\xE73E" : L"\xE8C8", 12, copied ? C().accentText : C().dim);
     glyph.FontFamily(Media::FontFamily{kIconFont});
     glyph.HorizontalAlignment(HorizontalAlignment::Center);
     copy.Child(glyph);
-    SetTag(copy, copyTag);
-    Automation::AutomationProperties::SetName(copy, L"세션 ID 복사");
-    Controls::ToolTipService::SetToolTip(copy, winrt::box_value(L"세션 ID 복사"));
-    field(L"세션 ID", r.sessionId, copy);
-    field(L"모델", r.model.empty() ? L"기록 대기" : ModelWords(r), nullptr);
+    auto copyName = Tr(L"세션 ID 복사", L"Copy session ID");
+    ui::SetTip(L(), copy, copyName);
+    field(Tr(L"세션 ID", L"Session ID"), r.sessionId, StopAt(copy, copyTag, copyName, 28));
+    field(Tr(L"모델", L"Model"), r.model.empty() ? Tr(L"기록 대기", L"Not logged yet") : ModelWords(r), nullptr);
     if (!r.tool.empty()) {
-        field(L"도구", r.tool, nullptr);
+        field(Tr(L"도구", L"Tool"), r.tool, nullptr);
     }
-    field(L"기록 시점",
-          Client(r) + (r.source == ai_sessions::Source::kCodex ? L"는 응답 완료 시 기록"
-                                                                : L"는 메시지 완료 시 기록"),
+    field(Tr(L"기록 시점", L"When logged"),
+          r.source == ai_sessions::Source::kCodex
+              ? Tr(L"{0}는 응답 완료 시 기록", L"{0} logs after each reply", Client(r))
+              : Tr(L"{0}는 메시지 완료 시 기록", L"{0} logs after each message", Client(r)),
           nullptr);
     Controls::StackPanel actions;
     actions.Orientation(Controls::Orientation::Horizontal);
-    actions.Margin({0, 6, 0, 0});
+    actions.Height(L().size.row);
     if (!ResumeCommand(r).empty()) {
-        actions.Children().Append(Action(L"resume|" + key, L"\xE8C8", L"재개 명령 복사", now));
+        actions.Children().Append(
+            Action(L"resume|" + key, L"\xE8C8", Tr(L"재개 명령 복사", L"Copy resume command"), now));
     }
     if (!r.projectPath.empty()) {
-        actions.Children().Append(Action(L"open|" + key, L"\xE838", L"탐색기에서 보기", now));
+        actions.Children().Append(Action(L"open|" + key, L"\xE838", Tr(L"탐색기에서 보기", L"Show in Explorer"), now));
     }
     if (actions.Children().Size()) {
         panel.Children().Append(actions);
@@ -27885,18 +28738,13 @@ FrameworkElement Details(ai_sessions::Row const& r, std::wstring const& key, int
     return panel;
 }
 
-// TokenCat's row: its mark, the title, under it the state and model, then
-// "+1,120 tok · 1분 전"; at the end the turn's tokens large, its time and the
-// context used. A session not running is one line: "마지막 턴 1.5k · 2시간 전".
-// Then its subagents; an open one is outlined in the accent with its details
-// under it.
 // How full its context is: a ring in the accent, amber from 65 %, red from 80 % (the
 // number too); none while unknown.
 FrameworkElement ContextMeter(ai_sessions::Row const& r, std::wstring const& before = {}) {
     if (r.contextUsed < 0 || r.contextWindow <= 0) return nullptr;
     int percent = (int)std::lround(100.0 * r.contextUsed / r.contextWindow);
     bool red = percent >= 80, amber = !red && percent >= 65;
-    uint32_t ink = red ? C().danger : amber ? (g_open->dark ? C().warn : 0xFFB7791F) : C().accent;
+    uint32_t ink = red ? C().danger.mark : amber ? C().warn.mark : C().accent;
     Controls::StackPanel context;
     context.Orientation(Controls::Orientation::Horizontal);
     context.Background(Brush(0));  // so the tooltip shows over the gap too
@@ -27905,109 +28753,74 @@ FrameworkElement ContextMeter(ai_sessions::Row const& r, std::wstring const& bef
         words.Margin({0, 0, 6, 0});
         context.Children().Append(words);
     }
-    auto ring = Ring(percent / 100.0, ink, 11);
-    ring.VerticalAlignment(VerticalAlignment::Center);
-    ring.Margin({0, 0, 4, 0});
+    auto ring = Ring(percent / 100.0, ink, 12, 2);
+    ring.Margin({0, 0, 5, 0});
     context.Children().Append(ring);
-    context.Children().Append(
-        Text(std::to_wstring(percent) + L"%", kSmallSize, red ? C().danger : amber ? C().warn : C().faint));
-    Controls::ToolTipService::SetToolTip(context, winrt::box_value(L"컨텍스트 " + Compact(r.contextUsed) + L" / " +
-                                                                        Compact(r.contextWindow)));
+    context.Children().Append(Text(std::to_wstring(percent) + L"%", kSmallSize,
+                                   red     ? C().danger.word
+                                   : amber ? C().warn.word
+                                           : C().faint));
+    Controls::ToolTipService::SetToolTip(
+        context, winrt::box_value(Tr(L"컨텍스트 {0} / {1}", L"Context {0} / {1}", Compact(r.contextUsed),
+                                     Compact(r.contextWindow))));
     return context;
 }
 
+// A fixed two-line summary. The turn's timing and output delta stay in its tooltip.
+// Child sessions, agents and the open details follow underneath.
 FrameworkElement SessionItem(ai_sessions::Row const& r, int64_t now) {
     using ai_sessions::State;
     std::wstring key = KeyOf(r);
     bool open = !key.empty() && g_open->expanded == key;
     bool live = r.Live() || r.state == State::kInput;
+    bool chosen = open || Chatting(key);
+    std::optional<OnRow> on(std::in_place, chosen);
 
-    Controls::Grid grid;
-    for (int c = 0; c < 3; c++) {
-        Controls::ColumnDefinition column;
-        column.Width(c == 1 ? GridLength{1, GridUnitType::Star} : GridLengthHelper::Auto());
-        grid.ColumnDefinitions().Append(column);
-    }
-    auto put = [&](FrameworkElement const& e, int row, int column) {
-        if (!e) return;
-        while ((int)grid.RowDefinitions().Size() <= row) {
-            Controls::RowDefinition line;
-            line.Height(GridLengthHelper::Auto());
-            grid.RowDefinitions().Append(line);
-        }
-        Controls::Grid::SetRow(e, row);
-        Controls::Grid::SetColumn(e, column);
-        if (column == 2) {
-            e.HorizontalAlignment(HorizontalAlignment::Right);
-            e.Margin({10, e.Margin().Top, 0, 0});
-        }
-        grid.Children().Append(e);
-    };
-
-    auto mark = StateMark(r, 9);
-    mark.VerticalAlignment(VerticalAlignment::Top);
-    mark.Margin({1, live ? 5.0 : 4.0, 9, 0});
-    put(mark, 0, 0);
+    size_t position = g_open->stops.size();
+    auto grid = ui::Columns({L().size.seat, -1, 0}, L().size.headGap);
+    grid.Height(L().size.rowTwo);
+    grid.Children().Append(ui::Seat(L(), StateMark(r, 10)));
     std::wstring name = !r.title.empty() ? r.title
-                        : !r.subagent    ? L"제목 없는 세션"
-                                         : (r.role.empty() ? L"" : r.role + L" ") + L"하위 에이전트";
-    auto title = Text(name, live ? kTitleSize - 0.5 : kNameSize, live ? C().text : C().dim,
-                      live ? Semi() : Medium());
-    if (live) {
-        title.TextWrapping(TextWrapping::Wrap);
-        title.MaxLines(2);
+                        : !r.subagent    ? Tr(L"제목 없는 세션", L"Untitled session")
+                        : r.role.empty() ? Tr(L"하위 에이전트", L"Subagent")
+                                         : Tr(L"{0} 하위 에이전트", L"{0} subagent", r.role);
+    auto title =
+        Text(name, 14.5, live ? C().text : C().dim, live ? Semi() : winrt::Windows::UI::Text::FontWeights::Normal());
+    auto state = Joined({StateWords(r), r.state == State::kTool ? r.tool : L"", ModelWords(r)});
+    auto second = Text(state, kSmallSize, r.state == State::kInput ? C().warn.word : C().dim);
+    Controls::StackPanel left, right;
+    for (auto part : {left, right}) {
+        part.VerticalAlignment(VerticalAlignment::Center);
+        part.Spacing(2);
     }
-    title.VerticalAlignment(VerticalAlignment::Top);
-    put(title, 0, 1);
-
+    left.Children().Append(title);
+    left.Children().Append(second);
+    grid.Children().Append(ui::InColumn(left, 1));
     int tokens = r.Live() ? r.turnOutput.value_or(0) : r.lastTurnOutput;
-    if (!live) {
-        auto last = Figures();
-        if (tokens > 0) {
-            last.Inlines().Append(Span(L"마지막 턴 " + Compact(tokens) + L"  ", kSmallSize, C().faint));
-        }
-        last.Inlines().Append(Span(Ago(now - r.liveAt), kSmallSize, C().faint));
-        last.VerticalAlignment(VerticalAlignment::Top);
-        last.Margin({0, 1, 0, 0});
-        put(last, 0, 2);
-    } else {
-        auto figures = Figures();
-        figures.VerticalAlignment(VerticalAlignment::Top);
-        if (tokens > 0) {
-            auto figure = Span(Tokens(tokens), kTitleSize + 2, C().text);
-            figure.FontWeight(Semi());
-            figures.Inlines().Append(figure);
-            figures.Inlines().Append(Span(L" tok", kSmallSize, C().dim));
-        }
-        put(figures, 0, 2);
-
-        std::wstring state = Joined({StateWords(r), r.state == State::kTool ? r.tool : L"", ModelWords(r)});
-        auto second = Text(state, kSmallSize, r.state == State::kInput ? C().warn : C().dim, Medium());
-        second.Margin({0, 2, 0, 0});
-        put(second, 1, 1);
-        std::wstring timer;
-        if (r.state == State::kInput) {
-            timer = L"대기 " + Elapsed(now - r.liveAt);
-        } else if (r.state != State::kStale && r.turnStartedAt) {
-            timer = L"턴 " + Elapsed(now - r.turnStartedAt);
-        }
-        if (!timer.empty()) {
-            auto turn = Figures();
-            turn.Inlines().Append(Span(timer, kSmallSize, C().faint));
-            turn.Margin({0, 2, 0, 0});
-            put(turn, 1, 2);
-        }
-
-        bool output = r.lastOutputDelta > 0 && r.lastOutputAt;
-        auto third = Text(Joined({output ? L"+" + Tokens(r.lastOutputDelta) + L" tok" : L"", Ago(now - r.liveAt)}),
-                          kSmallSize, C().faint);
-        third.Margin({0, 2, 0, 0});
-        put(third, 2, 1);
-        if (auto context = ContextMeter(r)) {
-            context.Margin({0, 2, 0, 0});
-            put(context, 2, 2);
-        }
+    auto figures = Figures();
+    if (tokens > 0) {
+        figures.Inlines().Append(Span(Tokens(tokens), kTitleSize, C().text, true));
+        figures.Inlines().Append(Span(L" tok", kSmallSize, C().dim));
     }
+    figures.HorizontalAlignment(HorizontalAlignment::Right);
+    right.Children().Append(figures);
+    std::wstring timer;
+    if (r.state == State::kInput) {
+        timer = Tr(L"대기 {0}", L"Waiting {0}", Elapsed(now - r.liveAt));
+    } else if (live && r.state != State::kStale && r.turnStartedAt) {
+        timer = Tr(L"턴 {0}", L"Turn {0}", Elapsed(now - r.turnStartedAt));
+    } else if (!live && tokens > 0) {
+        timer = Tr(L"마지막 턴 {0}", L"Last turn {0}", Compact(tokens));
+    }
+    auto ago = Ago(now - r.liveAt);
+    auto context = ContextMeter(r);
+    if (!context) context = Text(live && !timer.empty() ? timer : ago, kSmallSize, C().faint);
+    context.HorizontalAlignment(HorizontalAlignment::Right);
+    right.Children().Append(context);
+    grid.Children().Append(ui::InColumn(right, 2));
+    bool output = r.lastOutputDelta > 0 && r.lastOutputAt;
+    auto words = Joined({name, state, tokens > 0 ? Tokens(tokens) + L" tok" : L""});
+    ui::SetTip(L(), left, Joined({words, timer, output ? L"+" + Tokens(r.lastOutputDelta) + L" tok" : L"", ago}));
 
     Controls::StackPanel stack;
     stack.Children().Append(grid);
@@ -28022,50 +28835,46 @@ FrameworkElement SessionItem(ai_sessions::Row const& r, int64_t now) {
         for (size_t i = shown; i < r.agents.size(); i++) {
             last = std::max(last, r.agents[i].liveAt);
         }
-        std::wstring words = L"+" + std::to_wstring(total - shown) + L"개 더";
+        std::wstring words = Tr(L"+{0}개 더", L"+{0} more", std::to_wstring(total - shown));
         if (last) {
-            words += L" · 마지막 기록 " + Ago(now - last);
+            words += L", " + Tr(L"마지막 기록 {0}", L"Last log {0}", Ago(now - last));
         }
         if (total > r.agents.size()) {
-            words += L" · 최근 1시간 " + std::to_wstring(total) + L"개";
+            words += L", " + Tr(L"최근 1시간 {0}개", L"{0} in the last hour", std::to_wstring(total));
         }
         auto more = Text(words + L"  ", kSmallSize, C().faint);
         auto chevron = Text(L"\xE70D", 9, C().faint);
         chevron.FontFamily(Media::FontFamily{kIconFont});
         auto line = Across({more, chevron});
-        line.Margin({kIndent + 4, 4, 0, 0});
+        line.Height(L().size.row);
+        line.Margin({kIndent + 4, 0, 0, 0});
         stack.Children().Append(line);
     }
     for (auto const& c : r.children) {
         stack.Children().Append(ChildLine(c, now));
     }
 
-    Controls::Border item;
-    item.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
-    item.Padding({9, 8, 10, 8});
-    item.BorderThickness({1, 1, 1, 1});
-    bool lit = open || Chatting(key);
-    item.BorderBrush(Brush(lit ? C().accent : 0));
+    constexpr double kCorner = 16;
     std::wstring tag = key.empty() ? L"" : L"row|" + key;
-    item.Background(Brush(lit                                     ? C().accentSoft
-                          : !tag.empty() && g_open->hover == tag ? C().hover
-                                                                 : 0));
-    item.Child(stack);
-    if (!tag.empty()) {
-        SetTag(item, tag);
-        Automation::AutomationProperties::SetName(item, name);
-    }
+    Controls::Border row;
+    row.CornerRadius(ui::Round(std::min(double(L().corner.row), kCorner)));
+    row.Padding({10, 0, 10, 0});
+    row.Background(Brush(!chosen && !tag.empty() && g_open->hover == tag ? C().plane1 : 0));
+    row.Child(stack);
+    FrameworkElement item = row;
+    if (chosen) item = CellPlate(row, kCorner);
+    item = StopAt(item, tag, words, L().size.rowTwo, position);
     if (!open) {
         return item;
     }
     Controls::StackPanel withDetails;
     withDetails.Children().Append(item);
+    on.reset();  // they lie under the row, on the list
     withDetails.Children().Append(Details(r, key, now));
     return withDetails;
 }
 
-// "입력 필요 1 · 세션 2개 진행 중 · 도구 실행 2 · 하위 4", else nothing running.
-std::wstring Summary(std::vector<ai_sessions::Row> const& rows) {
+void Summary(Controls::TextBlock const& summary, std::vector<ai_sessions::Row> const& rows) {
     using ai_sessions::State;
     int input = 0, running = 0, tools = 0, agents = 0;
     auto busy = [](ai_sessions::Row const& r) { return r.Live() && r.state != State::kStale; };
@@ -28086,8 +28895,14 @@ std::wstring Summary(std::vector<ai_sessions::Row> const& rows) {
     };
     count(rows);
     auto n = [](int v) { return std::to_wstring(v); };
-    return Joined({input ? L"입력 필요 " + n(input) : L"", running ? L"세션 " + n(running) + L"개 진행 중" : L"",
-                   tools ? L"도구 실행 " + n(tools) : L"", agents ? L"하위 " + n(agents) : L""});
+    std::wstring waiting = input ? Tr(L"승인 대기 {0}", L"{0} waiting", n(input)) : L"";
+    std::wstring active = running ? Tr(L"실행 중 {0}", L"{0} running", n(running)) : L"";
+    summary.Inlines().Clear();
+    if (input) summary.Inlines().Append(Span(waiting, kSmallSize, C().warn.word));
+    if (running) summary.Inlines().Append(Span((input ? L"   " : L"") + active, kSmallSize, C().dim));
+    ui::SetTip(L(), summary,
+               Joined({waiting, active, tools ? Tr(L"도구 실행 {0}", L"{0} using tools", n(tools)) : L"",
+                       agents ? Tr(L"하위 {0}", L"{0} in subagents", n(agents)) : L""}));
 }
 
 // The tag of what the pointer is on: the nearest tagged element up from it.
@@ -28129,7 +28944,6 @@ ai_sessions::Row const* RowByKey(ai_sessions::Snapshot const* snapshot, std::wst
     return in(snapshot->rows);
 }
 
-// A click on the list, by the tag it landed on.
 // A click on the list (`right`: with the right button, which only opens a session's details).
 void Act(std::wstring const& tag, bool right) {
     size_t bar = tag.find(L'|');
@@ -28174,7 +28988,63 @@ void Act(std::wstring const& tag, bool right) {
     RenderSessions();
 }
 
-// One set of pointer handlers on the list, kept for the opening; the rows
+// Keep focus and the current tag on the UserControl, not on the short-lived rows.
+size_t CurrentStop(bool reveal = false) {
+    auto& o = *g_open;
+    auto& all = o.stops;
+    auto& host = o.sessionsKeys;
+    auto it = std::ranges::find(all, o.current, &Open::Stop::tag);
+    if (it == all.end() && !all.empty()) it = all.begin();
+    bool keys = host.FocusState() != FocusState::Unfocused;
+    o.current = it == all.end() ? L"" : it->tag;
+    auto words = it == all.end() ? std::wstring(Tr(L"세션", L"Sessions")) : it->words;
+    if (Automation::AutomationProperties::GetName(host) != words)
+        Automation::AutomationProperties::SetName(host, words);
+    for (auto& stop : all) {
+        bool here = keys && it != all.end() && &stop == &*it;
+        stop.view.Background(here ? Brush(L().selected) : Media::SolidColorBrush{nullptr});
+    }
+    if (reveal && it != all.end()) it->view.StartBringIntoView();
+    return size_t(it - all.begin());
+}
+
+bool ListKey(winrt::Windows::System::VirtualKey key, bool shift) {
+    using Key = winrt::Windows::System::VirtualKey;
+    if (!Ours() || g_open->stops.empty()) return false;
+    auto& o = *g_open;
+    size_t i = CurrentStop(), end = o.stops.size() - 1;
+    switch (key) {
+        case Key::Up:
+            if (i) --i;
+            break;
+        case Key::Down:
+            if (i < end) ++i;
+            break;
+        case Key::Home:
+            i = 0;
+            break;
+        case Key::End:
+            i = end;
+            break;
+        case Key::F10:
+            if (!shift) return false;
+            [[fallthrough]];
+        case Key::Application:
+        case Key::Enter:
+        case Key::Space:
+            core::Post([tag = o.current, right = key == Key::Application || key == Key::F10] {
+                core::Guard(L"Usage list key", [&] { Act(tag, right); });
+            });
+            return true;
+        default:
+            return false;
+    }
+    o.current = o.stops[i].tag;
+    CurrentStop(true);
+    return true;
+}
+
+// One set of pointer handlers on the list, kept as long as it is; the rows
 // under them are made again every second, so they carry tags, not handlers. A
 // click counts when it lets go on what it pressed (the same tag, as the row
 // may have been made again in between).
@@ -28182,8 +29052,21 @@ void WatchList(Controls::StackPanel const& list) {
     if (!folders::g_popup) {
         return;
     }
-    auto& p = *folders::g_popup;
-    folders::Keep(p, list.PointerPressed(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
+    auto& keep = folders::g_popup->detailHandlers;
+    auto host = g_open->sessionsKeys;
+    auto focus = [](auto&&, auto&&) {
+        core::Guard(L"Usage list focus", [] {
+            if (Ours() && g_open->sessionsKeys) CurrentStop();
+        });
+    };
+    ui::Keep(keep, host.GotFocus(winrt::auto_revoke, focus));
+    ui::Keep(keep, host.LostFocus(winrt::auto_revoke, focus));
+    ui::Keep(keep, host.KeyDown(winrt::auto_revoke, [](auto&&, Input::KeyRoutedEventArgs const& e) {
+        core::Guard(L"Usage list keys", [&] {
+            if (ListKey(e.Key(), (GetKeyState(VK_SHIFT) & 0x8000) != 0)) e.Handled(true);
+        });
+    }));
+    ui::Keep(keep, list.PointerPressed(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
         core::Guard(L"Usage list press", [&] {
             auto button = e.GetCurrentPoint(nullptr).Properties();
             if (Ours() && (button.IsLeftButtonPressed() || button.IsRightButtonPressed())) {
@@ -28192,7 +29075,7 @@ void WatchList(Controls::StackPanel const& list) {
             }
         });
     }));
-    folders::Keep(p, list.PointerReleased(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
+    ui::Keep(keep, list.PointerReleased(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
         core::Guard(L"Usage list release", [&] {
             if (!Ours()) {
                 return;
@@ -28201,6 +29084,7 @@ void WatchList(Controls::StackPanel const& list) {
             bool same = !tag.empty() && tag == g_open->pressed;
             g_open->pressed.clear();
             if (same) {
+                g_open->current = tag;
                 bool right = g_open->pressedRight;
                 core::Post([tag, right] { core::Guard(L"Usage list click", [&] { Act(tag, right); }); });
             }
@@ -28219,35 +29103,29 @@ void WatchList(Controls::StackPanel const& list) {
             });
         });
     };
-    folders::Keep(p, list.PointerMoved(winrt::auto_revoke, [hover](auto&&, Input::PointerRoutedEventArgs const& e) {
+    ui::Keep(keep, list.PointerMoved(winrt::auto_revoke, [hover](auto&&, Input::PointerRoutedEventArgs const& e) {
         core::Guard(L"Usage list move", [&] { hover(TagAt(e.OriginalSource())); });
     }));
-    folders::Keep(p, list.PointerExited(winrt::auto_revoke, [hover](auto&&, auto&&) {
+    ui::Keep(keep, list.PointerExited(winrt::auto_revoke, [hover](auto&&, auto&&) {
         core::Guard(L"Usage list leave", [&] { hover(L""); });
     }));
 }
 
-// "세션 … 입력 필요 1 · 진행 2", then the list on a card of a fixed height.
 FrameworkElement BuildSessions() {
+    OnPanel bare;
     Controls::StackPanel panel;
     auto summary = Text(L"", kSmallSize, C().dim);
-    FrameworkElement title = Text(L"세션", kNameSize, C().text, Semi());
+    summary.HorizontalAlignment(HorizontalAlignment::Right);
+    auto head = ui::Columns({0, -1, 0}, 10);
+    head.Children().Append(ui::Text(Tr(L"세션", L"Sessions"), L().type.caption));
+    head.Children().Append(ui::InColumn(summary, 1));
     if (ChatOn()) {
-        Controls::Border add;
-        add.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-        add.Padding({7, 2, 8, 3});
-        add.Margin({8, 0, 0, 0});
-        add.Background(Brush(C().tile));
-        auto plus = Text(L"\xE710", 9, C().dim);
-        plus.FontFamily(Media::FontFamily{kIconFont});
-        plus.Margin({0, 0, 4, 0});
-        add.Child(Across({plus, Text(L"새 세션", kSmallSize, C().text, Medium())}));
-        SetTag(add, L"new|");
-        Automation::AutomationProperties::SetName(add, L"새 세션");
-        title = Across({title, add});
+        auto add = ui::MakeButton(
+            folders::g_popup->detailHandlers, L(), Tones(), ui::Kind::kPlain, L"\xE710", Tr(L"새 세션", L"New session"),
+            [] { core::Post([] { core::Guard(L"Usage new session", [] { Act(L"new|", false); }); }); });
+        head.Children().Append(ui::InColumn(add.root, 2));
     }
-    auto head = Line(title, summary);
-    head.Margin({2, 14, 2, 0});
+    head.Margin({Inset(), L().size.captionOver, Inset(), L().size.captionGap});
     panel.Children().Append(head);
     Controls::StackPanel list;
     list.Margin({6, 6, 6, 6});
@@ -28257,17 +29135,23 @@ FrameworkElement BuildSessions() {
     scroll.Height(kSessionsHeight);
     scroll.VerticalScrollBarVisibility(Controls::ScrollBarVisibility::Auto);
     scroll.HorizontalScrollBarVisibility(Controls::ScrollBarVisibility::Disabled);
+    scroll.IsTabStop(false);
     scroll.Content(list);
-    auto card = Surface(scroll, C().card, kCardRadius, {0, 0, 0, 0});
-    card.Margin({0, kGap, 0, 0});
+    Controls::UserControl host;
+    host.IsTabStop(true);
+    host.UseSystemFocusVisuals(true);
+    ui::FocusRing(host, L(), L().corner.region, -2);
+    Automation::AutomationProperties::SetLiveSetting(host, Automation::Peers::AutomationLiveSetting::Polite);
+    host.Content(scroll);
+    g_open->sessionsKeys = host;
+    auto card = Card(host, {}, true);
     panel.Children().Append(card);
     g_open->sessionsSummary = summary;
     g_open->sessionsList = list;
-    WatchList(ChatOn() ? panel : list);  // the new session button is in the head
+    g_open->sessionsScroll = scroll;
+    WatchList(list);
     return panel;
 }
-
-void LetGo();
 
 // Lays the open popup out now, from here. A layout that doesn't settle (XAML's
 // layout cycle) then comes back as an error to catch, where XAML's own pass
@@ -28307,23 +29191,30 @@ void DrawSessions() {
     if (snapshot) {
         rows.assign(snapshot->rows.begin(), snapshot->rows.begin() + count);
     }
-    summary.Text(Summary(rows));
+    {
+        OnPanel bare;
+        Summary(summary, rows);
+    }
+    g_open->stops.clear();
     if (g_open->renders++ < 2) {
         core::DiagLine(L"Usage details rows %u", (unsigned)rows.size());
     }
     list.Children().Clear();
+    for (auto& cell : g_open->cells) cell.used = false;
     if (rows.empty()) {
-        auto none = Text(snapshot ? L"최근 하루 동안의 Claude Code·Codex 세션이 없습니다"
-                                  : L"세션 기록을 읽는 중…",
+        auto none = Text(snapshot ? Tr(L"최근 하루 동안의 Claude Code와 Codex 세션이 없습니다",
+                                       L"No Claude Code or Codex sessions from the last day")
+                                  : Tr(L"세션 기록을 읽는 중…", L"Loading session logs…"),
                          kSmallSize, C().dim);
         none.TextWrapping(TextWrapping::Wrap);
         none.Margin({8, 6, 8, 6});
         list.Children().Append(none);
+        CurrentStop();
         return;
     }
     std::vector<std::pair<std::wstring, std::vector<size_t>>> groups;
     for (size_t i = 0; i < rows.size(); i++) {
-        std::wstring name = rows[i].project.empty() ? L"프로젝트 미확인" : rows[i].project;
+        std::wstring name = rows[i].project.empty() ? Tr(L"프로젝트 미확인", L"Unknown project") : rows[i].project;
         auto group = std::ranges::find_if(groups, [&](auto const& g) { return g.first == name; });
         if (group == groups.end()) {
             groups.push_back({name, {i}});
@@ -28332,22 +29223,16 @@ void DrawSessions() {
         }
     }
     for (size_t g = 0; g < groups.size(); g++) {
-        if (g) {
-            Controls::Border rule;
-            rule.Height(1);
-            rule.Background(Brush(C().line));
-            rule.Margin({4, 8, 4, 2});
-            list.Children().Append(rule);
-        }
-        auto name = Text(groups[g].first, kNameSize, C().text, Semi());
-        auto number = Text(std::to_wstring(groups[g].second.size()) + L"개", kSmallSize, C().faint);
+        auto name = Text(groups[g].first, kSmallSize, C().dim);
+        auto number = Text(Tr(L"{0}개", L"{0}", std::to_wstring(groups[g].second.size())), kSmallSize, C().faint);
         auto head = Columns(nullptr, name, number);
-        head.Margin({9, g ? 4.0 : 2.0, 10, 2});
+        head.Margin({10, g ? 12.0 : 6.0, 10, 4});
         list.Children().Append(head);
         for (size_t i : groups[g].second) {
             list.Children().Append(SessionItem(rows[i], now));
         }
     }
+    CurrentStop();
 }
 
 // The chat asked for from outside, once its row is in the list; given up on after a while.
@@ -28391,7 +29276,6 @@ void StopSessions() {
 // worker, one at a time; the panel says how it went.
 
 constexpr double kChatWidth = 340, kChatGap = 12;
-constexpr int kWidenMs = 380, kNarrowMs = 280;
 constexpr ULONGLONG kKeepOpenMs = 12000;  // an app's window may come forward meanwhile
 constexpr size_t kFoldersShown = 8;
 
@@ -28410,17 +29294,26 @@ bool CurrentChat(uint32_t generation) {
            g_open->chat->generation == generation;
 }
 
+// A text kept, read in the language shown at that time.
+struct Words {
+    std::wstring korean, english;
+    Words(PCWSTR korean, PCWSTR english) : korean(korean), english(english) {}
+    Words(std::wstring const& name) : korean(name), english(name) {}  // the same in every language
+    Words(PCWSTR name) : Words(std::wstring(name)) {}
+    operator std::wstring() const { return Tr(korean.c_str(), english.c_str()); }
+};
+
 struct Option {
-    std::wstring id, label, about;
+    std::wstring id;
+    Words label, about;
     app_drive::Labels app;          // as the app's menus name it
-    uint32_t dark = 0, light = 0;  // a permission's colour (Bloom's preset accents)
 };
 
 std::vector<Option> const& ClaudeModels() {
     [[clang::no_destroy]] static const std::vector<Option> k{
-        {L"claude-opus-5-5", L"Opus 5.5", L"", {L"Opus 5.5"}},
-        {L"claude-fable-5-1", L"Fable 5.1", L"", {L"Fable 5.1"}},
-        {L"claude-sonnet-5-5", L"Sonnet 5.5", L"", {L"Sonnet 5.5"}},
+        {L"claude-opus-5-6", L"Opus 5.6", L"", {L"Opus 5.6"}},
+        {L"claude-fable-5-2", L"Fable 5.2", L"", {L"Fable 5.2"}},
+        {L"claude-sonnet-5-6", L"Sonnet 5.6", L"", {L"Sonnet 5.6"}},
         {L"claude-haiku-5-5", L"Haiku 5.5", L"", {L"Haiku 5.5"}},
     };
     return k;
@@ -28429,41 +29322,61 @@ std::vector<Option> const& ClaudeModels() {
 // Claude Code's levels; Codex's by its models' ids, ultra among them.
 std::vector<Option> const& Efforts(bool codex) {
     [[clang::no_destroy]] static const std::vector<Option> claude{
-        {L"low", L"낮음", L"", {L"낮음", L"Low"}},
-        {L"medium", L"중간", L"", {L"중간", L"Medium"}},
-        {L"high", L"높음", L"", {L"높음", L"High"}},
-        {L"xhigh", L"엑스트라", L"", {L"엑스트라", L"Extra high", L"Extra"}},
-        {L"max", L"최대", L"", {L"최대", L"Max"}},
+        {L"low", Words(L"낮음", L"Low"), L"", {L"낮음", L"Low"}},
+        {L"medium", Words(L"중간", L"Medium"), L"", {L"중간", L"Medium"}},
+        {L"high", Words(L"높음", L"High"), L"", {L"높음", L"High"}},
+        {L"xhigh", Words(L"엑스트라", L"Extra"), L"", {L"엑스트라", L"Extra high", L"Extra"}},
+        {L"max", Words(L"최대", L"Max"), L"", {L"최대", L"Max"}},
     };
     [[clang::no_destroy]] static const std::vector<Option> gpt{
-        {L"minimal", L"최소", L"", {L"최소", L"Minimal"}},
-        {L"low", L"낮음", L"", {L"낮음", L"Low"}},
-        {L"medium", L"중간", L"", {L"중간", L"Medium"}},
-        {L"high", L"높음", L"", {L"높음", L"High"}},
-        {L"xhigh", L"매우 높음", L"", {L"매우 높음", L"Extra high", L"xhigh"}},
-        {L"max", L"최대", L"", {L"최대", L"Max"}},
-        {L"ultra", L"울트라", L"", {L"울트라", L"Ultra"}},
+        {L"minimal", Words(L"최소", L"Minimal"), L"", {L"최소", L"Minimal"}},
+        {L"low", Words(L"낮음", L"Low"), L"", {L"낮음", L"Low"}},
+        {L"medium", Words(L"중간", L"Medium"), L"", {L"중간", L"Medium"}},
+        {L"high", Words(L"높음", L"High"), L"", {L"높음", L"High"}},
+        {L"xhigh", Words(L"매우 높음", L"Extra high"), L"", {L"매우 높음", L"Extra high", L"xhigh"}},
+        {L"max", Words(L"최대", L"Max"), L"", {L"최대", L"Max"}},
+        {L"ultra", Words(L"울트라", L"Ultra"), L"", {L"울트라", L"Ultra"}},
     };
     return codex ? gpt : claude;
 }
 
 std::vector<Option> const& Modes(bool codex) {
     [[clang::no_destroy]] static const std::vector<Option> claude{
-        {L"auto", L"자동", L"Claude가 권한 결정을 처리합니다 (기본값)", {L"자동", L"Auto"}, 0xFF5ED3AE, 0xFF168F6C},
-        {L"default", L"수동", L"변경하기 전에 항상 확인합니다", {L"수동", L"Manual", L"Ask"}, 0xFFA1A1AA, 0xFF52525B},
-        {L"acceptEdits", L"편집 자동 수락", L"모든 파일 편집을 자동으로 수락합니다", {L"편집 자동 수락", L"Accept edits"},
-         0xFFB49CFF, 0xFF7B5BDB},
-        {L"plan", L"계획", L"변경하기 전에 계획부터 세웁니다", {L"계획", L"Plan"}, 0xFF72B6FF, 0xFF2F72D6},
-        {L"bypassPermissions", L"권한 무시", L"모든 권한 확인을 건너뜁니다. 켜는 확인은 Claude 앱에서 직접 눌러 주세요",
-         {L"권한 무시", L"Bypass permissions"}, 0xFFE77578, 0xFFB3363A},
+        {L"auto",
+         Words(L"자동", L"Auto"),
+         Words(L"Claude가 권한 결정을 처리합니다 (기본값)", L"Claude handles permission decisions (default)"),
+         {L"자동", L"Auto"}},
+        {L"default",
+         Words(L"수동", L"Ask permissions"),
+         Words(L"변경하기 전에 항상 확인합니다", L"Always ask before making changes"),
+         {L"수동", L"Manual", L"Ask"}},
+        {L"acceptEdits",
+         Words(L"편집 자동 수락", L"Accept edits"),
+         Words(L"모든 파일 편집을 자동으로 수락합니다", L"Automatically accept all file edits"),
+         {L"편집 자동 수락", L"Accept edits"}},
+        {L"plan",
+         Words(L"계획", L"Plan mode"),
+         Words(L"변경하기 전에 계획부터 세웁니다", L"Plan before making changes"),
+         {L"계획", L"Plan"}},
+        {L"bypassPermissions",
+         Words(L"권한 무시", L"Bypass permissions"),
+         Words(L"모든 권한 확인을 건너뜁니다. 켜려면 Claude 앱에서 직접 확인을 누르세요",
+               L"Skip all permission prompts. Confirm turning it on in the Claude app"),
+         {L"권한 무시", L"Bypass permissions"}},
     };
     [[clang::no_destroy]] static const std::vector<Option> gpt{
-        {L"read-only", L"읽기 전용", L"파일을 읽기만 하고, 바꿀 때마다 묻습니다", {L"읽기 전용", L"Read only"}, 0xFFA1A1AA,
-         0xFF52525B},
-        {L"workspace-write", L"작업 폴더", L"작업 폴더 안에서는 묻지 않고 고칩니다", {L"자동", L"Auto", L"작업 폴더"},
-         0xFF5ED3AE, 0xFF168F6C},
-        {L"danger-full-access", L"전체 권한", L"폴더 밖과 네트워크까지 묻지 않습니다",
-         {L"전체 액세스", L"Full access", L"전체 권한"}, 0xFFE77578, 0xFFB3363A},
+        {L"read-only",
+         Words(L"읽기 전용", L"Read only"),
+         Words(L"파일을 읽기만 하고, 바꿀 때마다 묻습니다", L"Read files only and ask before every change"),
+         {L"읽기 전용", L"Read only"}},
+        {L"workspace-write",
+         Words(L"작업 폴더", L"Workspace write"),
+         Words(L"작업 폴더 안에서는 묻지 않고 고칩니다", L"Edit files in the workspace without asking"),
+         {L"자동", L"Auto", L"작업 폴더"}},
+        {L"danger-full-access",
+         Words(L"전체 권한", L"Full access"),
+         Words(L"폴더 밖과 네트워크까지 묻지 않습니다", L"Access outside the folder and network without asking"),
+         {L"전체 액세스", L"Full access", L"전체 권한"}},
     };
     return codex ? gpt : claude;
 }
@@ -28473,13 +29386,9 @@ Option const* FindOption(std::vector<Option> const& list, std::wstring const& id
     return it == list.end() ? nullptr : &*it;
 }
 
-uint32_t ModeColor(Option const& o) {
-    return g_open->dark ? o.dark : o.light;
-}
-
 // "Opus 5.5" for claude-opus-5-5, also for one not listed; Codex's by its cache.
 std::wstring ModelLabel(Chat const& c) {
-    if (c.model.empty()) return L"앱 기본값";
+    if (c.model.empty()) return Tr(L"앱 기본값", L"App default");
     if (c.codex) {
         if (c.codexModels) {
             for (auto const& m : *c.codexModels) {
@@ -28568,159 +29477,171 @@ Controls::TextBlock Glyph(PCWSTR glyph, double size, uint32_t color) {
     return t;
 }
 
-// ▮▮▮▯▯: the level among the model's, rising.
-FrameworkElement Bars(size_t level, size_t count) {
+void ChatAct(std::wstring const& tag);
+
+// Deliver the click after XAML is done with the button: picking a choice may rebuild
+// that same row. Never deliver it to the session that replaced this one.
+void PressChat(std::wstring const& tag) {
+    if (!Ours() || !g_open->chat) return;
+    core::Post([tag, generation = g_open->chat->generation] {
+        core::Guard(L"Usage chat action", [&] {
+            if (CurrentChat(generation)) ChatAct(tag);
+        });
+    });
+}
+
+Controls::Button ChatKey(ui::Handlers& keep,
+                         FrameworkElement const& view,
+                         std::wstring const& tag,
+                         std::wstring const& words,
+                         double corner) {
+    auto key = ui::impl::Plain<Controls::Button>(keep, L(), view, corner);
+    SetTag(key, tag);
+    Automation::AutomationProperties::SetName(key, words);
+    ui::OnClick(keep, key, [tag] { PressChat(tag); });
+    return key;
+}
+
+// A dot for each level the model offers.
+FrameworkElement Dots(size_t level, size_t count) {
     Controls::StackPanel bars;
     bars.Orientation(Controls::Orientation::Horizontal);
-    bars.Spacing(1.5);
-    bars.Height(10);
+    bars.Spacing(2);
     bars.VerticalAlignment(VerticalAlignment::Center);
     for (size_t i = 0; i < count; i++) {
         Controls::Border bar;
-        bar.Width(3);
-        bar.Height(4 + 6.0 * i / std::max<size_t>(1, count - 1));
-        bar.CornerRadius(CornerRadiusHelper::FromUniformRadius(1));
-        bar.VerticalAlignment(VerticalAlignment::Bottom);
+        bar.Width(4);
+        bar.Height(4);
+        bar.CornerRadius(ui::Round(2));
         bar.Background(Brush(i <= level ? C().accent : C().edge));
         bars.Children().Append(bar);
     }
     return bars;
 }
 
-// A chip under the box: `lead`, its label, `trail`, ▾; lit while its popover is open.
-Controls::Border Chip(std::wstring const& tag, FrameworkElement const& lead, std::wstring const& label,
-                      FrameworkElement const& trail, bool open, double maxWidth) {
-    Controls::Border chip;
-    chip.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
-    chip.Padding({8, 4, 7, 4});
-    chip.Margin({0, 0, 6, 0});
-    chip.BorderThickness({1, 1, 1, 1});
-    chip.BorderBrush(Brush(open ? C().accent : 0));
-    chip.Background(Brush(open ? C().accentSoft : g_open->chatHover == tag ? C().edge : C().tile));
-    auto text = Text(label, kSmallSize, C().text, Medium());
-    text.MaxWidth(maxWidth);
-    if (lead) lead.Margin({0, 0, 5, 0});
-    if (trail) trail.Margin({6, 0, 0, 0});
-    auto chevron = Glyph(L"\xE70D", 8, C().faint);
-    chevron.Margin({6, 1, 0, 0});
-    chip.Child(Across({lead, text, trail, chevron}));
-    SetTag(chip, tag);
-    Automation::AutomationProperties::SetName(chip, label);
-    return chip;
+// A chip under the box: `lead`, its label, `trail`, ▾; with ▴ while its popover is open.
+struct Chip {
+    std::wstring tag;
+    FrameworkElement lead{nullptr};
+    std::wstring label;
+    FrameworkElement trail{nullptr};
+    bool open = false;
+};
+
+bloom::Fill ChipFill(Open::ChipPlate const& chip) {
+    return chip.open || g_open->chatHover == chip.tag ? L().pieceOver : L().piece.fill;
 }
 
-// A row in a popover, lit under the pointer by its own handlers (the popover
-// is made only as it opens or changes).
-Controls::Border MenuRow(std::wstring const& tag, FrameworkElement const& content, bool current) {
-    Controls::Border row;
-    row.CornerRadius(CornerRadiusHelper::FromUniformRadius(7));
-    row.Padding({8, 6, 8, 6});
-    uint32_t rest = current ? C().accentSoft : 0, lit = current ? C().accentSoft : C().hover;
-    row.Background(Brush(rest));
-    row.Child(content);
-    SetTag(row, tag);
-    if (folders::g_popup) {
-        folders::Keep(*folders::g_popup, row.PointerEntered(winrt::auto_revoke, [lit](auto const& sender, auto&&) {
-                          if (auto b = sender.template try_as<Controls::Border>()) b.Background(Brush(lit));
-                      }));
-        folders::Keep(*folders::g_popup, row.PointerExited(winrt::auto_revoke, [rest](auto const& sender, auto&&) {
-                          if (auto b = sender.template try_as<Controls::Border>()) b.Background(Brush(rest));
-                      }));
+// How wide a row of chips may be: the panel less the context meter at its end, whose margin is there without one too.
+double ChipsRoom() {
+    constexpr float kAny = std::numeric_limits<float>::infinity();
+    auto meter = g_open->chatMeter;
+    meter.Measure({kAny, kAny});
+    return g_open->chatPanel.Width() - meter.DesiredSize().Width;
+}
+
+// `items` under the box, in as many rows as they take. One too long for a row of its own ends with …
+// and says all in a tooltip.
+void PutChips(std::vector<Chip> const& items) {
+    constexpr double kHeight = 30, kPad = 10, kBetween = 6;
+    constexpr float kAny = std::numeric_limits<float>::infinity();
+    auto& o = *g_open;
+    o.chipsRoom = ChipsRoom();
+    o.chipHandlers.clear();
+    o.chatChips.Children().Clear();
+    o.chipPlates.clear();
+    Controls::StackPanel row{nullptr};
+    double taken = 0;
+    for (auto const& item : items) {
+        auto label = Text(item.label, 13, C().text);
+        if (item.lead) item.lead.Margin({0, 0, 5, 0});
+        if (item.trail) item.trail.Margin({6, 0, 0, 0});
+        auto chevron = Glyph(item.open ? L"\xE70E" : L"\xE70D", 9, C().dim);
+        chevron.Margin({6, 1, 0, 0});
+        auto content = Across({item.lead, label, item.trail, chevron});
+        content.Measure({kAny, kAny});
+        double words = label.DesiredSize().Width, rest = content.DesiredSize().Width - words + 2 * kPad + 1;
+        bool cut = words + rest > o.chipsRoom;
+        if (cut) label.MaxWidth(std::max(0.0, o.chipsRoom - rest));
+        Open::ChipPlate chip{item.tag, {}, item.open};
+        auto surface = L().piece;
+        surface.fill = ChipFill(chip);
+        chip.plate = Capsule(surface, content, kHeight, kPad);
+        auto root = ChatKey(o.chipHandlers, chip.plate.root, item.tag, item.label, SmallCorner(kHeight));
+        root.Width(chip.plate.root.Width());
+        if (cut) ui::SetTip(L(), root, item.label);
+        if (!row || taken + kBetween + root.Width() > o.chipsRoom) {
+            row = ui::HStack(kBetween);
+            o.chatChips.Children().Append(row);
+            taken = root.Width();
+        } else {
+            taken += kBetween + root.Width();
+        }
+        row.Children().Append(root);
+        o.chipPlates.push_back(std::move(chip));
     }
-    return row;
-}
-
-FrameworkElement Check(bool on) {
-    return on ? Glyph(L"\xE73E", 11, C().accentText) : nullptr;
 }
 
 Controls::TextBlock Caption(std::wstring const& text, double top) {
-    auto t = Text(text, kSmallSize, C().faint, Medium());
-    t.Margin({4, top, 4, 4});
+    auto t = Text(text, kSmallSize, C().dim);
+    t.Margin({6, top, 6, 5});
     return t;
-}
-
-// A switch as HeroUI draws one.
-FrameworkElement Switch(bool on) {
-    Controls::Border track;
-    track.Width(30);
-    track.Height(17);
-    track.CornerRadius(CornerRadiusHelper::FromUniformRadius(8.5));
-    track.Background(Brush(on ? C().accent : C().edge));
-    Controls::Border knob;
-    knob.Width(13);
-    knob.Height(13);
-    knob.CornerRadius(CornerRadiusHelper::FromUniformRadius(6.5));
-    knob.Background(Brush(0xFFFFFFFF));
-    knob.Margin({2, 0, 2, 0});
-    knob.HorizontalAlignment(on ? HorizontalAlignment::Right : HorizontalAlignment::Left);
-    knob.VerticalAlignment(VerticalAlignment::Center);
-    track.Child(knob);
-    track.VerticalAlignment(VerticalAlignment::Center);
-    return track;
 }
 
 // ---- drawing it ------------------------------------------------------------------------------
 
 void DrawChatHead() {
+    OnPanel bare;
     auto& o = *g_open;
     auto& c = *o.chat;
-    auto head = o.chatHead;
-    head.Children().Clear();
     auto snapshot = ai_sessions::g_snapshot;
     auto const* r = c.fresh ? nullptr : RowByKey(snapshot.get(), c.key);
+    o.chatMeter.Child(r ? ContextMeter(*r, Tr(L"컨텍스트", L"Context")) : nullptr);
+    std::wstring words = c.fresh            ? Tr(L"새 세션", L"New session")
+                         : !c.title.empty() ? c.title
+                                            : Tr(L"제목 없는 세션", L"Untitled session");
+    std::wstring line;
+    uint32_t ink = C().faint;
+    std::wstring app = c.t3 ? L"T3 Code" : c.codex ? L"Codex" : L"Claude";
+    if (c.fresh) {
+        line = Tr(L"{0} 앱에서 새 대화를 시작합니다", L"Starts a new chat in the {0} app", app);
+    } else if (!c.cannot.empty()) {
+        line = c.cannot;
+        ink = C().warn.word;
+    } else {
+        bool live = r && (r->Live() || r->state == ai_sessions::State::kInput);
+        line = Joined({app, r ? StateWords(*r) : L"",
+                       live ? Tr(L"보내면 진행 중인 턴에 끼워 넣습니다", L"Sends into the current turn")
+                            : Tr(L"보내면 새 턴을 시작합니다", L"Starts a new turn")});
+    }
+    // It is asked for every second. A button made anew under a press would take the click with it.
+    std::wstring shows = words + L"\n" + line + L"\n" +
+                         (r ? std::to_wstring(int(r->state)) + L" " + std::to_wstring(DotColor(*r)) : L"");
+    if (shows == o.headShows) return;
+    o.headShows = shows;
+    auto head = o.chatHead;
+    o.headHandlers.clear();
+    head.Children().Clear();
     FrameworkElement mark{nullptr};
     if (r) {
         mark = StateMark(*r, 9);
         mark.Margin({1, 0, 8, 0});
     }
-    auto title = Text(c.fresh ? L"새 세션" : !c.title.empty() ? c.title : L"제목 없는 세션", kTitleSize - 0.5, C().text, Semi());
-    Controls::Border close;
-    close.Width(24);
-    close.Height(24);
-    close.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-    close.Background(Brush(o.chatHover == L"chat|close" ? C().edge : 0));
-    auto x = Glyph(L"\xE711", 10, C().dim);
-    x.HorizontalAlignment(HorizontalAlignment::Center);
-    close.Child(x);
-    SetTag(close, L"chat|close");
-    Automation::AutomationProperties::SetName(close, L"채팅 닫기");
-    Controls::ToolTipService::SetToolTip(close, winrt::box_value(L"채팅 닫기"));
+    auto title = Text(words, 14.5, C().text, Semi());
+    auto close = ui::IconButton(o.headHandlers, L(), Tones(), L"\xE711", Tr(L"채팅 닫기", L"Close chat"), [] {
+                     PressChat(L"chat|close");
+                 }).root;
     head.Children().Append(Columns(mark, title, close));
-    std::wstring line;
-    uint32_t ink = C().dim;
-    std::wstring app = c.t3 ? L"T3 Code" : c.codex ? L"Codex" : L"Claude";
-    if (c.fresh) {
-        line = app + L" 앱에서 새 대화를 시작합니다";
-    } else if (!c.cannot.empty()) {
-        line = c.cannot;
-        ink = C().warn;
-    } else {
-        bool live = r && (r->Live() || r->state == ai_sessions::State::kInput);
-        line = Joined({app, r ? StateWords(*r) : L"", live ? L"보내면 진행 중인 턴에 끼워 넣습니다" : L"보내면 새 턴을 시작합니다"});
-    }
     auto sub = Text(line, kSmallSize, ink);
     sub.TextWrapping(TextWrapping::Wrap);
     sub.MaxLines(2);
     sub.Margin({0, 3, 0, 0});
     head.Children().Append(sub);
-    o.chatMeter.Child(r ? ContextMeter(*r, L"컨텍스트") : nullptr);
 }
 
-/// A fill a shade under what it sits on: code, a table's head.
+// The fill of a field, for what is set into the words: code, a table's head.
 uint32_t Recess() {
-    return g_open->dark ? 0x38000000 : 0x14111111;
-}
-
-// Text on the accent: dark on a light accent, white on a deep one.
-uint32_t OnAccent() {
-    auto linear = [](uint32_t channel) {
-        double v = (channel & 0xFF) / 255.0;
-        return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
-    };
-    uint32_t a = C().accent;
-    double y = 0.2126 * linear(a >> 16) + 0.7152 * linear(a >> 8) + 0.0722 * linear(a);
-    return y > 0.3 ? 0xFF18181B : 0xFFFFFFFF;
+    return L().field.fill.top;
 }
 
 namespace chat_md {
@@ -28729,7 +29650,9 @@ namespace chat_md {
 // and strikethrough inside the text. Anything else shows as written. Made once
 // per entry; the rows are kept.
 
-constexpr PCWSTR kMono = L"Cascadia Mono, Consolas, Malgun Gothic";
+Media::FontFamily Mono() {
+    return Media::FontFamily{bloom::FontList(L"Cascadia Mono, Consolas")};
+}
 constexpr int kDeepest = 6;  // lists and quotes in each other
 
 struct Look {
@@ -28875,8 +29798,8 @@ Documents::Run Piece(std::wstring const& text, Look look, Ink& ink, bool code = 
     if (look.italic) run.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
     if (look.strike) run.TextDecorations(winrt::Windows::UI::Text::TextDecorations::Strikethrough);
     if (code) {
-        run.FontFamily(Media::FontFamily{kMono});
-        run.FontSize(ink.size - 1);
+        run.FontFamily(Mono());
+        run.FontSize(std::max(ink.size - 1, kSmallSize));
         ink.code.push_back({ink.letters, (int)text.size()});
     }
     ink.letters += (int)text.size();
@@ -28888,13 +29811,13 @@ bool IsWeb(std::wstring_view url) {
 }
 
 // A link opens in the default browser, off the taskbar thread. Its handler is
-// revoked with the popup's: XAML may hold the link after the popup is gone,
-// and after the module is.
+// revoked with its row, made again as the answer grows, and with the popup:
+// XAML may hold the link after both are gone, and after the module is.
 Documents::Hyperlink Link(std::wstring const& url) {
     Documents::Hyperlink link;
     link.Foreground(Brush(C().accentText));
-    if (folders::g_popup) {
-        folders::Keep(*folders::g_popup, link.Click(winrt::auto_revoke, [url](auto&&, auto&&) {
+    if (g_open) {
+        ui::Keep(g_open->madeLinks, link.Click(winrt::auto_revoke, [url](auto&&, auto&&) {
             core::Guard(L"Usage chat link", [&] {
                 folders::StartJob([url] { ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL); });
             });
@@ -29071,7 +29994,7 @@ void Inlines(Documents::InlineCollection const& out, std::wstring_view s, Look l
 
 Controls::RichTextBlock Flow(Ink const& ink) {
     Controls::RichTextBlock block;
-    block.FontFamily(Media::FontFamily{kFont});
+    block.FontFamily(Font());
     block.FontSize(ink.size);
     block.Foreground(Brush(ink.color));
     block.TextWrapping(TextWrapping::Wrap);
@@ -29085,6 +30008,7 @@ void Shade(Controls::RichTextBlock const& block, Ink& ink) {
         try {
             Documents::TextHighlighter shade;
             shade.Background(Brush(Recess()));
+            shade.Foreground(Brush(ink.color));  // black without one
             for (auto const& [start, length] : ink.code) {
                 if (length > 0) shade.Ranges().Append({start, length});
             }
@@ -29107,23 +30031,19 @@ void Para(Controls::RichTextBlock const& block, std::wstring_view text, Ink& ink
 }
 
 FrameworkElement CodeBlock(std::wstring const& code, std::wstring_view language, Ink const& ink) {
+    OnPlane on(L().field.fill);
     Controls::StackPanel inside;
     if (!language.empty()) {
-        auto name = Text(std::wstring(language), 10, C().faint, Medium());
+        auto name = Text(std::wstring(language), kSmallSize, C().faint);
         name.Margin({0, 0, 0, 3});
         inside.Children().Append(name);
     }
-    auto text = Text(code, ink.size - 1, C().text);
-    text.FontFamily(Media::FontFamily{kMono});
+    auto text = Text(code, std::max(ink.size - 1, kSmallSize), C().text);
+    text.FontFamily(Mono());
     text.TextWrapping(TextWrapping::Wrap);
     text.TextTrimming(TextTrimming::None);
     inside.Children().Append(text);
-    Controls::Border box;
-    box.Background(Brush(Recess()));
-    box.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-    box.Padding({8, 6, 8, 7});
-    box.Child(inside);
-    return box;
+    return On(Shadeless(L().field), std::min(L().corner.note, 10.f), inside, {10, 7, 10, 8});
 }
 
 FrameworkElement Table(std::vector<std::vector<std::wstring>> const& rows, std::vector<std::wstring> const& rule,
@@ -29146,7 +30066,7 @@ FrameworkElement Table(std::vector<std::vector<std::wstring>> const& rows, std::
         row.Height(GridLengthHelper::Auto());
         grid.RowDefinitions().Append(row);
         for (size_t c = 0; c < columns; c++) {
-            Ink ink{base.size - 0.5, base.color, {}};
+            Ink ink{std::max(base.size - 0.5, kSmallSize), base.color, {}};
             auto block = Flow(ink);
             if (c < rule.size()) {
                 auto a = Trim(rule[c]);
@@ -29159,7 +30079,7 @@ FrameworkElement Table(std::vector<std::vector<std::wstring>> const& rows, std::
             block.Blocks().Append(p);
             Shade(block, ink);
             Controls::Border cell;
-            cell.Padding({6, 4, 6, 4});
+            cell.Padding({8, 4, 8, 5});
             cell.BorderBrush(Brush(C().edge));
             cell.BorderThickness({0, 0, c + 1 < columns ? 1.0 : 0, r + 1 < rows.size() ? 1.0 : 0});
             if (r == 0) cell.Background(Brush(Recess()));
@@ -29172,7 +30092,7 @@ FrameworkElement Table(std::vector<std::vector<std::wstring>> const& rows, std::
     Controls::Border frame;
     frame.BorderThickness({1, 1, 1, 1});
     frame.BorderBrush(Brush(C().edge));
-    frame.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
+    frame.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
     frame.Child(grid);
     return frame;
 }
@@ -29214,7 +30134,7 @@ size_t List(std::vector<std::wstring_view> const& lines, size_t i, Controls::Sta
             mark = rest[1] == L' ' ? L"☐" : L"☑";
             rest.remove_prefix(4);
         }
-        auto sign = Text(mark, base.size, m.ordered ? C().dim : C().faint, m.ordered ? Medium() : winrt::Windows::UI::Text::FontWeights::Normal());
+        auto sign = Text(mark, base.size, m.ordered ? C().dim : C().faint);
         sign.VerticalAlignment(VerticalAlignment::Top);
         sign.TextTrimming(TextTrimming::None);
         sign.MinWidth(m.ordered ? 14 : 10);
@@ -29374,52 +30294,47 @@ std::wstring CallNames(std::vector<ai_sessions::ToolCall> const& calls) {
 }
 
 FrameworkElement OutputBox(std::shared_ptr<const ai_sessions::Result> const& result) {
+    OnPlane on(L().field.fill);
     Controls::StackPanel inside;
     if (!result) {
-        inside.Children().Append(Text(L"결과를 읽는 중…", kSmallSize, C().dim));
+        inside.Children().Append(Text(Tr(L"결과를 읽는 중…", L"Loading result…"), kSmallSize, C().dim));
     } else {
         if (result->error) {
-            auto label = Text(L"오류", 10, C().danger, Semi());
+            auto label = Text(Tr(L"오류", L"Error"), kSmallSize, C().danger.word, Semi());
             label.Margin({0, 0, 0, 3});
             inside.Children().Append(label);
         }
-        auto text = Text(result->text, kSmallSize - 1, C().text);
-        text.FontFamily(Media::FontFamily{chat_md::kMono});
+        auto text = Text(result->text, kSmallSize, C().text);
+        text.FontFamily(chat_md::Mono());
         text.TextWrapping(TextWrapping::Wrap);
         text.TextTrimming(TextTrimming::None);
         inside.Children().Append(text);
     }
-    Controls::Border box;
-    box.Background(Brush(Recess()));
-    box.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-    box.Padding({8, 6, 8, 7});
+    auto box = On(Shadeless(L().field), std::min(L().corner.note, 10.f), inside, {10, 7, 10, 8});
     box.Margin({22, 1, 2, 4});
-    box.Child(inside);
     return box;
 }
 
 // A call: its name and what it was asked; open, its output under it.
 FrameworkElement CallRow(ai_sessions::ToolCall const& call, Chat const& c) {
-    auto icon = Glyph(L"\xE756", 10, C().faint);
+    auto icon = Glyph(L"\xE756", 11, C().faint);
     icon.Margin({0, 0, 6, 0});
     auto words = Text(L"", kSmallSize, C().faint);
     words.Inlines().Append(Span(ToolName(call.name), kSmallSize, C().dim, true));
     if (!call.about.empty()) words.Inlines().Append(Span(L"  " + call.about, kSmallSize, C().faint));
     auto output = call.id.empty() ? c.outputs.end() : c.outputs.find(call.id);
     bool open = output != c.outputs.end();
-    FrameworkElement chevron = call.id.empty() ? nullptr : Glyph(open ? L"\xE70D" : L"\xE76C", 8, C().faint);
+    FrameworkElement chevron = call.id.empty() ? nullptr : Glyph(open ? L"\xE70D" : L"\xE76C", 9, C().faint);
     Controls::Border hit;
     hit.Background(Brush(0));
     hit.Padding({6, 3, 6, 3});
     hit.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
     hit.Child(Columns(icon, words, chevron));
-    if (!call.id.empty()) {
-        SetTag(hit, L"call|" + call.id);
-        Automation::AutomationProperties::SetName(hit, ToolName(call.name) + L" " + call.about);
-    }
-    if (!open) return hit;
+    if (call.id.empty()) return hit;
+    auto key = ChatKey(g_open->madeLinks, hit, L"call|" + call.id, ToolName(call.name) + L" " + call.about, 6);
+    if (!open) return key;
     Controls::StackPanel both;
-    both.Children().Append(hit);
+    both.Children().Append(key);
     both.Children().Append(OutputBox(output->second));
     return both;
 }
@@ -29432,16 +30347,17 @@ FrameworkElement ToolRows(ai_sessions::Said const& s, Chat const& c) {
     bool many = s.calls.size() > kCallsShown && !first.empty();
     bool open = !many || c.openTools.contains(first);
     if (many) {
-        auto icon = Glyph(L"\xE756", 10, C().faint);
+        auto icon = Glyph(L"\xE756", 11, C().faint);
         icon.Margin({0, 0, 6, 0});
-        auto words = Text(L"도구 " + std::to_wstring(s.calls.size()) + L"개 · " + CallNames(s.calls), kSmallSize, C().faint);
+        auto words =
+            Text(Tr(L"도구 {0}개, {1}", L"Tools ({0}), {1}", std::to_wstring(s.calls.size()), CallNames(s.calls)),
+                 kSmallSize, C().faint);
         Controls::Border hit;
         hit.Background(Brush(0));
         hit.Padding({6, 3, 6, 3});
-        hit.Child(Columns(icon, words, Glyph(open ? L"\xE70E" : L"\xE70D", 8, C().faint)));
-        SetTag(hit, L"tools|" + first);
-        Automation::AutomationProperties::SetName(hit, open ? L"도구 줄 접기" : L"도구 줄 펼치기");
-        rows.Children().Append(hit);
+        hit.Child(Columns(icon, words, Glyph(open ? L"\xE70E" : L"\xE70D", 9, C().faint)));
+        auto label = open ? Tr(L"도구 줄 접기", L"Collapse tools") : Tr(L"도구 줄 펼치기", L"Expand tools");
+        rows.Children().Append(ChatKey(g_open->madeLinks, hit, L"tools|" + first, label, 6));
     }
     if (open) {
         for (auto const& call : s.calls) {
@@ -29479,54 +30395,58 @@ std::vector<bool> Picked(ai_sessions::Question const& q, std::wstring& other) {
     return on;
 }
 
-// A choice; with a tag, one to pick (lit under the pointer while not picked).
+// A choice, picked (a chosen row) or not; with a tag, one to pick, lit under the pointer
+// while it is not picked.
 FrameworkElement ChoiceRow(ai_sessions::Choice const& choice, bool on, bool multi, std::wstring const& tag = {}) {
+    constexpr double kMark = 18;
+    uint32_t plane = C().plane1, lit = C().plane2;
+    OnPlane under(on ? L().chosen.fill : bloom::Flat(tag.empty() ? plane : lit), on);
     Controls::Border mark;
-    mark.Width(13);
-    mark.Height(13);
-    mark.CornerRadius(CornerRadiusHelper::FromUniformRadius(multi ? 3 : 6.5));
-    mark.BorderThickness({1.5, 1.5, 1.5, 1.5});
-    mark.BorderBrush(Brush(on ? C().accent : C().faint));
+    mark.Width(kMark);
+    mark.Height(kMark);
+    mark.CornerRadius(ui::Round(multi ? 4 : kMark / 2));
     mark.VerticalAlignment(VerticalAlignment::Top);
-    mark.Margin({0, 2, 8, 0});
-    if (on && multi) {
+    mark.Margin({0, 1, 9, 0});
+    if (on) {
         mark.Background(Brush(C().accent));
-        auto check = Glyph(L"\xE73E", 8, OnAccent());
+        auto check = Glyph(L"\xE73E", 9, C().onAccent);
         check.HorizontalAlignment(HorizontalAlignment::Center);
         mark.Child(check);
-    } else if (on) {
-        Controls::Border dot;
-        dot.Width(6);
-        dot.Height(6);
-        dot.CornerRadius(CornerRadiusHelper::FromUniformRadius(3));
-        dot.Background(Brush(C().accent));
-        dot.HorizontalAlignment(HorizontalAlignment::Center);
-        dot.VerticalAlignment(VerticalAlignment::Center);
-        mark.Child(dot);
+    } else {
+        mark.BorderThickness({1.5, 1.5, 1.5, 1.5});
+        mark.BorderBrush(Brush(C().faint));
     }
     Controls::StackPanel words;
-    auto label = Text(choice.label, kTextSize, on ? C().accentText : C().text, on ? Semi() : Medium());
+    auto label = Text(choice.label, 14.5, C().text, on ? Semi() : winrt::Windows::UI::Text::FontWeights::Normal());
     label.TextWrapping(TextWrapping::Wrap);
     words.Children().Append(label);
     if (!choice.about.empty()) {
-        auto about = Text(choice.about, kSmallSize - 0.5, C().faint);
+        auto about = Text(choice.about, kSmallSize, C().dim);
         about.TextWrapping(TextWrapping::Wrap);
         about.Margin({0, 1, 0, 0});
         words.Children().Append(about);
     }
-    Controls::Border row;
-    row.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
-    row.Padding({9, 6, 9, 7});
-    row.Margin({0, 5, 0, 0});
-    row.BorderThickness({1, 1, 1, 1});
-    row.BorderBrush(Brush(on ? C().accent : C().edge));
-    row.Background(Brush(on ? C().accentSoft : !tag.empty() && g_open->chatHover == tag ? C().hover : 0));
-    row.Child(Columns(mark, words, nullptr));
-    if (!tag.empty()) {
-        SetTag(row, tag);
-        Automation::AutomationProperties::SetName(row, choice.label);
-        if (!on) g_open->pickRows.emplace_back(tag, row);
+    auto line = Columns(mark, words, nullptr);
+    double corner = std::min(L().corner.row, 14.f);
+    Thickness padding{10, 10, 10, 10};
+    FrameworkElement row{nullptr};
+    if (on) {
+        row = On(L().chosen, corner, line, padding);
+    } else {
+        Controls::Border plain;
+        plain.CornerRadius(ui::Round(corner));
+        plain.Padding(padding);
+        plain.Background(Brush(!tag.empty() && g_open->chatHover == tag ? lit : plane));
+        plain.Child(line);
+        if (!tag.empty()) g_open->pickRows.push_back({tag, plain, plane, lit});
+        row = plain;
     }
+    if (!tag.empty()) {
+        auto key = ChatKey(g_open->madeLinks, row, tag, choice.label, corner);
+        if (on) Automation::AutomationProperties::SetItemStatus(key, L"✓");
+        row = key;
+    }
+    row.Margin({0, 6, 0, 0});
     return row;
 }
 
@@ -29535,30 +30455,66 @@ FrameworkElement ChoiceRow(ai_sessions::Choice const& choice, bool on, bool mult
 // session's question, as Bloom tells it), its choices are picked here.
 FrameworkElement AskCard(ai_sessions::Said const& s, std::vector<std::vector<size_t>> const* picks = nullptr) {
     using Answer = ai_sessions::Said::Answer;
-    Controls::StackPanel inside;
-    auto icon = Glyph(L"\xE897", 11, C().accentText);
-    icon.Margin({0, 0, 6, 0});
-    std::wstring state = s.answer == Answer::kGiven ? L"답함" : s.answer == Answer::kNone ? L"답 없이 넘어감" : L"답을 기다리는 중";
-    uint32_t ink = s.answer == Answer::kGiven ? C().accentText : s.answer == Answer::kNone ? C().faint : C().warn;
-    inside.Children().Append(Line(Across({icon, Text(L"질문", kSmallSize, C().dim, Medium())}), Text(state, kSmallSize, ink, Medium())));
-    for (size_t at = 0; at < s.questions.size(); at++) {
+    bool waiting = s.answer == Answer::kWaiting;
+    bloom::Surface surface{.fill = bloom::Flat(L().leadPane ? L().leadPane : C().plane1)};
+    OnPlane on(surface.fill);
+    Controls::StackPanel content;
+    std::wstring state = s.answer == Answer::kGiven  ? Tr(L"답함", L"Answered")
+                         : s.answer == Answer::kNone ? Tr(L"답 없이 넘어감", L"Skipped")
+                                                     : Tr(L"답을 기다리는 중", L"Waiting for reply");
+    uint32_t ink = waiting ? C().warn.word : C().faint;
+    auto seat = ui::Seat(L(), Text(g_open->chat->codex ? L"GPT" : L"C", 13, C().text, Semi()), L().selected);
+    auto status = Text(state, kSmallSize, ink);
+    Controls::StackPanel pages;
+    auto count = s.questions.size();
+    if (count > 1) {
+        // Each card turns its own pages. Only a live question must also remember its page
+        // when the row is replaced after picking an answer.
+        auto page = std::make_shared<size_t>(picks ? std::min(g_open->chat->questionPage, count - 1) : 0);
+        auto label = Figures();
+        label.FontSize(kSmallSize);
+        label.Foreground(Brush(C().dim));
+        auto turn = [page, count, label, pages, live = picks != nullptr](int direction) {
+            core::Guard(L"Usage question", [&] {
+                if (direction > 0) *page = (*page + 1) % count;
+                if (direction < 0) *page = (*page + count - 1) % count;
+                if (live && Ours() && g_open->chat) g_open->chat->questionPage = *page;
+                label.Text(std::to_wstring(*page + 1) + L" / " + std::to_wstring(count));
+                uint32_t i = 0;
+                for (auto const& part : pages.Children()) {
+                    part.Visibility(i++ == *page ? Visibility::Visible : Visibility::Collapsed);
+                }
+            });
+        };
+        auto arrow = [&](int direction) {
+            auto tip = std::wstring(Tr(L"질문", L"Question")) + (direction > 0 ? L" →" : L" ←");
+            return ui::IconButton(g_open->madeLinks, L(), Tones(), direction > 0 ? L"\xE76C" : L"\xE76B", tip,
+                                  [turn, direction] { turn(direction); })
+                .root;
+        };
+        content.Children().Append(Columns(seat, status, Across({arrow(-1), label, arrow(1)})));
+        turn(0);
+    } else {
+        content.Children().Append(Columns(seat, status, nullptr));
+    }
+    content.Children().Append(pages);
+    for (size_t at = 0; at < count; at++) {
         auto const& q = s.questions[at];
+        Controls::StackPanel inside;
+        pages.Children().Append(inside);
+        size_t index = picks ? std::min(g_open->chat->questionPage, count - 1) : 0;
+        if (at != index) inside.Visibility(Visibility::Collapsed);
         if (!q.header.empty()) {
-            Controls::Border chip;
-            chip.Background(Brush(C().accentSoft));
-            chip.CornerRadius(CornerRadiusHelper::FromUniformRadius(5));
-            chip.Padding({6, 1, 6, 2});
-            chip.Margin({0, 9, 0, 0});
-            chip.HorizontalAlignment(HorizontalAlignment::Left);
-            chip.Child(Text(q.header, 10.5, C().accentText, Medium()));
-            inside.Children().Append(chip);
+            auto heading = Text(q.header, kSmallSize, C().faint);
+            heading.Margin({0, 8, 0, 0});
+            inside.Children().Append(heading);
         }
-        auto question = Text(q.text, kTextSize, C().text, Semi());
+        auto question = Text(q.text, count == 1 ? 24 : 14.5, C().text, Semi());
         question.TextWrapping(TextWrapping::Wrap);
-        question.Margin({0, q.header.empty() ? 9.0 : 5.0, 0, 1});
+        question.Margin({0, q.header.empty() ? 8.0 : 3.0, 0, 6});
         inside.Children().Append(question);
         if (q.multi) {
-            auto many = Text(L"여러 개 고를 수 있음", 10.5, C().faint);
+            auto many = Text(Tr(L"여러 개 고를 수 있음", L"Select one or more"), kSmallSize, C().dim);
             many.Margin({0, 1, 0, 0});
             inside.Children().Append(many);
         }
@@ -29573,30 +30529,29 @@ FrameworkElement AskCard(ai_sessions::Said const& s, std::vector<std::vector<siz
         std::wstring other;
         auto on = Picked(q, other);
         for (size_t k = 0; k < q.choices.size(); k++) inside.Children().Append(ChoiceRow(q.choices[k], on[k], q.multi));
-        if (!other.empty()) inside.Children().Append(ChoiceRow({L"직접 쓴 답: " + other, L""}, true, q.multi));
+        if (!other.empty())
+            inside.Children().Append(
+                ChoiceRow({Tr(L"직접 쓴 답 {0}", L"Custom answer {0}", other), L""}, true, q.multi));
         if (s.answer == Answer::kGiven && q.answer.empty()) {
-            auto none = Text(L"이 질문에는 답하지 않았습니다", kSmallSize, C().faint);
+            auto none =
+                Text(Tr(L"이 질문에는 답하지 않았습니다", L"This question was not answered"), kSmallSize, C().dim);
             none.Margin({0, 5, 0, 0});
             inside.Children().Append(none);
         }
     }
     if (picks) {
-        auto pen = Glyph(L"\xE70F", 10, C().faint);
-        pen.Margin({0, 0, 5, 0});
-        auto hint = Across({pen, Text(L"다른 답은 아래 칸에 입력하면 기타로 들어갑니다", 10.5, C().faint)});
+        auto pen = Glyph(L"\xE70F", 11, C().dim);
+        pen.Margin({0, 0, 6, 0});
+        auto hint = Columns(pen,
+                            Text(Tr(L"다른 답은 아래 칸에 입력하면 기타로 들어갑니다",
+                                    L"Type another answer below to submit it as Other"),
+                                 kSmallSize, C().dim),
+                            nullptr);
         hint.Margin({0, 7, 0, 0});
-        inside.Children().Append(hint);
+        content.Children().Append(hint);
     }
-    Controls::Border card;
-    card.CornerRadius(CornerRadiusHelper::FromUniformRadius(12));
-    card.Background(Brush(C().tile));
-    card.BorderThickness({1, 1, 1, 1});
-    card.BorderBrush(Brush(s.answer == Answer::kWaiting ? C().warn : C().edge));
-    card.Padding({12, 9, 12, 11});
-    card.MaxWidth(300);
-    card.HorizontalAlignment(HorizontalAlignment::Left);
+    auto card = On(surface, L().corner.note, content, {20, 20, 20, 20});
     card.Margin({0, 4, 0, 4});
-    card.Child(inside);
     return card;
 }
 
@@ -29623,13 +30578,16 @@ size_t SaidKey(ai_sessions::Said const& s) {
     return key;
 }
 
-// A row of the conversation: a tool line, a question, or a bubble with the
-// whole message, an answer's in Markdown.
+// A row of the conversation: a tool line, a question, the user's message in a bubble, or
+// an answer in Markdown, on the conversation's own card.
 wux::UIElement SaidRow(ai_sessions::Said const& s) {
     using Who = ai_sessions::Said::Who;
     if (s.who == Who::kTool) return ToolRows(s, *g_open->chat);
     if (s.who == Who::kAsk) return AskCard(s);
     bool me = s.who == Who::kMe;
+    bloom::Surface surface{};
+    if (me) surface = L().control;
+    OnPlane on(surface.fill);
     FrameworkElement text{nullptr};
     if (me) {
         auto plain = Text(s.text, kTextSize, C().text);
@@ -29640,20 +30598,26 @@ wux::UIElement SaidRow(ai_sessions::Said const& s) {
     }
     Controls::StackPanel inside;
     if (me && s.steered) {
-        auto mark = Text(L"턴 중에 보냄", 10, C().accentText, Medium());
+        auto mark = Text(Tr(L"턴 중에 보냄", L"Sent mid-turn"), kSmallSize, C().dim);
         mark.Margin({0, 0, 0, 2});
         inside.Children().Append(mark);
     }
     inside.Children().Append(text);
-    Controls::Border bubble;
-    bubble.CornerRadius(me ? CornerRadius{12, 12, 4, 12} : CornerRadius{12, 12, 12, 4});
-    bubble.Background(Brush(me ? C().accentSoft : C().tile));
-    bubble.Padding({10, 7, 10, 8});
-    bubble.MaxWidth(me ? 260 : 300);
-    bubble.HorizontalAlignment(me ? HorizontalAlignment::Right : HorizontalAlignment::Left);
-    bubble.Margin({0, 3, 0, 3});
-    bubble.Child(inside);
-    return bubble;
+    if (!me) {
+        inside.Margin({2, 5, 2, 6});
+        return inside;
+    }
+    double corner = std::min(L().corner.card, 14.f);
+    auto bubble = ui::MakePlate(surface, corner, -2 * corner, -2 * corner);
+    // The corner by who said it is small.
+    constexpr double kNear = 5;
+    bubble.face.CornerRadius({corner, corner, kNear, corner});
+    inside.Margin({12, 7, 12, 9});
+    bubble.root.Children().Append(inside);
+    bubble.root.MaxWidth(270);
+    bubble.root.HorizontalAlignment(HorizontalAlignment::Right);
+    bubble.root.Margin({0, 4, 0, 4});
+    return bubble.root;
 }
 
 // The question the log says the session waits on: its last, still unanswered.
@@ -29690,8 +30654,9 @@ std::wstring DraftQuestion(Chat const& c) {
     return c.t3RequestId.empty() ? c.t3AskedFor : c.t3RequestId;
 }
 
+// Every question has a choice: T3 takes no reply with one left out.
 bool T3Picked(Chat const& c) {
-    return std::ranges::any_of(c.t3Picks, [](auto const& picks) { return !picks.empty(); });
+    return !c.t3Picks.empty() && std::ranges::none_of(c.t3Picks, [](auto const& picks) { return picks.empty(); });
 }
 
 // The waiting question as Bloom tells it, with what is picked, in this palette.
@@ -29706,7 +30671,8 @@ size_t PickKey(Chat const& c) {
         mix(0x51);
         for (size_t k : picks) mix(k + 1);
     }
-    for (uint32_t part : {C().text, C().accent, C().hover}) mix(part);
+    mix(c.questionPage);
+    for (uint32_t part : {C().text, C().accent, C().plane1}) mix(part);
     return key;
 }
 
@@ -29735,26 +30701,36 @@ void DrawSaid() {
         rows.Append(n);
     };
     if (c.fresh) {
-        return note(L"첫 메시지를 보내면 앱에서 새 세션이 시작됩니다. 폴더, 모델, 권한은 아래 칩에서 고릅니다.");
+        return note(Tr(L"첫 메시지를 보내면 앱에서 새 세션이 시작됩니다. 폴더, 모델, 권한은 아래 단추에서 고르세요",
+                       L"Send your first message to start a new session in the app. Pick the folder, model, and "
+                       L"permissions below"));
     }
-    if (c.logPath.empty()) return note(L"이 세션의 기록 파일을 알 수 없습니다");
-    if (!c.said) return note(L"대화 기록을 읽는 중…");
-    if (c.said->said.empty()) return note(c.said->start ? L"기록에 대화가 없습니다" : L"앞쪽 기록에서 대화를 찾는 중…");
-    std::unordered_map<size_t, wux::UIElement> had;
-    for (auto const& [key, row] : drawn) had.emplace(key, row);
-    std::vector<std::pair<size_t, wux::UIElement>> next;
+    if (c.logPath.empty())
+        return note(Tr(L"이 세션의 기록 파일을 알 수 없습니다", L"Log file for this session is unknown"));
+    if (!c.said) return note(Tr(L"대화 기록을 읽는 중…", L"Loading conversation…"));
+    if (c.said->said.empty())
+        return note(c.said->start ? Tr(L"기록에 대화가 없습니다", L"No messages in this log")
+                                  : Tr(L"앞쪽 기록에서 대화를 찾는 중…", L"Looking for earlier messages…"));
+    std::unordered_map<size_t, Open::SaidRow> had;
+    for (auto const& row : drawn) had.emplace(row.key, row);
+    std::vector<Open::SaidRow> next;
     auto put = [&](size_t key, auto&& make) {
         auto it = had.find(key);
         if (it == had.end()) {
-            next.emplace_back(key, make());
+            g_open->madeLinks.clear();
+            auto view = make();
+            next.push_back({key, view, std::exchange(g_open->madeLinks, {})});
         } else {
-            next.emplace_back(key, it->second);
+            next.push_back(std::move(it->second));
             had.erase(it);
         }
     };
-    std::wstring top = c.said->start ? L"대화 처음" : c.earlier ? L"앞 대화를 읽는 중…" : L"위로 스크롤하면 앞 대화를 더 읽습니다";
+    std::wstring top = c.said->start ? Tr(L"대화 처음", L"Start of chat")
+                       : c.earlier
+                           ? Tr(L"앞 대화를 읽는 중…", L"Loading earlier messages…")
+                           : Tr(L"위로 스크롤하면 앞 대화를 더 읽습니다", L"Scroll up to load earlier messages");
     put(std::hash<std::wstring>{}(top) * 31 + C().text, [&] {
-        auto t = Text(top, 10.5, C().faint);
+        auto t = Text(top, kSmallSize, C().faint);
         t.HorizontalAlignment(HorizontalAlignment::Center);
         t.Margin({0, 2, 0, 6});
         return wux::UIElement(t);
@@ -29773,57 +30749,73 @@ void DrawSaid() {
     }
     // Out what has gone (and a note), then in each new row where it goes.
     std::unordered_set<void*> kept;
-    for (auto const& n : next) kept.insert(winrt::get_abi(n.second));
+    for (auto const& n : next) kept.insert(winrt::get_abi(n.view));
     for (int i = int(rows.Size()) - 1; i >= 0; i--) {
         if (!kept.contains(winrt::get_abi(rows.GetAt(i)))) rows.RemoveAt(i);
     }
     for (uint32_t i = 0; i < next.size(); i++) {
-        if (i < rows.Size() && rows.GetAt(i) == next[i].second) continue;
+        if (i < rows.Size() && rows.GetAt(i) == next[i].view) continue;
         uint32_t at = 0;
-        if (rows.IndexOf(next[i].second, at)) {  // a kept row out of its order: all in again
+        if (rows.IndexOf(next[i].view, at)) {  // a kept row out of its order: all in again
             rows.Clear();
-            for (auto const& n : next) rows.Append(n.second);
+            for (auto const& n : next) rows.Append(n.view);
             break;
         }
-        rows.InsertAt(i, next[i].second);
+        rows.InsertAt(i, next[i].view);
     }
     drawn = std::move(next);
 }
 
 void DrawChips() {
+    OnPanel bare;
     auto& c = *g_open->chat;
-    auto chips = g_open->chatChips;
-    chips.Children().Clear();
+    std::vector<Chip> chips;
     if (c.fresh) {
-        chips.Children().Append(Chip(L"menu|folder", Glyph(L"\xE8B7", 11, C().dim),
-                                     c.folder.empty() ? L"폴더 고르기" : FolderName(c.folder), nullptr,
-                                     c.menu == L"folder", 84));
+        chips.push_back({L"menu|folder", Glyph(L"\xE8B7", 12, C().dim),
+                         c.folder.empty() ? Tr(L"폴더 고르기", L"Choose folder") : FolderName(c.folder), nullptr,
+                         c.menu == L"folder"});
     }
     auto efforts = EffortsOf(c);
     auto level = std::ranges::find(efforts, c.effort, &Option::id);
     FrameworkElement bars{nullptr};
-    if (level != efforts.end()) bars = Bars(size_t(level - efforts.begin()), efforts.size());
-    std::wstring model = ModelLabel(c) + (!c.codex && c.ultracode == 1 ? L" · 울트라코드" : L"");
-    chips.Children().Append(Chip(L"menu|model", nullptr, model, bars, c.menu == L"model", c.fresh ? 92 : 150));
+    if (level != efforts.end()) bars = Dots(size_t(level - efforts.begin()), efforts.size());
+    std::wstring model =
+        ModelLabel(c) + (!c.codex && c.ultracode == 1 ? std::wstring(L", ") + Tr(L"울트라코드", L"Ultracode") : L"");
+    chips.push_back({L"menu|model", nullptr, model, bars, c.menu == L"model"});
     auto const* mode = FindOption(Modes(c.codex), c.mode);
-    chips.Children().Append(Chip(L"menu|mode", Glyph(L"\xEA18", 11, mode ? ModeColor(*mode) : C().dim),
-                                 mode ? mode->label : c.mode.empty() ? L"앱 기본값" : c.mode, nullptr,
-                                 c.menu == L"mode", c.fresh ? 70 : 110));
+    chips.push_back({L"menu|mode", Glyph(L"\xEA18", 12, C().dim),
+                     mode             ? std::wstring(mode->label)
+                     : c.mode.empty() ? Tr(L"앱 기본값", L"App default")
+                                      : c.mode,
+                     nullptr, c.menu == L"mode"});
+    // They stay while they show the same, as the head does.
+    std::wstring shows = std::to_wstring(ChipsRoom()) + L"\n" + c.effort + L"\n" + std::to_wstring(efforts.size());
+    for (auto const& chip : chips) shows += L"\n" + chip.tag + (chip.open ? L"+" : L"-") + chip.label;
+    if (shows == g_open->chipsShow) return;
+    g_open->chipsShow = shows;
+    PutChips(chips);
 }
 
 // The status, and the words around the box: what a T3 chat's question takes
 // and where a T3 chat's words go.
 void DrawStatus() {
+    OnPanel bare;
     auto& o = *g_open;
     auto& c = *o.chat;
     bool asking = T3Asking(c);
-    std::wstring text = c.status.empty() && asking ? L"Enter로 답하기" : c.status;
+    std::wstring text = c.status.empty() && asking ? Tr(L"Enter로 답하기", L"Press Enter to answer") : c.status;
     auto status = o.chatStatus;
     status.Text(text);
-    status.Foreground(Brush(c.tone == 1 ? C().accentText : c.tone == 2 ? C().danger : C().dim));
+    status.Foreground(Brush(c.tone == 2 ? C().danger.word : asking ? C().warn.word : C().faint));
     status.Visibility(text.empty() ? Visibility::Collapsed : Visibility::Visible);
-    o.chatBox.PlaceholderText(asking ? L"기타 답 (비워 둬도 됨)" : L"메시지 (Enter 보내기 · Shift+Enter 줄바꿈)");
-    o.chatFine.Text(c.t3 ? L"Bloom을 거쳐 T3 스레드로 보냅니다" : L"앱 화면의 입력창에 대신 넣어 보냅니다 · 실험 기능");
+    o.chatBox.PlaceholderText(asking ? Tr(L"직접 쓰기", L"Write your own") : Tr(L"메시지", L"Message"));
+    ui::SetTip(L(), o.chatBox,
+               asking ? Tr(L"기타 답 (비워 둬도 됨)", L"Other answer (optional)")
+                      : Tr(L"메시지 (Enter 보내기, Shift+Enter 줄바꿈)",
+                           L"Message (Enter to send, Shift+Enter for new line)"));
+    o.chatFine.Text(c.t3 ? Tr(L"Bloom을 거쳐 T3 스레드로 보냅니다", L"Sends to the T3 thread via Bloom")
+                         : Tr(L"실험 기능입니다. 앱의 입력창에 대신 써서 보냅니다",
+                              L"Experimental. Types into the app's own input box"));
 }
 
 constexpr uint64_t kT3StopWaitMs = 5000;  // a stop waits this long for the turn to end before it can be pressed again
@@ -29840,205 +30832,254 @@ bool StopShows(Chat const& c, bool typed) {
 // once pressed.
 void DrawSendButton() {
     if (!g_open) return;  // let go of: its layout failed
+    OnPanel bare;
     auto& o = *g_open;
     bool typed = !ai_sessions::Tidy(std::wstring(o.chatBox.Text())).empty();
     bool stop = o.chat && StopShows(*o.chat, typed);
     std::wstring tag = stop ? L"chat|stop" : L"chat|send";
     bool hot = o.chatHover == tag;
     if (stop) {
+        o.sendReady.root.Visibility(Visibility::Collapsed);
+        o.sendIdle.root.Visibility(Visibility::Visible);
         bool stopping = o.chat->t3StopAt && GetTickCount64() - o.chat->t3StopAt < kT3StopWaitMs;
-        o.chatSend.Background(Brush(hot && !stopping ? C().edge : C().tile));
+        o.sendIdle.Paint(hot && !stopping ? L().pieceOver : L().piece.fill);
         o.chatStopMark.Background(Brush(stopping ? C().faint : C().text));
     } else {
         bool ready = o.chat && !o.chat->busy && o.chat->cannot.empty() && !o.chat->sending &&
                      !CheckingQuestion(*o.chat) && (typed || (T3Asking(*o.chat) && T3Picked(*o.chat)));
-        o.chatSend.Background(Brush(ready ? C().accent : hot ? C().edge : C().tile));
-        o.chatArrow.Foreground(Brush(ready ? 0xFFFFFFFF : C().faint));
+        o.sendIdle.Paint(hot ? L().pieceOver : L().piece.fill);
+        o.sendReady.Paint(hot ? Tones().mainOver : Tones().main.fill);
+        o.sendReady.root.Visibility(ready ? Visibility::Visible : Visibility::Collapsed);
+        o.sendIdle.root.Visibility(ready ? Visibility::Collapsed : Visibility::Visible);
+        o.chatArrow.Foreground(Brush(ready ? Tones().mainInk : C().dim));
     }
     o.chatArrow.Visibility(stop ? Visibility::Collapsed : Visibility::Visible);
     o.chatStopMark.Visibility(stop ? Visibility::Visible : Visibility::Collapsed);
     if (winrt::unbox_value_or<winrt::hstring>(o.chatSend.Tag(), L"") != tag) {
         SetTag(o.chatSend, tag);
-        Automation::AutomationProperties::SetName(o.chatSend, stop ? L"정지" : L"보내기");
+        Automation::AutomationProperties::SetName(o.chatSend, stop ? Tr(L"정지", L"Stop") : Tr(L"보내기", L"Send"));
     }
 }
 
-// A few choices as Bloom's Segmented (Ui\Controls\Segmented.cs) draws them: the
-// options on a faint well, the chosen one on a lighter fill with a light line
-// along its top. Here they fill the width, evenly or each by its label's length.
+// The app and effort switchers share the menu's lifetime.
 struct Segment {
     std::wstring label, tag, tip;
     bool on = false, can = true;
 };
 
-FrameworkElement Segments(std::vector<Segment> const& items, bool byLength) {
-    Controls::Grid well;
-    well.Background(Brush(C().card));
-    well.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
-    well.Padding({2, 2, 2, 2});
-    for (size_t i = 0; i < items.size(); i++) {
-        auto const& s = items[i];
-        Controls::ColumnDefinition column;
-        column.Width({byLength ? double(s.label.size() + 3) : 1.0, GridUnitType::Star});
-        well.ColumnDefinitions().Append(column);
-        Controls::Border cell;
-        cell.CornerRadius(CornerRadiusHelper::FromUniformRadius(6));
-        cell.Height(24);
-        cell.Margin({i ? 2.0 : 0.0, 0, 0, 0});
-        cell.Background(Brush(s.on ? C().edge : 0));  // clear, not none: the whole cell takes the click
-        cell.BorderThickness({0, s.on ? 1.0 : 0.0, 0, 0});
-        cell.BorderBrush(Brush(C().hilite));
-        auto label = Text(s.label, 12, s.on ? C().text : C().faint, Medium());
-        label.HorizontalAlignment(HorizontalAlignment::Center);
-        label.VerticalAlignment(VerticalAlignment::Center);
-        if (!s.can) label.Opacity(0.5);
-        cell.Child(label);
-        SetTag(cell, s.tag);
-        Automation::AutomationProperties::SetName(cell, s.label);
-        if (!s.tip.empty()) Controls::ToolTipService::SetToolTip(cell, winrt::box_value(s.tip));
-        Controls::Grid::SetColumn(cell, (int)i);
-        well.Children().Append(cell);
+FrameworkElement Segments(std::vector<Segment> const& items) {
+    std::vector<std::wstring> names;
+    int selected = -1;
+    for (auto const& item : items) {
+        if (item.on) selected = int(names.size());
+        names.push_back(item.label);
     }
-    return well;
+    auto segment = ui::MakeSegment(folders::g_popup->popoverHandlers, L(), names, selected,
+                                   [items](int i) {
+                                       if (i >= 0 && size_t(i) < items.size() && items[i].can) PressChat(items[i].tag);
+                                   },
+                                   {.pad = 1});
+    for (size_t i = 0; i < items.size(); ++i) {
+        auto key = segment.s->keys[i];
+        key.IsEnabled(items[i].can);
+        if (!items[i].can) key.Opacity(0.5);
+        ui::SetTip(L(), key, items[i].tip.empty() ? items[i].label : items[i].tip);
+    }
+    return segment.root;
 }
 
-void DrawModelMenu(Controls::StackPanel const& pop) {
+ui::Menu ChatMenu(std::vector<ui::MenuItem> const& items, bool wrap = false) {
+    return ui::MakeMenu(folders::g_popup->popoverHandlers, L(), items,
+                        {.width = g_open->chatPanel.Width(), .wrap = wrap});
+}
+
+ui::Menu DrawModelMenu() {
     auto& c = *g_open->chat;
     // Claude | ChatGPT: the session's own lit; a new session picks.
     std::vector<Segment> apps;
     for (bool codex : {false, true}) {
         bool on = c.codex == codex, can = c.fresh || on;
-        apps.push_back({codex ? L"ChatGPT" : L"Claude",
-                        can && !on ? (codex ? L"platform|codex" : L"platform|claude") : L"none|",
-                        can ? L"" : L"이 세션의 앱은 바꿀 수 없습니다", on, can});
+        apps.push_back(
+            {codex ? L"ChatGPT" : L"Claude", can && !on ? (codex ? L"platform|codex" : L"platform|claude") : L"none|",
+             can ? L"" : Tr(L"이 세션의 앱은 바꿀 수 없습니다", L"Cannot switch apps for this session"), on, can});
     }
-    pop.Children().Append(Segments(apps, false));
-
-    pop.Children().Append(Caption(L"모델", 10));
+    std::vector<ui::MenuItem> choices{ui::MenuCaption(Tr(L"모델", L"Model"))};
     std::vector<std::pair<std::wstring, std::wstring>> models;  // id, label
     if (!c.codex) {
         for (auto const& m : ClaudeModels()) models.push_back({m.id, m.label});
     } else if (c.codexModels) {
         for (auto const& m : *c.codexModels) models.push_back({m.slug, m.name});
     }
-    if (models.empty()) {
-        auto none = Text(c.codex ? L"Codex 모델 목록을 읽는 중…" : L"", kSmallSize, C().dim);
+    for (auto const& [id, label] : models) {
+        choices.push_back(
+            {.words = label, .chosen = id == c.model, .action = [id = id] { PressChat(L"model|" + id); }});
+    }
+    auto menu = ChatMenu(choices);
+    auto pop = menu.root.Child().as<Controls::StackPanel>();
+    pop.Children().InsertAt(0, Segments(apps));
+    if (models.empty() && c.codex) {
+        auto none = Text(Tr(L"Codex 모델 목록을 읽는 중…", L"Loading Codex models…"), kSmallSize, C().dim);
         none.Margin({4, 0, 4, 4});
         pop.Children().Append(none);
-    }
-    for (auto const& [id, label] : models) {
-        bool current = id == c.model;
-        pop.Children().Append(MenuRow(L"model|" + id, Columns(nullptr, Text(label, kNameSize, C().text, Medium()), Check(current)), current));
     }
 
     // The levels as Bloom's segments, named; with none of them in use, the app's own.
     auto efforts = EffortsOf(c);
     bool known = std::ranges::find(efforts, c.effort, &Option::id) != efforts.end();
     FrameworkElement fallback{nullptr};
-    if (!known) fallback = Text(L"앱 기본값", kSmallSize, C().dim);
-    auto effortHead = Columns(nullptr, Caption(L"노력", 0), fallback);
+    if (!known) fallback = Text(Tr(L"앱 기본값", L"App default"), kSmallSize, C().dim);
+    auto effortHead = Columns(nullptr, Caption(Tr(L"노력", L"Effort"), 0), fallback);
     effortHead.Margin({0, 12, 4, 0});
     pop.Children().Append(effortHead);
     std::vector<Segment> levels;
     for (auto const& e : efforts) {
         levels.push_back({e.label, L"effort|" + e.id, L"", e.id == c.effort, true});
     }
-    pop.Children().Append(Segments(levels, true));
-    auto ends = Line(Text(L"빠르게", 10.5, C().faint), Text(L"똑똑하게", 10.5, C().faint));
-    ends.Margin({4, 3, 4, 2});
+    if (!levels.empty()) pop.Children().Append(Segments(levels));
+    auto ends = Line(Text(Tr(L"빠르게", L"Faster"), kSmallSize, C().faint),
+                     Text(Tr(L"똑똑하게", L"Smarter"), kSmallSize, C().faint));
+    ends.Margin({6, 4, 6, 2});
     pop.Children().Append(ends);
 
     if (!c.codex) {
+        auto label = Text(Tr(L"울트라코드", L"Ultracode"), kNameSize, C().text);
         Controls::StackPanel words;
-        words.Children().Append(Text(L"울트라코드", kNameSize, C().text, Medium()));
-        auto about = Text(L"에이전트 여럿이 더 깊게 일합니다 · 사용량이 많습니다", kSmallSize, C().faint);
+        words.Children().Append(label);
+        auto about = Text(Tr(L"에이전트 여럿이 더 깊게 일합니다. 사용량이 많습니다",
+                             L"Multiple agents work more deeply. Uses more of your limit"),
+                          kSmallSize, C().faint);
         about.TextWrapping(TextWrapping::Wrap);
         words.Children().Append(about);
-        auto row = MenuRow(L"ultra|", Columns(nullptr, words, Switch(c.ultracode == 1)), false);
+        auto toggle = ui::Switch(folders::g_popup->popoverHandlers, L(), Tones(), c.ultracode == 1,
+                                 [](bool) { PressChat(L"ultra|"); });
+        Automation::AutomationProperties::SetName(toggle, label.Text());
+        auto row = Line(words, toggle);
+        ui::OnClick(folders::g_popup->popoverHandlers, words, [] { PressChat(L"ultra|"); });
         row.Margin({0, 8, 0, 0});
         pop.Children().Append(row);
     }
+    return menu;
 }
 
-void DrawModeMenu(Controls::StackPanel const& pop) {
+ui::Menu DrawModeMenu() {
     auto& c = *g_open->chat;
-    pop.Children().Append(Caption(c.codex ? L"권한 (Codex)" : L"권한", 2));
+    std::vector<ui::MenuItem> choices{
+        ui::MenuCaption(c.codex ? Tr(L"Codex 권한", L"Codex permissions") : Tr(L"권한", L"Permissions"))};
     for (auto const& mode : Modes(c.codex)) {
-        bool current = mode.id == c.mode;
-        auto shield = Glyph(L"\xEA18", 14, ModeColor(mode));
-        shield.VerticalAlignment(VerticalAlignment::Top);
-        shield.Margin({0, 1, 9, 0});
-        Controls::StackPanel words;
-        words.Children().Append(Text(mode.label, kNameSize, C().text, Medium()));
-        auto about = Text(mode.about, kSmallSize, C().faint);
-        about.TextWrapping(TextWrapping::Wrap);
-        words.Children().Append(about);
-        pop.Children().Append(MenuRow(L"mode|" + mode.id, Columns(shield, words, Check(current)), current));
+        choices.push_back({.words = mode.label,
+                           .under = mode.about,
+                           .glyph = L"\xEA18",
+                           .chosen = mode.id == c.mode,
+                           .action = [id = mode.id] { PressChat(L"mode|" + id); }});
     }
+    return ChatMenu(choices, true);
 }
 
-void DrawFolderMenu(Controls::StackPanel const& pop) {
+ui::Menu DrawFolderMenu() {
     auto& o = *g_open;
-    auto& c = *o.chat;
-    pop.Children().Append(Caption(L"폴더", 2));
-    o.chatFolders = RecentFolders();
+    std::vector<ui::MenuItem> choices{ui::MenuCaption(Tr(L"폴더", L"Folder"))};
     for (size_t i = 0; i < o.chatFolders.size(); i++) {
         auto const& path = o.chatFolders[i];
-        bool current = app_drive::SameFolder(path, c.folder);
-        auto icon = Glyph(L"\xE8B7", 12, C().dim);
-        icon.VerticalAlignment(VerticalAlignment::Top);
-        icon.Margin({0, 2, 8, 0});
-        Controls::StackPanel words;
-        words.Children().Append(Text(FolderName(path), kNameSize, C().text, Medium()));
-        words.Children().Append(Text(path, kSmallSize, C().faint));
-        pop.Children().Append(MenuRow(L"folder|" + std::to_wstring(i), Columns(icon, words, Check(current)), current));
+        choices.push_back({.words = FolderName(path),
+                           .under = path,
+                           .glyph = L"\xE8B7",
+                           .chosen = app_drive::SameFolder(path, o.chat->folder),
+                           .action = [i] { PressChat(L"folder|" + std::to_wstring(i)); }});
     }
-    o.folderBox.Margin({0, 8, 0, 0});
-    pop.Children().Append(o.folderBox);
+    auto menu = ChatMenu(choices);
+    for (size_t i = 0; i < menu.rows.size(); ++i) ui::SetTip(L(), menu.rows[i], o.chatFolders[i]);
+    o.folderField.Margin({0, 8, 0, 0});
+    menu.root.Child().as<Controls::StackPanel>().Children().Append(o.folderField);
+    return menu;
 }
 
-void DrawOverlay() {
+// All that the open popover is drawn from, as one string to compare.
+std::wstring PopoverShows() {
+    auto const& o = *g_open;
+    auto const& c = *o.chat;
+    if (c.menu.empty()) return {};
+    std::wstring all = c.menu;
+    auto add = [&](std::wstring_view part) { all.append(1, L'\n').append(part); };
+    add(std::to_wstring(c.fresh) + std::to_wstring(c.codex) + std::to_wstring(c.ultracode));
+    for (auto const* part : {&c.model, &c.effort, &c.mode, &c.folder}) add(*part);
+    if (c.codexModels) {
+        for (auto const& m : *c.codexModels) add(m.slug);
+    }
+    if (c.menu == L"folder") {
+        for (auto const& folder : o.chatFolders) add(folder);
+    }
+    return all;
+}
+
+// The popover of the chip pressed. It is drawn with the rest of the panel, which is as often as the
+// conversation grows, so one that shows the same is only put in its place again; one that shows
+// something else now is made anew where it was scrolled to, the path box with the keys it had.
+// Those two take a layout: what is returned, if anything, does them after it.
+std::function<void()> DrawOverlay() {
     auto& o = *g_open;
     auto& c = *o.chat;
+    constexpr double kPad = 6;
+    // Just over the chips; one with more than fits there scrolls.
+    double below = 0;
+    try {
+        below = o.chatPanel.ActualHeight() - o.chatChips.TransformToVisual(o.chatPanel).TransformPoint({0, 0}).Y + 6;
+    } catch (...) {
+    }
+    below = std::max(0.0, below);
+    double room = o.chatPanel.ActualHeight() - below - 2 * kPad;
+    if (c.menu == L"folder") o.chatFolders = RecentFolders();
+    std::wstring shows = PopoverShows();
+    bool scrolls = room > 0 && o.popover.height > room;
+    if (shows == o.popover.shows && scrolls == bool(o.popover.scroll)) {
+        if (o.popover.place) o.popover.place.Margin({0, 0, 0, below});
+        if (o.popover.scroll) o.popover.scroll.MaxHeight(room);
+        return nullptr;
+    }
+    auto was = std::exchange(o.popover, {c.menu, shows});
+    bool again = was.menu == c.menu;
+    double down = again && was.scroll ? was.scroll.VerticalOffset() : 0;
+    bool typing = again && o.folderBox.FocusState() != FocusState::Unfocused;
+    int from = o.folderBox.SelectionStart(), marked = o.folderBox.SelectionLength();
+
     auto overlay = o.chatOverlay;
     // The path box is kept across popovers; it leaves the old one first.
-    if (auto parent = o.folderBox.Parent().try_as<Controls::Panel>()) {
+    if (auto parent = o.folderField.Parent().try_as<Controls::Panel>()) {
         uint32_t index;
-        if (parent.Children().IndexOf(o.folderBox, index)) parent.Children().RemoveAt(index);
+        if (parent.Children().IndexOf(o.folderField, index)) parent.Children().RemoveAt(index);
     }
+    if (folders::g_popup) folders::g_popup->popoverHandlers.clear();
     overlay.Children().Clear();
     if (c.menu.empty()) {
         overlay.Visibility(Visibility::Collapsed);
-        return;
+        return nullptr;
     }
     overlay.Visibility(Visibility::Visible);
     Controls::Border backdrop;  // a click beside the popover closes it
     backdrop.Background(Brush(0));
-    SetTag(backdrop, L"menu|close");
+    ui::OnClick(folders::g_popup->popoverHandlers, backdrop, [] { PressChat(L"menu|close"); });
     overlay.Children().Append(backdrop);
-    Controls::StackPanel pop;
-    pop.Spacing(1);
-    if (c.menu == L"model") DrawModelMenu(pop);
-    if (c.menu == L"mode") DrawModeMenu(pop);
-    if (c.menu == L"folder") DrawFolderMenu(pop);
-    Controls::Border card;
-    card.CornerRadius(CornerRadiusHelper::FromUniformRadius(12));
-    card.Background(Brush(o.dark ? 0xFF2E2E33 : 0xFFFFFFFF));
-    card.BorderThickness({1, 1, 1, 1});
-    card.BorderBrush(Brush(C().edge));
-    card.Padding({8, 8, 8, 8});
-    card.VerticalAlignment(VerticalAlignment::Bottom);
-    // Just over the chips.
-    double below = 0;
-    try {
-        below = o.chatPanel.ActualHeight() -
-                o.chatChips.TransformToVisual(o.chatPanel).TransformPoint({0, 0}).Y + 6;
-    } catch (...) {
+    auto menu = c.menu == L"model" ? DrawModelMenu() : c.menu == L"mode" ? DrawModeMenu() : DrawFolderMenu();
+    auto card = menu.root;
+    auto pop = card.Child().as<Controls::StackPanel>();
+    pop.Measure({float(o.chatPanel.Width() - 2 * kPad), std::numeric_limits<float>::infinity()});
+    o.popover.height = pop.DesiredSize().Height;
+    if (room > 0 && o.popover.height > room) {
+        card.Child(nullptr);
+        o.popover.scroll = ui::Scrolled(pop, room);
+        card.Child(o.popover.scroll);
     }
-    card.Margin({0, 0, 0, std::max(0.0, below)});
-    card.Child(pop);
-    SetTag(card, L"none|");
-    overlay.Children().Append(card);
+    // In a stack, which gives the card its content's height and not the panel's.
+    Controls::StackPanel place;
+    place.VerticalAlignment(VerticalAlignment::Bottom);
+    place.Margin({0, 0, 0, below});
+    place.Children().Append(card);
+    overlay.Children().Append(place);
+    o.popover.place = place;
+    return [menu, again, scroll = o.popover.scroll, box = o.folderBox, down, typing, from, marked] {
+        if (!again) menu.Focus();
+        if (scroll) scroll.ChangeView(nullptr, wf::IReference<double>(down), nullptr, true);
+        if (typing && box.Focus(FocusState::Programmatic)) box.Select(from, marked);
+    };
 }
 
 void T3Waits();
@@ -30062,18 +31103,27 @@ void RenderChat(bool said) {
     DrawChips();
     DrawStatus();
     DrawSendButton();
-    DrawOverlay();
+    // Over the chips as they stand now, which may have taken another row.
+    if (!c.menu.empty() && !Settle(L"chat menu")) return;
+    auto settled = DrawOverlay();
     if (!Settle(L"chat")) return;
+    if (settled) settled();
     if (down) o.chatScroll.ChangeView(nullptr, wf::IReference<double>(o.chatScroll.ScrollableHeight()), nullptr, true);
 }
 
-// Under the pointer: only what lights.
-void HoverChat() {
+// What the pointer left and what it came to, by their tags (`from`, `to`), as they are now: only
+// their fills, as a plate's shadows are pictures.
+void HoverChat(std::wstring const& from, std::wstring const& to) {
     if (!Ours() || !g_open->chat) return;
-    DrawChatHead();
-    DrawChips();
-    DrawSendButton();
-    for (auto const& [tag, row] : g_open->pickRows) row.Background(Brush(g_open->chatHover == tag ? C().hover : 0));
+    auto& o = *g_open;
+    auto either = [&](std::wstring_view tag) { return tag == from || tag == to; };
+    if (either(L"chat|send") || either(L"chat|stop")) DrawSendButton();
+    for (auto const& chip : o.chipPlates) {
+        if (either(chip.tag)) chip.plate.Paint(ChipFill(chip));
+    }
+    for (auto const& it : o.pickRows) {
+        if (either(it.tag)) it.row.Background(Brush(o.chatHover == it.tag ? it.lit : it.plane));
+    }
 }
 
 // ---- reading and driving -------------------------------------------------------------------
@@ -30096,7 +31146,7 @@ void MoreIfShort() {
 void LookChat() {
     if (!Ours() || !g_open->chat || g_open->chat->logPath.empty() || g_chatLooking.exchange(true)) return;
     auto& c = *g_open->chat;
-    folders::StartJob([path = c.logPath, codex = c.codex, generation = c.generation] {
+    folders::StartJob([path = c.logPath, codex = c.codex, generation = c.generation, empty = !c.said] {
         std::shared_ptr<const ai_sessions::Talk> talk;
         bool first = false;
         try {
@@ -30108,7 +31158,9 @@ void LookChat() {
                 g_conversation.source = source;
             }
             first = !g_conversation.started;
-            if (ai_sessions::Update(g_conversation)) talk = ai_sessions::TalkOf(g_conversation);
+            bool grown = ai_sessions::Update(g_conversation);
+            // A chat with no text yet also gets what an earlier chat of this session has read.
+            if (grown || (empty && g_conversation.started)) talk = ai_sessions::TalkOf(g_conversation);
         } catch (...) {
             Wh_Log(L"Chat read failed: %08X", winrt::to_hresult());
         }
@@ -30192,7 +31244,8 @@ void ReadOutput(std::wstring const& id) {
             }
             result = std::make_shared<const ai_sessions::Result>(ai_sessions::ReadResult(path, ChatSource(codex), id, place));
         } catch (...) {
-            result = std::make_shared<const ai_sessions::Result>(ai_sessions::Result{L"결과를 읽지 못했습니다", true});
+            result = std::make_shared<const ai_sessions::Result>(
+                ai_sessions::Result{Tr(L"결과를 읽지 못했습니다", L"Could not read the result"), true});
         }
         core::Post([result, generation, id] {
             core::Guard(L"Usage chat output", [&] {
@@ -30265,7 +31318,7 @@ void RunDrive(std::function<std::wstring()> work,
             try {
                 error = work();
             } catch (...) {
-                error = L"앱을 조작하는 중 오류가 발생했습니다";
+                error = Tr(L"앱을 조작하는 중 오류가 발생했습니다", L"Something went wrong while controlling the app");
                 Wh_Log(L"Chat drive failed: %08X", winrt::to_hresult());
             }
         }
@@ -30350,13 +31403,13 @@ app_drive::Labels LabelsOf(Chat const& c, app_drive::Change what, std::wstring c
 std::wstring ChangeWords(app_drive::Change what) {
     switch (what) {
         case app_drive::Change::kModel:
-            return L"모델을";
+            return Tr(L"모델을", L"model");
         case app_drive::Change::kEffort:
-            return L"노력을";
+            return Tr(L"노력을", L"effort");
         case app_drive::Change::kMode:
-            return L"권한을";
+            return Tr(L"권한을", L"permissions");
         default:
-            return L"울트라코드를";
+            return Tr(L"울트라코드를", L"Ultracode");
     }
 }
 
@@ -30371,14 +31424,16 @@ void PickIn(app_drive::Change what, std::wstring const& value) {
         return;
     }
     if (!c.cannot.empty()) return SetStatus(c.cannot, 2);
-    if (c.t3) return SetStatus(L"T3 세션은 여기서 바꿀 수 없습니다", 2);
-    if (c.busy) return SetStatus(L"이전 작업이 끝나면 다시 눌러 주세요", 2);
+    if (c.t3) return SetStatus(Tr(L"T3 세션은 여기서 바꿀 수 없습니다", L"Cannot change T3 sessions here"), 2);
+    if (c.busy)
+        return SetStatus(
+            Tr(L"이전 작업이 끝나면 다시 누르세요", L"Wait for the previous action to finish, then try again"), 2);
     int index = -1;
     app_drive::Labels labels = LabelsOf(c, what, value, index);
     bool on = value == L"on";
     std::wstring words = ChangeWords(what);
     if (what == app_drive::Change::kMode) c.menu.clear();
-    SetStatus(words + L" 앱에서 바꾸는 중…", 0);
+    SetStatus(Tr(L"{0} 앱에서 바꾸는 중…", L"Changing {0} in the app…", words), 0);
     RunDrive(
         [codex = c.codex, title = c.title, appTitle = c.appTitle, record = c.record, what, labels, index, on] {
             return codex ? app_drive::ChangeCodex(title, what, labels, index)
@@ -30387,7 +31442,9 @@ void PickIn(app_drive::Change what, std::wstring const& value) {
         [what, value, words](Chat& c, std::wstring const& error) {
             if (!error.empty()) return SetStatus(error, 2);
             ApplyChange(c, what, value);
-            SetStatus(words + L" 바꿨어요 · 다음 메시지부터", 1);
+            SetStatus(
+                Tr(L"{0} 바꿨습니다. 다음 메시지부터 적용됩니다", L"Updated {0}. Applies from the next message", words),
+                1);
         });
 }
 
@@ -30445,6 +31502,7 @@ void DropT3Question(Chat& c) {
     c.t3Questions.reset();
     c.t3RequestId.clear();
     c.t3Picks.clear();
+    c.questionPage = 0;
 }
 
 bool SameQuestion(const T3Question& a, const T3Question& b) {
@@ -30486,7 +31544,7 @@ void PressStop() {
     auto& c = *g_open->chat;
     uint64_t now = GetTickCount64();
     if (c.t3StopAt && now - c.t3StopAt < kT3StopWaitMs) return;
-    if (!StopT3()) return SetStatus(L"중단하지 못했습니다", 2);
+    if (!StopT3()) return SetStatus(Tr(L"중단하지 못했습니다", L"Could not stop"), 2);
     c.t3StopAt = now;
     SetStatus(L"", 0);
     ArmT3Timer();
@@ -30495,7 +31553,9 @@ void PressStop() {
 // Bloom could not stop it: 정지 can be pressed again.
 void T3NotStopped(Chat& c, std::wstring const& why) {
     c.t3StopAt = 0;
-    SetStatus(why == L"t3-off" ? L"T3가 꺼져 있어 중단하지 못했습니다" : L"중단하지 못했습니다", 2);
+    SetStatus(why == L"t3-off" ? Tr(L"T3가 꺼져 있어 중단하지 못했습니다", L"Could not stop because T3 is not running")
+                               : Tr(L"중단하지 못했습니다", L"Could not stop"),
+              2);
 }
 
 // A choice of the T3 question picked (`q.k`): one of a question's, or any of a
@@ -30512,6 +31572,13 @@ void PickT3(std::wstring const& value) {
     auto at = std::ranges::find(picks, k);
     if (!questions[q].multi) {
         picks = {k};
+        // On to the next one without a choice, after it, else before it. With none left it stays.
+        for (size_t i = 1; i < questions.size(); i++) {
+            size_t next = (q + i) % questions.size();
+            if (!c.t3Picks[next].empty()) continue;
+            c.questionPage = next;
+            break;
+        }
     } else if (at == picks.end()) {
         picks.push_back(k);
     } else {
@@ -30528,12 +31595,15 @@ void T3Can(Chat& c, bool say, bool stop) {
 }
 
 PCWSTR T3SendError(std::wstring const& word) {
-    if (word == L"t3-off") return L"T3가 꺼져 있어 보내지 못했습니다";
-    if (word == L"no-thread") return L"T3에서 이 세션을 찾을 수 없습니다";
-    if (word == L"bloom") return L"Bloom에 연결되지 않아 보내지 못했습니다";
-    if (word == L"no-question") return L"이미 종료된 질문입니다";
-    if (word == L"question-changed") return L"질문이 바뀌었습니다. 내용을 확인한 뒤 다시 보내세요";
-    return L"보내지 못했어요";
+    if (word == L"t3-off") return Tr(L"T3가 꺼져 있어 보내지 못했습니다", L"Could not send because T3 is not running");
+    if (word == L"no-thread") return Tr(L"T3에서 이 세션을 찾을 수 없습니다", L"Could not find this session in T3");
+    if (word == L"bloom")
+        return Tr(L"Bloom에 연결되지 않아 보내지 못했습니다", L"Could not send because Bloom is not connected");
+    if (word == L"no-question") return Tr(L"이미 종료된 질문입니다", L"This question has already ended");
+    if (word == L"question-changed")
+        return Tr(L"질문이 바뀌었습니다. 내용을 확인한 뒤 다시 보내세요",
+                  L"The question changed. Check your reply and send it again");
+    return Tr(L"보내지 못했습니다", L"Could not send");
 }
 
 // A send may finish in another tab. Settle its saved draft first; touch the text box only for that
@@ -30549,10 +31619,10 @@ void T3Said(std::shared_ptr<ChatSend> sent, bool ok, std::wstring const& word) {
             c.t3DraftRequest.clear();
             g_open->chatBox.Text(L"");
         }
-        SetStatus(word == L"answered"  ? L"질문에 답변했습니다"
-                  : word == L"steered" ? L"현재 턴에 전달했습니다"
-                  : word == L"started" ? L"보냈습니다"
-                                       : L"다음 턴으로 보냈습니다",
+        SetStatus(word == L"answered"  ? Tr(L"질문에 답변했습니다", L"Answered the question")
+                  : word == L"steered" ? Tr(L"현재 턴에 전달했습니다", L"Sent to the current turn")
+                  : word == L"started" ? Tr(L"보냈습니다", L"Sent")
+                                       : Tr(L"다음 턴으로 보냈습니다", L"Queued for the next turn"),
                   1);
     } else {
         if (!c.t3AskedFor.empty() && word != L"bloom" && !AskT3Question()) {
@@ -30573,13 +31643,15 @@ void SayT3(std::wstring const& text) {
     auto& c = *g_open->chat;
     if (text.empty() && !(T3Asking(c) && T3Picked(c))) return;
     if (auto it = g_t3Sends.find(c.t3Id); it != g_t3Sends.end() && (!g_t3Tagged || !it->second.expired()))
-        return SetStatus(L"이전 메시지를 보내는 중입니다", 2);
+        return SetStatus(Tr(L"이전 메시지를 보내는 중입니다", L"Still sending the previous message"), 2);
     if (CheckingQuestion(c)) return;
     if (!c.t3DraftRequest.empty() && c.t3DraftRequest != DraftQuestion(c)) {
         c.reviewDraft = true;
         return SetStatus(T3SendError(T3Asking(c) ? L"question-changed" : L"no-question"), 2);
     }
-    if (text.size() > kT3SayMax) return SetStatus(L"한 번에 20000자까지 보낼 수 있습니다", 2);
+    if (text.size() > kT3SayMax)
+        return SetStatus(Tr(L"한 번에 20,000자까지 보낼 수 있습니다", L"You can send up to 20,000 characters at once"),
+                         2);
     std::wstring picks;
     if (T3Asking(c)) {
         if (!text.empty()) c.t3DraftRequest = DraftQuestion(c);
@@ -30598,7 +31670,7 @@ void SayT3(std::wstring const& text) {
     sent->session = c.t3Id;
     sent->request = c.t3RequestId;
     sent->at = GetTickCount64();
-    SetStatus(L"보내는 중…", 0);
+    SetStatus(Tr(L"보내는 중…", L"Sending…"), 0);
     if (!t3_link::Send(L"{\"t\":\"say\",\"session\":" + bloom_link::Quote(c.t3Id) + L",\"text\":" +
                        bloom_link::Quote(text) + picks + T3Operation(sent->id) + L"}")) {
         return T3Said(sent, false, L"bloom");
@@ -30730,6 +31802,7 @@ void T3Heard(std::wstring const& line) {
         c.t3RequestId = questions.empty() ? L"" : request;
         if (!kept) {
             c.t3Picks.assign(questions.size(), {});
+            c.questionPage = 0;
             if (!questions.empty() && c.tone != 2) SetStatus(L"", 0);
         }
         if (questions.empty()) c.t3Picks.clear();
@@ -30747,17 +31820,18 @@ void Send() {
     auto& c = *o.chat;
     std::wstring text = ai_sessions::Tidy(std::wstring(o.chatBox.Text()));
     if (c.sending) {
-        SetStatus(L"이전 메시지를 보내는 중입니다", 2);
+        SetStatus(Tr(L"이전 메시지를 보내는 중입니다", L"Still sending the previous message"), 2);
     } else if (c.t3) {
         SayT3(text);  // with no words, the picks of a question that waits
     } else if (text.empty()) {
         return;
     } else if (c.busy) {
-        SetStatus(L"이전 작업이 끝나면 다시 보내 주세요", 2);
+        SetStatus(Tr(L"이전 작업이 끝나면 다시 보내세요", L"Wait for the previous action to finish, then send again"),
+                  2);
     } else if (!c.cannot.empty()) {
         SetStatus(c.cannot, 2);
     } else if (c.fresh && c.folder.empty()) {
-        SetStatus(L"먼저 폴더를 골라 주세요", 2);
+        SetStatus(Tr(L"먼저 폴더를 고르세요", L"Choose a folder first"), 2);
         c.menu = L"folder";
     } else if (c.fresh) {
         app_drive::NewSession s;
@@ -30772,7 +31846,7 @@ void Send() {
         if (!c.effort.empty()) s.effort = LabelsOf(c, app_drive::Change::kEffort, c.effort, s.effortIndex);
         if (!c.mode.empty()) s.mode = LabelsOf(c, app_drive::Change::kMode, c.mode, index);
         s.ultracode = c.codex ? -1 : c.ultracode;
-        SetStatus(L"새 세션을 여는 중…", 0);
+        SetStatus(Tr(L"새 세션을 여는 중…", L"Opening a new session…"), 0);
         RunDrive(
             [s, codex = c.codex, step = StepTeller(c.generation)] {
                 return codex ? app_drive::StartCodex(s, step) : app_drive::StartClaude(s, step);
@@ -30780,11 +31854,13 @@ void Send() {
             [text](Chat&, std::wstring const& error) {
                 if (!error.empty()) return SetStatus(error, 2);
                 if (ai_sessions::Tidy(std::wstring(g_open->chatBox.Text())) == text) g_open->chatBox.Text(L"");
-                SetStatus(L"새 세션을 시작했습니다 · 앱에서 이어 갑니다", 1);
+                SetStatus(
+                    Tr(L"새 세션을 시작했습니다. 앱에서 이어 갑니다", L"Started a new session. Continue in the app"),
+                    1);
             },
             text);
     } else {
-        SetStatus(L"보내는 중…", 0);
+        SetStatus(Tr(L"보내는 중…", L"Sending…"), 0);
         RunDrive(
             [codex = c.codex, title = c.title, appTitle = c.appTitle, record = c.record, text] {
                 return codex ? app_drive::SendCodex(title, text) : app_drive::SendClaude(appTitle, record, text);
@@ -30792,7 +31868,7 @@ void Send() {
             [text](Chat&, std::wstring const& error) {
                 if (!error.empty()) return SetStatus(error, 2);
                 if (ai_sessions::Tidy(std::wstring(g_open->chatBox.Text())) == text) g_open->chatBox.Text(L"");
-                SetStatus(L"보냈습니다", 1);
+                SetStatus(Tr(L"보냈습니다", L"Sent"), 1);
             },
             text);
     }
@@ -30851,7 +31927,7 @@ void Span(FrameworkElement const& anchor) {
 // the taskbar. Beside a side taskbar the side toward it stays so too (its spare is 0).
 Thickness RoomPadding(bool wide) {
     auto const& o = *g_open;
-    double room = folders::kShadowRoom, full = kChatGap + kChatWidth;
+    double room = o.shadowSide, full = kChatGap + kChatWidth;
     Thickness now = o.room.Padding();
     Thickness to = !wide ? Thickness{room + o.spareLeft, now.Top, room + o.spareRight, now.Bottom}
                          : Thickness{room + o.spareLeft - o.slide, now.Top,
@@ -30876,10 +31952,9 @@ void Widened(uint32_t run) {
     auto column = Hosting::ElementCompositionPreview::GetElementVisual(o.chatColumn);
     column.StopAnimation(L"Opacity");
     column.Opacity(1);
-    o.lift.StopAnimation(L"Offset");
-    o.lift.StopAnimation(L"Size");
-    o.lift.Offset({float(kLiftInset), float(kLiftInset), 0});
-    o.lift.Size(LiftSize(was > 0 ? narrow + full : narrow, o.shell.ActualHeight()));
+    o.lift.root.StopAnimation(L"Offset");
+    o.lift.root.Offset({0, 0, 0});
+    o.lift.Fit({float(was > 0 ? narrow + full : narrow), float(o.shell.ActualHeight())});
     if (was < 0) {
         o.chatColumn.Width(0);
         o.room.Padding(RoomPadding(false));
@@ -30898,15 +31973,35 @@ void Widened(uint32_t run) {
 // holds it, and drawn from one end to the other, sliding from where it was, clipped on
 // its right side, its shadow following. A turn midway carries on from where it is.
 void Widen(bool open) {
-    if (!Ours() || !g_open->chatColumn || !g_open->room || !g_open->shell || !g_open->lift) return;
+    if (!Ours() || !g_open->chatColumn || !g_open->room || !g_open->shell || !g_open->lift.root) return;
     auto& o = *g_open;
+    if (o.chatOver) {
+        if (std::isnan(o.chatPanel.Height())) {  // as tall as the details, which were not laid out yet
+            o.body.Measure({float(Width()), std::numeric_limits<float>::infinity()});
+            o.chatPanel.Height(o.body.DesiredSize().Height);
+        }
+        o.widenTo = open ? Width() : 0;
+        o.chatColumn.Width(o.widenTo);
+        o.body.Visibility(open ? Visibility::Collapsed : Visibility::Visible);
+        if (!open) {
+            o.chat.reset();
+            ForgetChat();
+        }
+        return;
+    }
     int to = open ? 1 : -1;
     double full = kChatGap + kChatWidth, now = o.chatColumn.Width();
     if (std::isnan(now)) now = 0;
+    bool moves = bloom::Moves();
+    if (!moves && o.widening) {
+        o.widening = to;
+        o.widenTo = open ? full : 0;
+        return Widened(o.widenRun);
+    }
     if (o.widening == to || (!o.widening && now == (open ? full : 0))) return;
     o.widenTo = open ? full : 0;
     double height = o.shell.ActualHeight(), narrow = o.shell.ActualWidth() - now, wide = narrow + full;
-    if (height <= 0 || narrow <= 0) {  // not laid out yet: at once
+    if (!moves || height <= 0 || narrow <= 0) {
         o.chatColumn.Width(o.widenTo);
         o.room.Padding(RoomPadding(open));
         if (!open) {
@@ -30924,7 +32019,7 @@ void Widen(bool open) {
     auto shell = Hosting::ElementCompositionPreview::GetElementVisual(o.shell);
     auto column = Hosting::ElementCompositionPreview::GetElementVisual(o.chatColumn);
     auto c = shell.Compositor();
-    float r = float(kPopupRadius), h = float(height), slack = 40;  // the clip's left side, out of sight
+    float r = L().corner.panel, h = float(height), slack = 40;  // the clip's left side, out of sight
     float slide = float(o.slide);
     if (fromRest) {
         Hosting::ElementCompositionPreview::SetIsTranslationEnabled(o.shell, true);
@@ -30934,13 +32029,13 @@ void Widen(bool open) {
         o.clipShape.Offset({-slack, 0});
         o.clipShape.Size({float(open ? narrow : wide) + slack, h});
         shell.Clip(c.CreateGeometricClip(o.clipShape));
-        o.lift.Offset({(open ? slide : 0) + float(kLiftInset), float(kLiftInset), 0});
-        o.lift.Size(LiftSize(open ? narrow : wide, h));
+        o.lift.root.Offset({open ? slide : 0, 0, 0});
+        o.lift.Fit({float(open ? narrow : wide), h});
         if (open) column.Opacity(0);
     }
 
-    auto ease = c.CreateCubicBezierEasingFunction({0.2f, 0}, {0, 1});
-    wf::TimeSpan length = std::chrono::milliseconds(open ? kWidenMs : kNarrowMs);
+    auto ease = c.CreateCubicBezierEasingFunction({1.f / 3, 1}, {2.f / 3, 1});
+    wf::TimeSpan length = std::chrono::milliseconds(bloom::motion::kEnterMs);
     auto batch = c.CreateScopedBatch(comp::CompositionBatchTypes::Animation);
     auto vector3 = [&](wf::Numerics::float3 v) {
         auto a = c.CreateVector3KeyFrameAnimation();
@@ -30958,8 +32053,11 @@ void Widen(bool open) {
     };
     float ends = open ? 0 : slide;
     shell.StartAnimation(L"Translation", vector3({ends, 0, 0}));
-    o.lift.StartAnimation(L"Offset", vector3({ends + float(kLiftInset), float(kLiftInset), 0}));
-    o.lift.StartAnimation(L"Size", vector2(LiftSize(open ? wide : narrow, h)));
+    o.lift.root.StartAnimation(L"Offset", vector3({ends, 0, 0}));
+    o.lift.Each({float(open ? wide : narrow), h},
+                [&](comp::CompositionObject const& object, PCWSTR property, wf::Numerics::float2 size) {
+                    object.StartAnimation(property, vector2(size));
+                });
     // Past the right side when wide, so the bubble's own corners show as it ends.
     o.clipShape.StartAnimation(L"Size", vector2({float(open ? wide + r : narrow) + slack, h}));
     auto fade = c.CreateScalarKeyFrameAnimation();
@@ -31003,14 +32101,19 @@ void OpenChat(ai_sessions::Row const* r) {
         c.ultracode = r->ultracode;
         bool outside = c.codex ? !ai_sessions::InCodexApp(c.logPath, r->t3Codex) : c.record.empty();
         if (outside) {
-            c.cannot = c.codex ? L"Codex 앱의 세션이 아니라 여기서는 보낼 수 없습니다"
-                               : L"Claude 앱의 세션이 아니라(터미널 등) 여기서는 보낼 수 없습니다";
+            c.cannot =
+                c.codex ? Tr(L"Codex 앱의 세션이 아니라 여기서는 보낼 수 없습니다",
+                             L"Cannot send here because this is not a Codex app session")
+                        : Tr(L"Claude 앱의 세션이 아니라 여기서는 보낼 수 없습니다 (터미널 등)",
+                             L"Cannot send here because this is not a Claude app session (such as a terminal session)");
             // It may be a T3 Code thread's, which Bloom tells.
             c.t3Id = r->sessionId;
             c.notHere = c.cannot;
         } else if (c.appTitle.empty()) {
-            c.cannot = c.codex ? L"스레드 제목이 없어 Codex 앱에서 찾을 수 없습니다"
-                               : L"제목이 아직 없어 Claude 앱에서 세션을 찾을 수 없습니다";
+            c.cannot = c.codex ? Tr(L"스레드 제목이 없어 Codex 앱에서 찾을 수 없습니다",
+                                    L"Cannot find this thread in the Codex app because it has no title")
+                               : Tr(L"제목이 아직 없어 Claude 앱에서 세션을 찾을 수 없습니다",
+                                    L"Cannot find this session in the Claude app because it has no title yet");
         }
     } else {
         c.fresh = true;
@@ -31092,33 +32195,21 @@ void ChatAct(std::wstring const& tag) {
     RenderChat(false);
 }
 
-// One set of pointer handlers on the panel, as on the list.
+// Buttons take their own clicks. The panel tracks hover over the current views by tag.
 void WatchChat(Controls::Grid const& panel) {
     if (!folders::g_popup) return;
     auto& p = *folders::g_popup;
-    folders::Keep(p, panel.PointerPressed(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
-        core::Guard(L"Usage chat press", [&] {
-            if (Ours() && e.GetCurrentPoint(nullptr).Properties().IsLeftButtonPressed()) {
-                g_open->chatPressed = TagAt(e.OriginalSource());
-            }
-        });
-    }));
-    folders::Keep(p, panel.PointerReleased(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
-        core::Guard(L"Usage chat release", [&] {
-            if (!Ours()) return;
-            std::wstring tag = TagAt(e.OriginalSource());
-            bool same = !tag.empty() && tag == g_open->chatPressed;
-            g_open->chatPressed.clear();
-            if (same && g_open->chat)
-                core::Post([tag, generation = g_open->chat->generation] {
-                    if (CurrentChat(generation)) ChatAct(tag);
-                });
-        });
+    folders::Keep(p, panel.KeyDown(winrt::auto_revoke, [](auto&&, Input::KeyRoutedEventArgs const& e) {
+        if (e.Key() == winrt::Windows::System::VirtualKey::Escape && Ours() && g_open->chat &&
+            !g_open->chat->menu.empty()) {
+            e.Handled(true);
+            PressChat(L"menu|close");
+        }
     }));
     auto hover = [](std::wstring tag) {
         if (!Ours() || tag == g_open->chatHover) return;
-        g_open->chatHover = std::move(tag);
-        core::Post([] { core::Guard(L"Usage chat hover", [] { HoverChat(); }); });
+        auto from = std::exchange(g_open->chatHover, tag);
+        core::Post([from, tag] { core::Guard(L"Usage chat hover", [&] { HoverChat(from, tag); }); });
     };
     folders::Keep(p, panel.PointerMoved(winrt::auto_revoke, [hover](auto&&, Input::PointerRoutedEventArgs const& e) {
         core::Guard(L"Usage chat move", [&] { hover(TagAt(e.OriginalSource())); });
@@ -31128,41 +32219,45 @@ void WatchChat(Controls::Grid const& panel) {
     }));
 }
 
-Controls::TextBox ChatTextBox(PCWSTR placeholder, PCWSTR name) {
-    Controls::TextBox box;
-    box.FontSize(12.5);
-    box.FontFamily(Media::FontFamily{kFont});
+constexpr double kFieldHeight = 36;
+
+// `box` in the look's field, with a line round it while it is typed in.
+Controls::Grid ChatField(folders::Popup& p, Controls::TextBox const& box, PCWSTR placeholder, PCWSTR name) {
+    double corner = bloom::Corner(L(), float(kFieldHeight));
+    ui::BareTextBox(box, L(), Tones(), 14);
+    box.FontFamily(Font());
     box.PlaceholderText(placeholder);
-    box.CornerRadius(CornerRadiusHelper::FromUniformRadius(10));
-    box.BorderThickness({1, 1, 1, 1});
-    box.Padding({10, 7, 10, 7});
-    box.MinHeight(34);
-    box.SelectionHighlightColor(Brush(C().accent));
-    folders::SetBrushes(box, {{L"TextControlBackground", C().tile},
-                              {L"TextControlBackgroundPointerOver", C().hover},
-                              {L"TextControlBackgroundFocused", C().tile},
-                              {L"TextControlBorderBrush", 0},
-                              {L"TextControlBorderBrushPointerOver", 0},
-                              {L"TextControlBorderBrushFocused", C().accent},
-                              {L"TextControlForeground", C().text},
-                              {L"TextControlForegroundPointerOver", C().text},
-                              {L"TextControlForegroundFocused", C().text},
-                              {L"TextControlPlaceholderForeground", C().faint},
-                              {L"TextControlPlaceholderForegroundPointerOver", C().faint},
-                              {L"TextControlPlaceholderForegroundFocused", C().faint}});
+    box.PlaceholderForeground(ui::Brush(OnPlaneColors(L().field.fill).faint));
+    box.Padding({13, 8, 13, 8});  // the whole field takes the pointer
+    box.MinHeight(kFieldHeight);
+    box.VerticalAlignment(VerticalAlignment::Stretch);
     Automation::AutomationProperties::SetName(box, name);
-    return box;
+    Controls::Border edge;
+    edge.CornerRadius(ui::Round(corner));
+    edge.BorderThickness({1, 1, 1, 1});
+    edge.BorderBrush(Brush(bloom::Faded(L().text, 0.25)));
+    edge.IsHitTestVisible(false);
+    edge.Visibility(Visibility::Collapsed);
+    auto field = ui::MakePlate(L().field, corner, -kFieldHeight, -kFieldHeight).root;
+    field.Children().Append(box);
+    field.Children().Append(edge);
+    folders::Keep(p,
+                  box.GotFocus(winrt::auto_revoke, [edge](auto&&, auto&&) { edge.Visibility(Visibility::Visible); }));
+    folders::Keep(
+        p, box.LostFocus(winrt::auto_revoke, [edge](auto&&, auto&&) { edge.Visibility(Visibility::Collapsed); }));
+    return field;
 }
 
 // The panel, made with the popup at no width.
 Controls::Grid BuildChat(folders::Popup& p) {
+    OnPanel bare;
     auto& o = *g_open;
     Controls::Grid column;
     column.Width(0);
     column.HorizontalAlignment(HorizontalAlignment::Left);
     Controls::Grid panel;
-    panel.Width(kChatWidth);
-    panel.Margin({kChatGap, 0, 0, 0});
+    panel.Width(o.chatOver ? Width() : kChatWidth);
+    panel.Margin({o.chatOver ? 0 : kChatGap, 0, 0, 0});
     panel.HorizontalAlignment(HorizontalAlignment::Left);
     panel.VerticalAlignment(VerticalAlignment::Top);
     panel.Background(Brush(0));
@@ -31176,8 +32271,9 @@ Controls::Grid BuildChat(folders::Popup& p) {
         panel.Children().Append(e);
     };
 
+    const double in = Inset();
     Controls::StackPanel head;
-    head.Margin({2, 0, 0, 0});
+    head.Margin({in, L().size.overHead - Padding(), 0, 0});
     put(head, 0);
 
     Controls::StackPanel said;
@@ -31187,7 +32283,7 @@ Controls::Grid BuildChat(folders::Popup& p) {
     scroll.VerticalScrollBarVisibility(Controls::ScrollBarVisibility::Auto);
     scroll.HorizontalScrollBarVisibility(Controls::ScrollBarVisibility::Disabled);
     scroll.Content(said);
-    auto card = Surface(scroll, C().card, kCardRadius, {0, 0, 0, 0});
+    auto card = Card(scroll, {}, true);
     card.Margin({0, 10, 0, 0});
     put(card, 1);
 
@@ -31197,18 +32293,18 @@ Controls::Grid BuildChat(folders::Popup& p) {
     input.ColumnDefinitions().Append(grow);
     input.ColumnDefinitions().Append(end);
     input.Margin({0, 8, 0, 0});
-    auto box = ChatTextBox(L"메시지 (Enter 보내기 · Shift+Enter 줄바꿈)", L"보낼 메시지");
+    Controls::TextBox box, folderBox;
+    auto field = ChatField(p, box, Tr(L"메시지", L"Message"), Tr(L"보낼 메시지", L"Message to send"));
     box.AcceptsReturn(true);
     box.TextWrapping(TextWrapping::Wrap);
     box.MaxHeight(110);
-    input.Children().Append(box);
-    Controls::Border send;
-    send.Width(34);
-    send.Height(34);
-    send.Margin({6, 0, 0, 0});
-    send.VerticalAlignment(VerticalAlignment::Bottom);
-    send.CornerRadius(CornerRadiusHelper::FromUniformRadius(10));
-    auto arrow = Glyph(L"\xE724", 13, C().faint);
+    input.Children().Append(field);
+    // The send button: a control's plate, or the main button's with something to send.
+    double round = bloom::Corner(L(), float(kFieldHeight));
+    o.sendIdle = ui::MakePlate(L().piece, round, kFieldHeight, kFieldHeight);
+    o.sendReady = ui::MakePlate(Tones().main, round, kFieldHeight, kFieldHeight);
+    Controls::Grid face;
+    auto arrow = Glyph(L"\xE724", 13, C().dim);
     arrow.HorizontalAlignment(HorizontalAlignment::Center);
     Controls::Border square;  // 정지, for a T3 chat's working session
     square.Width(10);
@@ -31217,12 +32313,19 @@ Controls::Grid BuildChat(folders::Popup& p) {
     square.HorizontalAlignment(HorizontalAlignment::Center);
     square.VerticalAlignment(VerticalAlignment::Center);
     square.Visibility(Visibility::Collapsed);
-    Controls::Grid marks;
-    marks.Children().Append(arrow);
-    marks.Children().Append(square);
-    send.Child(marks);
+    for (UIElement const& part : std::initializer_list<UIElement>{o.sendIdle.root, o.sendReady.root, arrow, square}) {
+        face.Children().Append(part);
+    }
+    auto send = ui::impl::Plain<Controls::Button>(p.handlers, L(), face, round);
+    send.Width(kFieldHeight);
+    send.Height(kFieldHeight);
+    send.Margin({8, 0, 0, 0});
+    send.VerticalAlignment(VerticalAlignment::Bottom);
     SetTag(send, L"chat|send");
-    Automation::AutomationProperties::SetName(send, L"보내기");
+    ui::OnClick(p.handlers, send, [weak = winrt::make_weak(send)] {
+        if (auto key = weak.get()) PressChat(std::wstring(winrt::unbox_value_or<winrt::hstring>(key.Tag(), L"")));
+    });
+    Automation::AutomationProperties::SetName(send, Tr(L"보내기", L"Send"));
     Controls::Grid::SetColumn(send, 1);
     input.Children().Append(send);
     put(input, 2);
@@ -31234,7 +32337,7 @@ Controls::Grid BuildChat(folders::Popup& p) {
     under.ColumnDefinitions().Append(chipsColumn);
     under.ColumnDefinitions().Append(meterColumn);
     Controls::StackPanel chips;
-    chips.Orientation(Controls::Orientation::Horizontal);
+    chips.Spacing(6);
     under.Children().Append(chips);
     Controls::Border meter;
     meter.VerticalAlignment(VerticalAlignment::Center);
@@ -31246,11 +32349,12 @@ Controls::Grid BuildChat(folders::Popup& p) {
     auto status = Text(L"", kSmallSize, C().dim);
     status.TextWrapping(TextWrapping::Wrap);
     status.MaxLines(3);
-    status.Margin({2, 7, 2, 0});
+    status.Margin({in, 7, 2, 0});
     put(status, 4);
 
-    auto fine = Text(L"앱 화면의 입력창에 대신 넣어 보냅니다 · 실험 기능", 10.5, C().faint);
-    fine.Margin({2, 4, 2, 0});
+    auto fine = Text(L"", kSmallSize, C().faint);
+    fine.TextWrapping(TextWrapping::Wrap);
+    fine.Margin({in, 4, 2, 0});
     put(fine, 5);
 
     Controls::Grid overlay;
@@ -31259,7 +32363,8 @@ Controls::Grid BuildChat(folders::Popup& p) {
     Controls::Canvas::SetZIndex(overlay, 10);
     panel.Children().Append(overlay);
 
-    auto folderBox = ChatTextBox(L"다른 폴더 경로 (Enter)", L"폴더 경로");
+    o.folderField = ChatField(p, folderBox, Tr(L"다른 폴더", L"Another folder"), Tr(L"폴더 경로", L"Folder path"));
+    ui::SetTip(L(), folderBox, Tr(L"다른 폴더 경로 (Enter)", L"Other folder path (Enter)"));
 
     o.chatColumn = column;
     o.chatPanel = panel;
@@ -31320,7 +32425,7 @@ Controls::Grid BuildChat(folders::Popup& p) {
                         g_folderAsked.clear();
                         if (!Ours() || !g_open->chat || g_open->chat->generation != generation) return;
                         if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-                            SetStatus(L"해당 폴더가 없습니다", 2);
+                            SetStatus(Tr(L"해당 폴더가 없습니다", L"Folder not found"), 2);
                         } else {
                             g_open->chat->folder = path;
                             g_open->chat->menu.clear();
@@ -31371,6 +32476,7 @@ void StartSessions() {
             }
             if (g_open->chat && g_open->widenTo > 0) {
                 DrawChatHead();  // the session's state
+                if (ChipsRoom() < g_open->chipsRoom) DrawChips();  // the context meter beside them grew
                 if (g_open->chat->t3Stop) DrawSendButton();  // 정지 while it works
             }
         });
@@ -31383,21 +32489,46 @@ void StartSessions() {
 
 // The popup's content, made again whenever the numbers or their way change.
 void Fill(Controls::StackPanel const& body) {
+    bool returnKeys = g_open->sessionsKeys && g_open->sessionsKeys.FocusState() != FocusState::Unfocused;
+    if (folders::g_popup) folders::g_popup->detailHandlers.clear();
+    g_open->sessionsKeys = nullptr;
+    g_open->stops.clear();
     body.Children().Clear();
+    g_open->accountsScroll = g_open->sessionsScroll = nullptr;
     g_open->sessionsSummary = nullptr;
     g_open->sessionsList = nullptr;
     // Every account of the file, the hidden ones too, so they can be put back.
     auto model = usage::g_file;
     int64_t now = usage::Now();
 
-    auto head = Text(L"AI 사용량", kTitleSize, C().text, Semi());
-    head.Margin({2, 0, 0, 2});
-    body.Children().Append(head);
-
+    {
+        OnPanel bare;
+        auto glyph = ui::Glyph(L"\xE9D2", L().size.headIcon, C().text);
+        std::vector<FrameworkElement> end;
+        if (model && std::ranges::any_of(model->accounts, [](auto const& a) {
+                auto limit = Primary(a);
+                return limit && Weekly(*limit);
+            })) {
+            end.push_back(Text(Tr(L"주간 남음", L"Left this week"), kSmallSize, C().faint));
+        }
+        auto head = ui::Head(L(), ui::Seat(L(), glyph), Tr(L"AI 사용량", L"AI usage"), end);
+        head.Margin({Inset(), L().size.overHead - Padding(), Inset(), L().size.underHead});
+        body.Children().Append(head);
+    }
+    Controls::StackPanel accounts;
     if (!model || model->accounts.empty()) {
-        auto none = Text(L"Bloom이 내보낸 사용량이 없습니다", kSmallSize, C().dim);
-        none.Margin({2, 6, 0, 2});
-        body.Children().Append(none);
+        Controls::StackPanel empty;
+        empty.Spacing(8);
+        empty.Children().Append(Text(Tr(L"아직 사용량이 없습니다", L"No usage yet"), 14, C().text, Semi()));
+        auto hint =
+            Text(Tr(L"Bloom에서 AI 계정을 연결하면 여기에 보입니다", L"Connect an AI account in Bloom to see it here"),
+                 kSmallSize, C().dim);
+        hint.TextWrapping(TextWrapping::Wrap);
+        empty.Children().Append(hint);
+        auto connect = Connect();
+        connect.HorizontalAlignment(HorizontalAlignment::Left);
+        empty.Children().Append(connect);
+        accounts.Children().Append(Card(empty, {Inset(), 12, Inset(), 12}));
     }
     auto labels = model ? usage::Labels(*model) : std::vector<usage::Label>{};
     // What the meter shows: a hidden account's card says it isn't there.
@@ -31407,50 +32538,94 @@ void Fill(Controls::StackPanel const& body) {
         auto const& a = model->accounts[i];
         bool hidden = std::ranges::find(shown, a.id, &usage::Account::id) == shown.end();
         auto card = AccountCard(*model, a, labels[i], now, hidden, !hidden && shown.size() == 1);
-        card.Margin({0, kGap, 0, 0});
-        body.Children().Append(card);
+        if (i) card.Margin({0, L().size.between, 0, 0});
+        accounts.Children().Append(card);
     }
-    if (SessionsOn()) {
-        body.Children().Append(BuildSessions());
+    FrameworkElement sessions{nullptr};
+    if (SessionsOn()) sessions = BuildSessions();
+
+    // What the screen has no room for scrolls, under a head that stays: the list first, down to its
+    // least, then the accounts.
+    auto high = [](FrameworkElement const& e) {
+        e.Measure({float(Width()), std::numeric_limits<float>::infinity()});
+        return double(e.DesiredSize().Height);
+    };
+    double room = g_open->most;
+    for (auto const& e : body.Children()) room -= high(e.as<FrameworkElement>());
+    double cards = high(accounts), list = 0;
+    if (sessions) {
+        room = std::max(0.0, room - (high(sessions) - kSessionsHeight));
+        list = std::floor(std::clamp(room - cards, std::min(kSessionsLeast, room / 2), kSessionsHeight));
+        room -= list;
+    }
+    if (cards > room) {
+        // Cut off between two cards they would look like all there are: then the cut is moved up into
+        // the card before it, and the list has the rest.
+        constexpr double kPeek = 8, kCutOff = 16;
+        double top = 0;
+        for (auto const& card : accounts.Children()) {
+            if (top > kCutOff && room > top - kPeek && room < top + L().size.between + kPeek) {
+                list += room - (top - kCutOff);
+                room = top - kCutOff;
+                break;
+            }
+            top += card.DesiredSize().Height;
+        }
+        // As wide as the bubble lets it, so the cards' shadows are not cut at their sides.
+        const double reach = Padding() - 2;
+        auto scroll = ui::Scrolled(accounts, std::max(0.0, std::floor(room)));
+        scroll.Margin({-reach, 0, -reach, 0});
+        accounts.Margin({reach, 0, reach, 0});
+        g_open->accountsScroll = scroll;
+        body.Children().Append(scroll);
+    } else {
+        body.Children().Append(accounts);
+    }
+    if (sessions) {
+        g_open->sessionsScroll.Height(std::floor(list));
+        body.Children().Append(sessions);
         DrawSessions();
+        if (returnKeys) g_open->sessionsKeys.Focus(FocusState::Keyboard);
+        auto parts = sessions.as<Controls::Panel>().Children();
+        RoundLast(parts.GetAt(parts.Size() - 1).as<Controls::Grid>());
+    } else if (auto all = accounts.Children(); all.Size() > 0) {
+        RoundLast(all.GetAt(all.Size() - 1).as<Controls::Grid>());
     }
 }
 
-// Bloom's popup surface (PopupMenu): its popup fill with a hairline edge in the
-// smooth-cornered shape, lifted by a soft shadow, holding `content`. In the
-// room the folder popup keeps around its bubble, so it sits where theirs do. The
-// shadow is the room's, beside the bubble, so a clip on the bubble leaves it be.
+// The popup's surface: the look's panel over its shadows, holding `content`. In the room
+// the folder popup keeps round its bubble, so it sits where theirs do. The shadows are the
+// room's, beside the bubble, so a clip on the bubble leaves them be.
 FrameworkElement Bubble(folders::Popup& p, FrameworkElement const& content) {
+    double corner = L().corner.panel, padding = Padding();
+    content.Margin({padding, padding, padding, padding});
+    content.Measure({std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()});
+    auto ground = folders::GroundOf(L(), false, content.DesiredSize().Height, corner);
+    auto round = ui::Round(corner);
     Controls::Grid shell;
-    Controls::Border shadowHost;
-    Shapes::Path body;
-    body.Fill(Brush(C().popup));
-    body.Stroke(Brush(C().popupLine));
-    body.StrokeThickness(1);
-    p.body = body;
-    content.Margin({kPadding, kPadding, kPadding, kPadding});
-    shell.Children().Append(Outline(shell, body, kPopupRadius, 0.5));
+    Controls::Border shadowHost, held, panel;
+    held.CornerRadius(round);
+    held.Background(ground.held);
+    panel.CornerRadius(round);
+    panel.Background(ground.panel);
+    panel.BackgroundSizing(Controls::BackgroundSizing::OuterBorderEdge);
+    panel.BorderThickness({1, 1, 1, 1});
+    panel.BorderBrush(ground.line);
+    shell.Children().Append(held);
+    shell.Children().Append(panel);
     shell.Children().Append(content);
-    // A box's shadow, in from the bubble's edge so its square corners stay under the
-    // round ones. (A mask of the body's shape comes out empty: the body lies on a canvas.)
-    auto compositor = Hosting::ElementCompositionPreview::GetElementVisual(shadowHost).Compositor();
-    auto sprite = compositor.CreateSpriteVisual();
-    auto shadow = compositor.CreateDropShadow();
-    shadow.BlurRadius(kShadowBlur);
-    shadow.Offset({0, (float)kShadowDepth, 0});
-    shadow.Opacity((float)kShadowOpacity);
-    sprite.Shadow(shadow);
-    sprite.Offset({(float)kLiftInset, (float)kLiftInset, 0});
-    Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, sprite);
-    folders::Keep(p, shell.SizeChanged(winrt::auto_revoke, [sprite](
-                                                               auto&&, SizeChangedEventArgs const& e) {
+    auto shadows = folders::CastShadows(Hosting::ElementCompositionPreview::GetElementVisual(shadowHost).Compositor(),
+                                        L(), corner, 100, 1);
+    Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, shadows.root);
+    folders::Keep(p, shell.SizeChanged(winrt::auto_revoke, [shadows](auto&&, SizeChangedEventArgs const& e) {
         core::Guard(L"Usage shadow", [&] {
-            if (!(g_open && g_open->widening)) sprite.Size(LiftSize(e.NewSize().Width, e.NewSize().Height));
+            if (!(g_open && g_open->widening)) shadows.Fit({e.NewSize().Width, e.NewSize().Height});
+            if (Ours()) folders::FitRoom(*folders::g_popup, e.NewSize().Height);
         });
     }));
     Controls::Grid room;
-    room.Padding({folders::kShadowRoom, folders::kShadowRoom, folders::kShadowRoom,
-                  folders::kShadowRoom});
+    room.RequestedTheme(p.light ? ElementTheme::Light : ElementTheme::Dark);
+    room.Padding(folders::ShadowRoom(L(), 1));
     room.Children().Append(shadowHost);
     room.Children().Append(shell);
     // The room is the popup's window too, where a press reaches no other: one there closes
@@ -31472,7 +32647,7 @@ FrameworkElement Bubble(folders::Popup& p, FrameworkElement const& content) {
     if (g_open) {
         g_open->room = room;
         g_open->shell = shell;
-        g_open->lift = sprite;
+        g_open->lift = shadows;
     }
     return room;
 }
@@ -31483,18 +32658,13 @@ void LetGo() {
     StopSessions();
     if (g_open) {
         // Keep unacknowledged sends over a flyout close, not unrelated text from a dismissed popup.
-        if (g_open->chat && g_open->chat->sending) KeepDraft(*g_open);
-        for (auto& [key, draft] : g_open->drafts) {
-            if (!draft.sending) continue;
-            if (!g_parkedDrafts) g_parkedDrafts.emplace();
-            (*g_parkedDrafts)[key] = std::move(draft);
-        }
+        ParkDrafts(*g_open, false);
         if (g_open->t3Timer) g_open->t3Timer.Stop();
         if (g_open->widenBatch) g_open->widenBatch.Completed(g_open->widenDone);
         if (g_open->chat) ForgetChat();
     }
     if (Ours()) {
-        folders::ClosePopup();
+        folders::DropPopup();
     }
     g_open.reset();
 }
@@ -31502,39 +32672,39 @@ void LetGo() {
 // While the popup shows, an error XAML meets in its own pass (which would end
 // explorer) is written to the diagnostics in XAML's words. Where explorer's
 // XAML has an application, the error is marked handled and the popup goes.
-void WatchErrors(folders::Popup& p) {
+void WatchErrors(folders::Popup& p, bool (*ours)(), void (*letGo)()) {
     try {
         if (auto app = Application::Current()) {
-            folders::Keep(p, app.UnhandledException(
-                                 winrt::auto_revoke, [](auto&&, UnhandledExceptionEventArgs const& e) {
-                                     core::Guard(L"Usage details error", [&] {
-                                         if (!Ours()) {
-                                             return;
-                                         }
-                                         core::DiagLine(L"Usage details XAML error %08X: %s",
-                                                        (int32_t)e.Exception(), e.Message().c_str());
-                                         e.Handled(true);
-                                         core::Post([] {
-                                             if (Ours()) {
-                                                 LetGo();
-                                             }
-                                         });
-                                     });
-                                 }));
+            folders::Keep(
+                p,
+                app.UnhandledException(winrt::auto_revoke, [ours, letGo](auto&&, UnhandledExceptionEventArgs const& e) {
+                    core::Guard(L"Usage details error", [&] {
+                        if (!ours()) {
+                            return;
+                        }
+                        core::DiagLine(L"Popup XAML error %08X: %s", (int32_t)e.Exception(), e.Message().c_str());
+                        e.Handled(true);
+                        core::Post([ours, letGo] {
+                            if (ours()) {
+                                letGo();
+                            }
+                        });
+                    });
+                }));
         }
     } catch (...) {
     }
     try {
         folders::Keep(p, winrt::Windows::ApplicationModel::Core::CoreApplication::UnhandledErrorDetected(
-                             winrt::auto_revoke, [](auto&&, auto const& e) {
-                                 if (!Ours()) {
+                             winrt::auto_revoke, [ours](auto&&, auto const& e) {
+                                 if (!ours()) {
                                      return;
                                  }
                                  try {
                                      e.UnhandledError().Propagate();  // only to read it
                                  } catch (...) {
-                                     core::DiagLine(L"Usage details XAML error %08X: %s",
-                                                    winrt::to_hresult(), winrt::to_message().c_str());
+                                     core::DiagLine(L"Popup XAML error %08X: %s", winrt::to_hresult(),
+                                                    winrt::to_message().c_str());
                                  }
                              }));
     } catch (...) {
@@ -31546,12 +32716,80 @@ void Refresh() {
         return;
     }
     if (auto body = g_open->body) {
+        double down = g_open->accountsScroll ? g_open->accountsScroll.VerticalOffset() : 0;
         Fill(body);
-        Settle(L"refresh");
+        if (!Settle(L"refresh") || !down) return;
+        if (auto scroll = g_open->accountsScroll)
+            scroll.ChangeView(nullptr, wf::IReference<double>(down), nullptr, true);
     }
 }
 
 bool TaskbarAtTop(HWND taskbar);
+
+// The popup with all that is in it, its flyout not shown yet, for a taskbar at `edge`
+// (ABE_*) and a screen with `free` room (folders::FreeSpace). Returns how far off `anchor`'s middle
+// the flyout's window goes.
+double Make(FrameworkElement const& anchor, int edge, wf::Size free) {
+    folders::Popup& p = folders::NewPopup(kKey, anchor);
+    p.look.scale = 100;  // Bloom's sizes, not the folder popup's
+    Open& open = g_open.emplace();
+    p.letGo = LetGo;
+    open.listed = SessionsOn();
+    if (ChatOn() && g_parkedDrafts) {
+        open.drafts = std::move(*g_parkedDrafts);
+        g_parkedDrafts.reset();
+    }
+    open.look = p.skin;
+    open.tones = p.tones;
+    open.palette = PaletteOn(L().region.fill, false);
+    auto root = anchor.XamlRoot();
+    open.rasterization = root ? root.RasterizationScale() : 1.0;
+    open.edge = edge;
+    auto bubble = folders::BubbleRoom(p, {edge, free});
+    open.most = bubble.height - 2 * Padding();
+    double wide = 2 * Padding() + Width() + kChatGap + kChatWidth;
+    open.chatOver = bubble.width < wide;
+    // Beside the details and the chat the shadows have what the screen leaves them.
+    double left = core::IsSideEdge(edge) ? free.Width - p.look.gap - wide : (free.Width - wide) / 2;
+    open.shadowSide = std::min(folders::ShadowRoom(L(), 1).Left, std::max(left, 0.0));
+    Controls::StackPanel body;
+    body.Width(Width());
+    open.body = body;
+    Fill(body);
+    FrameworkElement content = body;
+    if (ChatOn()) {
+        // The details, then the chat panel at no width until a session is picked;
+        // as tall as the details, beside them or, on a narrow screen, in their place.
+        Controls::Grid frame;
+        for (int i = 0; i < 2; i++) {
+            Controls::ColumnDefinition column;
+            column.Width(GridLengthHelper::Auto());
+            frame.ColumnDefinitions().Append(column);
+        }
+        body.VerticalAlignment(VerticalAlignment::Top);
+        frame.Children().Append(body);
+        auto chat = BuildChat(p);
+        Controls::Grid::SetColumn(chat, 1);
+        frame.Children().Append(chat);
+        folders::Keep(p, body.SizeChanged(winrt::auto_revoke, [](auto&&, SizeChangedEventArgs const& e) {
+            core::Guard(L"Usage chat height", [&] {
+                double height = e.NewSize().Height;  // none while the chat is in its place
+                if (Ours() && g_open->chatPanel && height > 0) g_open->chatPanel.Height(height);
+            });
+        }));
+        content = frame;
+    }
+    Controls::Flyout flyout;
+    flyout.FlyoutPresenterStyle(folders::BarePresenter());
+    flyout.Content(folders::Scaled(p, Bubble(p, content)));
+    p.flyout = flyout;
+    if (!ChatOn() || open.chatOver) return 0;
+    // The narrow bubble over the meter, in a window that holds the wide one too.
+    Span(anchor);
+    open.room.Padding(RoomPadding(false));
+    // Along a top or bottom taskbar only: beside a side one the spare is across it.
+    return core::IsSideEdge(open.edge) ? 0 : (open.spareRight - open.spareLeft) / 2;
+}
 
 // Opens the details over the meter, or closes them when the click that just
 // closed them was on the meter. Without `onTop` the side is the taskbar's own, not
@@ -31565,65 +32803,15 @@ void Toggle(HWND taskbar, FrameworkElement const& anchor, std::optional<bool> on
     }
     LetGo();
     folders::NoteTaskbarThread();
-    if (!core::g_popupDropsTimer) {
-        core::g_popupDropsTimer = folders::PopupDropsTimer;
-        g_ownsTimerHook = true;
-    }
+    folders::HoldTimer(kKey);
     folders::g_folderTaskbar = taskbar;
-    folders::Popup& p = folders::NewPopup(kKey, anchor);
-    p.look.scale = 100;  // Bloom's sizes, not the folder popup's
-    Open& open = g_open.emplace();
-    open.listed = SessionsOn();
-    if (ChatOn() && g_parkedDrafts) {
-        open.drafts = std::move(*g_parkedDrafts);
-        g_parkedDrafts.reset();
-    }
-    open.dark = !p.light;
-    open.colors = MakeColors(open.dark);
-    auto root = anchor.XamlRoot();
-    open.rasterization = root ? root.RasterizationScale() : 1.0;
     bool top = onTop ? *onTop : TaskbarAtTop(taskbar);
-    open.edge = folders::PopupEdge(taskbar, anchor, top);
-    Controls::StackPanel body;
-    body.Width(kWidth);
-    open.body = body;
     core::DiagLine(L"Usage details open");
     try {
-        Fill(body);
-        FrameworkElement content = body;
-        if (ChatOn()) {
-            // The details, then the chat panel at no width until a session is picked;
-            // as tall as the details.
-            Controls::Grid frame;
-            for (int i = 0; i < 2; i++) {
-                Controls::ColumnDefinition column;
-                column.Width(GridLengthHelper::Auto());
-                frame.ColumnDefinitions().Append(column);
-            }
-            body.VerticalAlignment(VerticalAlignment::Top);
-            frame.Children().Append(body);
-            auto chat = BuildChat(p);
-            Controls::Grid::SetColumn(chat, 1);
-            frame.Children().Append(chat);
-            folders::Keep(p, body.SizeChanged(winrt::auto_revoke, [](auto&&, SizeChangedEventArgs const& e) {
-                core::Guard(L"Usage chat height", [&] {
-                    if (Ours() && g_open->chatPanel) g_open->chatPanel.Height(e.NewSize().Height);
-                });
-            }));
-            content = frame;
-        }
-        Controls::Flyout flyout;
-        flyout.FlyoutPresenterStyle(folders::BarePresenter());
-        flyout.Content(folders::Scaled(p, Bubble(p, content)));
-        p.flyout = flyout;
-        double shift = 0;
-        if (ChatOn()) {
-            // The narrow bubble over the meter, in a window that holds the wide one too.
-            Span(anchor);
-            open.room.Padding(RoomPadding(false));
-            // Along a top or bottom taskbar only: beside a side one the spare is across it.
-            if (!core::IsSideEdge(open.edge)) shift = (open.spareRight - open.spareLeft) / 2;
-        }
+        int edge = folders::PopupEdge(taskbar, anchor, top);
+        double shift = Make(anchor, edge, folders::FreeSpace(taskbar, anchor, edge));
+        folders::Popup& p = *folders::g_popup;
+        auto flyout = p.flyout;
         folders::Present(p, anchor, top, shift);
         folders::Keep(p, flyout.Opened(winrt::auto_revoke, [](auto&&, auto&&) {
             core::Guard(L"Usage details opened", [] {
@@ -31658,7 +32846,7 @@ void Toggle(HWND taskbar, FrameworkElement const& anchor, std::optional<bool> on
                 });
             });
         }));
-        WatchErrors(p);
+        WatchErrors(p, Ours, LetGo);
         if (!Settle(L"open")) {
             return;
         }
@@ -31692,7 +32880,7 @@ constexpr UINT kChatOutLookMs = 25;
 constexpr ULONGLONG kChatOutWaitMs = 500;  // then it opens over the taskbar as it is
 
 void DropChatOpening() {
-    if (g_chatOpening && g_chatOpening->timer) KillTimer(nullptr, g_chatOpening->timer);
+    if (g_chatOpening) core::g_timers.Cancel(g_chatOpening->timer);
     g_chatOpening.reset();
 }
 
@@ -31704,8 +32892,7 @@ void OptionsChanged() {
     auto& o = *g_open;
     if (o.listed == SessionsOn() && bool(o.chatColumn) == ChatOn()) return;
     o.pendingChat.clear();
-    KeepDraft(o);
-    if (!o.drafts.empty()) g_parkedDrafts = std::move(o.drafts);
+    ParkDrafts(o, true);
     StopSessions();
     auto& p = *folders::g_popup;
     if (p.flyout && p.flyout.IsOpen())
@@ -31736,7 +32923,7 @@ void ChatOpeningLook() {
     if (!g_chatOpening) return;
     ChatOpening& o = *g_chatOpening;
     bool out = IsWindow(o.taskbar) && !autohide::LooksHidden(o.taskbar);
-    if (!out && GetTickCount64() - o.since < kChatOutWaitMs && IsWindow(o.taskbar)) return;
+    if (o.timer && !out && GetTickCount64() - o.since < kChatOutWaitMs && IsWindow(o.taskbar)) return;
     ChatOpening done = std::move(o);
     DropChatOpening();
     if (!CanChat() || folders::g_unloading) return;
@@ -31774,30 +32961,1612 @@ void OpenChatFor(bool codex, std::wstring const& id, POINT pt) {
     o.id = id;
     o.since = GetTickCount64();
     if (!autohide::LooksHidden(taskbar)) return ChatOpeningLook();
-    o.timer = SetTimer(nullptr, 0, kChatOutLookMs, [](HWND, UINT, UINT_PTR, DWORD) {
+    o.timer = core::g_timers.Start(kChatOutLookMs, [](HWND, UINT, UINT_PTR, DWORD) {
         core::Guard(L"Usage chat opening", [] { ChatOpeningLook(); });
     });
     if (!o.timer) ChatOpeningLook();
 }
 
 // The meter goes (an unload, new settings): its popup and everything it set up
-// with it, which the folders otherwise undo on their own unload.
+// with it, which the folders otherwise undo on their own unload. With new settings
+// it comes back at once: words not sent and sends not confirmed yet then wait for
+// their chat to be opened again.
 void Close() {
     DropChatOpening();
+    if (g_open && !core::g_unloading) ParkDrafts(*g_open, true);
     LetGo();
-    g_parkedDrafts.reset();
-    g_t3Checks.clear();
-    g_t3Sends.clear();
-    g_t3Tagged = false;
-    folders::DropGiveBack();
-    if (g_ownsTimerHook) {
-        core::g_popupDropsTimer = nullptr;
-        folders::g_popupHeld = nullptr;
-        g_ownsTimerHook = false;
+    if (core::g_unloading) {
+        g_parkedDrafts.reset();
+        g_t3Checks.clear();
+        g_t3Sends.clear();
+        g_t3Tagged = false;
     }
+    folders::DropGiveBack();
+    folders::LetTimerGo(kKey);
 }
 
 }  // namespace usage_detail
+
+// Bloom's mini player, where Bloom says it is on (see below).
+namespace status_cell {
+bool HasPlayer();
+void OpenPlayer();
+}  // namespace status_cell
+
+// ============================================================================
+namespace sound {
+// ============================================================================
+// Windows' audio service is asked and told on one thread of its own, as any call to it may
+// wait: for the volume of the player and the devices in the song's window, and for calls
+// (namespace call), which that thread follows too. It is there from the first need of it on,
+// and sleeps while there is nothing to do.
+
+struct Watch {
+    void (*read)();   // a program took the microphone, or let go of it
+    DWORD (*wait)();  // does what is due, and says how long the thread may sleep after it, in ms
+    void (*end)();    // the thread goes
+};
+
+std::mutex g_lock;                            // g_thread to g_closed
+HANDLE g_thread = nullptr, g_wake = nullptr;  // auto-reset
+[[clang::no_destroy]] std::vector<std::function<void()>> g_jobs;
+const Watch* g_watch = nullptr;
+bool g_closed = false;
+std::atomic<bool> g_stop;
+
+void Loop() {
+    HKEY uses = nullptr;
+    HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    auto listen = [&] {
+        RegNotifyChangeKeyValue(uses, TRUE, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE);
+    };
+    const Watch* watch = nullptr;
+    while (!g_stop) {
+        std::vector<std::function<void()>> jobs;
+        {
+            std::lock_guard guard(g_lock);
+            jobs.swap(g_jobs);
+            watch = g_watch;
+        }
+        for (auto& job : jobs) core::Guard(L"Sound job", job);
+        if (watch && !uses) {
+            if (changed &&
+                RegOpenKeyExW(HKEY_CURRENT_USER, bloom::call::kMicrophoneKey, 0, KEY_NOTIFY, &uses) == ERROR_SUCCESS) {
+                listen();
+            } else {
+                uses = nullptr;
+            }
+            core::Guard(L"Calls", watch->read);
+        }
+        DWORD wait = INFINITE;
+        if (watch) core::Guard(L"Calls", [&] { wait = watch->wait(); });
+        HANDLE all[] = {g_wake, changed};
+        if (WaitForMultipleObjects(uses ? 2 : 1, all, FALSE, wait) == WAIT_OBJECT_0 + 1) {
+            listen();  // before it is read: what comes meanwhile is told again
+            if (watch) core::Guard(L"Calls", watch->read);
+        }
+    }
+    if (watch) core::Guard(L"Calls end", watch->end);
+    if (uses) RegCloseKey(uses);
+    if (changed) CloseHandle(changed);
+}
+
+DWORD WINAPI Worker(void* module) {
+    bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+    if (com) {
+        core::Guard(L"Sound worker", Loop);
+        CoUninitialize();
+    }
+    if (module) FreeLibraryAndExitThread((HMODULE)module, 0);
+    return 0;
+}
+
+// The thread, there from now on. Under g_lock.
+bool Begin() {
+    if (g_thread) return true;
+    if (g_closed) return false;
+    g_stop = false;
+    g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (!g_wake) return false;
+    // As media::Start: the module's code stays until the thread is out of it.
+    HMODULE module = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (PCWSTR)Worker, &module);
+    g_thread = CreateThread(nullptr, 0, Worker, module, 0, nullptr);
+    if (g_thread) return true;
+    Wh_Log(L"Sound thread failed");
+    CloseHandle(std::exchange(g_wake, nullptr));
+    if (module) FreeLibrary(module);
+    return false;
+}
+
+// Runs `job` on that thread. Any thread.
+void Ask(std::function<void()> job) {
+    std::lock_guard guard(g_lock);
+    if (!Begin()) return;
+    g_jobs.push_back(std::move(job));
+    SetEvent(g_wake);
+}
+
+void Follow(const Watch* watch) {
+    std::lock_guard guard(g_lock);
+    g_closed = false;
+    g_watch = watch;
+    if (watch && Begin()) SetEvent(g_wake);
+}
+
+void Stop() {
+    HANDLE thread;
+    {
+        std::lock_guard guard(g_lock);
+        g_closed = true;
+        g_jobs.clear();
+        thread = std::exchange(g_thread, nullptr);
+        if (!thread) return;
+        g_stop = true;
+        SetEvent(g_wake);
+    }
+    if (WaitForSingleObject(thread, 3000) == WAIT_TIMEOUT) {
+        Wh_Log(L"Sound worker left running");  // with its handles; its module reference keeps this code loaded
+        return;
+    }
+    CloseHandle(thread);
+    CloseHandle(std::exchange(g_wake, nullptr));
+}
+
+// ---- whose sound it is
+
+std::wstring ProgramOf(DWORD process) {
+    std::wstring path;
+    if (HANDLE one = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process)) {
+        wchar_t name[MAX_PATH];
+        DWORD size = ARRAYSIZE(name);
+        if (QueryFullProcessImageNameW(one, 0, name, &size)) path = name;
+        CloseHandle(one);
+    }
+    return path;
+}
+
+bool SamePath(std::wstring const& a, std::wstring const& b) {
+    return !a.empty() && _wcsicmp(a.c_str(), b.c_str()) == 0;
+}
+
+// The player of a media session, by the app ID that has.
+struct Player {
+    std::wstring app;
+    std::wstring name;     // as the Start menu has it
+    std::wstring program;  // of a window of that app ID, where there is one
+
+    // A packaged program says the ID itself; any other is known by its name.
+    bool Owns(DWORD process) const {
+        std::wstring path = ProgramOf(process);
+        if (path.empty()) return false;
+        if (SamePath(path, program) || _wcsicmp(Bare(path).c_str(), Bare(app).c_str()) == 0) return true;
+        bool ours = false;
+        if (HANDLE one = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process)) {
+            wchar_t id[130];  // APPLICATION_USER_MODEL_ID_MAX_LENGTH, which the compiler's headers do not have
+            UINT32 length = ARRAYSIZE(id);
+            ours = GetApplicationUserModelId(one, &length, id) == ERROR_SUCCESS && _wcsicmp(id, app.c_str()) == 0;
+            CloseHandle(one);
+        }
+        return ours;
+    }
+
+    // What is readable of an app ID or a path: "Spotify.exe" is Spotify, "Pkg_hash!App" App and "com.slack.Slack"
+    // Slack.
+    static std::wstring Bare(std::wstring_view id) {
+        for (wchar_t mark : {L'!', L'\\', L'/'})
+            if (size_t at = id.rfind(mark); at != id.npos) id = id.substr(at + 1);
+        if (id.size() > 4 && _wcsnicmp(id.data() + id.size() - 4, L".exe", 4) == 0) id.remove_suffix(4);
+        if (size_t dot = id.rfind(L'.'); dot != id.npos && dot + 1 < id.size()) id = id.substr(dot + 1);
+        std::wstring name(id);
+        if (!name.empty()) CharUpperBuffW(name.data(), 1);
+        return name;
+    }
+
+    // On one of the folders' workers: the shell is asked.
+    static Player Of(std::wstring const& app) {
+        Player player{app, Bare(app)};
+        folders::ComPtr<IShellItem> item;
+        PWSTR name = nullptr;
+        if (SUCCEEDED(SHCreateItemFromParsingName((L"shell:AppsFolder\\" + app).c_str(), nullptr,
+                                                  IID_PPV_ARGS(item.GetAddressOf()))) &&
+            SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && name) {
+            std::wstring_view shown = name;
+            if (!shown.empty() && shown.find(L'\\') == shown.npos) player.name = shown;
+        }
+        CoTaskMemFree(name);
+        auto resolver = folders::AppResolver();
+        std::wstring key = folders::AppKey(app);
+        for (HWND window : folders::TaskbarWindows()) {
+            DWORD process = 0;
+            if (folders::WindowAppKey(resolver.Get(), window) != key) continue;
+            GetWindowThreadProcessId(window, &process);
+            player.program = ProgramOf(process);
+            break;
+        }
+        return player;
+    }
+};
+
+}  // namespace sound
+
+// ============================================================================
+namespace sheet {
+// ============================================================================
+// The window of the song and that of a call. One is open at a time, on the folder popup's
+// flyout as the usage details are, and lies on a dark picture of its own in both themes, so
+// its inks are the same in both. It has pages of one size. Everything is made as it opens
+// and let go as it closes. Taskbar thread only.
+
+namespace ui = bloom::ui;
+
+constexpr double kWide = 312, kSide = 12;
+
+struct Window {
+    PCWSTR key;
+    HWND taskbar;
+    bloom::Look look;
+    bloom::Tones tones;
+    void (*closed)();
+    Controls::Border ground{nullptr};
+    Controls::Grid page{nullptr};
+    DispatcherTimer timer{nullptr};
+};
+[[clang::no_destroy]] std::optional<Window> g_open;
+
+bool Shows(PCWSTR key) {
+    return g_open && g_open->key == key && folders::g_popup && folders::g_popup->model.folder == key;
+}
+bool Ours() {
+    return g_open && Shows(g_open->key);
+}
+
+constexpr uint32_t kInk = 0xFFECEDEE, kQuiet = 0xFFC9CCD6, kOnInk = 0xFF1B1D24;
+constexpr uint32_t kPlane = 0x1CECEEF4, kLifted = 0x2EECEEF4, kEmpty = 0x3DECEEF4, kLine = 0x24ECEEF4;
+constexpr uint32_t kEnds = 0xFFFF9B9B;  // what ends the call
+
+// The look on such a ground.
+bloom::Look Inked(bloom::Look look) {
+    look.text = kInk;
+    look.dim = look.faint = look.quiet = kQuiet;
+    look.plane1 = kPlane;
+    look.plane2 = look.plane3 = look.selected = kLifted;
+    look.track = kEmpty;
+    look.piece = look.control = {.fill = bloom::Flat(kPlane)};
+    look.pieceOver = look.controlOver = bloom::Flat(kLifted);
+    for (bloom::Type* type : {&look.type.head, &look.type.name, &look.type.row}) type->ink = kInk;
+    for (bloom::Type* type : {&look.type.caption, &look.type.note}) type->ink = kQuiet;
+    return look;
+}
+
+ui::Handlers& PageHandlers() {
+    return folders::g_popup->detailHandlers;
+}
+
+// ---- what is pressed
+
+// The fill of a key's plate at rest and under the pointer, and the ink of what stands on it.
+struct Paint {
+    uint32_t rest, over, ink;
+};
+constexpr Paint kBareKey{0, kLifted, kInk}, kPlaneKey{kPlane, kLifted, kInk}, kLitKey{kLifted, kEmpty, kInk},
+    kInkKey{kInk, 0xFFFAFAFA, kOnInk}, kEndKey{kPlane, kLifted, kEnds};
+
+// An icon, and a word under it where there is one, on a plate whose paint says how things stand.
+struct Key {
+    Controls::Button root{nullptr};
+    ui::Plate plate;
+    Controls::TextBlock glyph{nullptr}, label{nullptr};
+    std::shared_ptr<Paint> paint;
+
+    void Dress(Paint const& to) const {
+        *paint = to;
+        plate.Paint(bloom::Flat(root.IsPointerOver() ? to.over : to.rest));
+        for (auto const& words : {glyph, label})
+            if (words) words.Foreground(ui::Brush(to.ink));
+    }
+    void Sign(PCWSTR sign) const { glyph.Text(sign); }
+    void Enable(bool on) const {
+        root.IsEnabled(on);
+        root.Opacity(on ? 1 : ui::kUnusable);
+    }
+};
+
+struct KeyForm {
+    double width, height, corner, sign;  // `width` < 0: as wide as its place
+};
+
+Key MakeKey(ui::Handlers& keep,
+            bloom::Look const& look,
+            KeyForm const& form,
+            Paint const& paint,
+            PCWSTR sign,
+            std::wstring const& tip,
+            std::function<void()> action,
+            std::wstring const& word = {}) {
+    Key key;
+    key.paint = std::make_shared<Paint>(paint);
+    key.plate = ui::MakePlate({.fill = bloom::Flat(paint.rest)}, form.corner, form.width, form.height);
+    key.plate.root.IsHitTestVisible(false);
+    key.glyph = ui::Glyph(sign, form.sign, paint.ink);
+    auto on = ui::VStack(5);
+    on.HorizontalAlignment(HorizontalAlignment::Center);
+    on.VerticalAlignment(VerticalAlignment::Center);
+    on.IsHitTestVisible(false);
+    on.Children().Append(key.glyph);
+    if (!word.empty()) {
+        key.label = ui::Text(word, 12, paint.ink, 600);
+        key.label.HorizontalAlignment(HorizontalAlignment::Center);
+        on.Children().Append(key.label);
+    }
+    Controls::Grid all;
+    all.Children().Append(key.plate.root);
+    all.Children().Append(on);
+    key.root = ui::impl::Plain<Controls::Button>(keep, look, all, form.corner);
+    if (form.width > 0) key.root.Width(form.width);
+    key.root.Height(form.height);
+    ui::SetTip(look, key.root, tip);
+    ui::Answer(keep, key.root, key.plate, [paint = key.paint] {
+        bloom::Fill over = bloom::Flat(paint->over);
+        return ui::Fills{bloom::Flat(paint->rest), over, over};
+    });
+    ui::OnClick(keep, key.root, [action = std::move(action)] { core::Guard(L"Window key", action); });
+    return key;
+}
+
+// ---- the window
+
+void LetGo() {
+    if (!g_open) return;
+    auto closed = g_open->closed;
+    if (g_open->timer) g_open->timer.Stop();
+    if (Ours()) folders::DropPopup();
+    g_open.reset();
+    if (closed) core::Guard(L"Window closed", closed);
+}
+
+void Hide() {
+    if (Ours() && folders::g_popup->flyout && folders::g_popup->flyout.IsOpen())
+        return folders::HideSelf(*folders::g_popup);
+    LetGo();
+}
+
+Media::Brush Picture(bloom::ground::Pixels const& pixels) {
+    Media::ImageBrush brush;
+    brush.Stretch(Media::Stretch::Fill);  // with nothing but colours in it no one sees that it is
+    brush.ImageSource(folders::ToBitmap(pixels, bloom::ground::kSeen));
+    return brush;
+}
+
+// Another page in the window, which keeps its size. Posted: what was pressed for it is on the page that goes.
+void Turn(PCWSTR key, std::function<FrameworkElement()> make) {
+    core::Post([key, make = std::move(make)] {
+        if (!Shows(key) || !g_open->page) return;
+        PageHandlers().clear();
+        g_open->page.Children().Clear();
+        g_open->page.Children().Append(make());
+    });
+}
+
+// The window `key` of `anchor`, not shown yet; whatever popup was open closes. `make` its first page, which says how
+// high it is.
+folders::Popup& Make(PCWSTR key,
+                     HWND taskbar,
+                     FrameworkElement const& anchor,
+                     bloom::ground::Pixels const& ground,
+                     std::function<FrameworkElement()> const& make,
+                     void (*closed)()) {
+    folders::Popup& p = folders::NewPopup(key, anchor);
+    p.look.scale = 100;  // Bloom's sizes, not the folder popup's
+    g_open.emplace(Window{key, taskbar, Inked(folders::LookOf(true)), {}, closed});
+    auto& look = g_open->look;
+    g_open->tones = bloom::TonesFor(look, look::Accent());
+    g_open->tones.accent = kInk;
+    p.skin = &look;
+    p.letGo = LetGo;
+
+    const double corner = look.corner.panel;
+    auto round = ui::Round(corner);
+    Controls::Grid shell;
+    shell.Width(kWide);
+    shell.RequestedTheme(ElementTheme::Dark);
+    g_open->ground = Controls::Border();
+    g_open->ground.CornerRadius(round);
+    g_open->ground.Background(Picture(ground));
+    Controls::Border line;
+    line.CornerRadius(round);
+    line.BorderThickness({1, 1, 1, 1});
+    line.BorderBrush(ui::Brush(kLine));
+    line.IsHitTestVisible(false);
+    g_open->page = Controls::Grid();
+    g_open->page.Children().Append(make());
+    g_open->page.Measure({float(kWide), std::numeric_limits<float>::infinity()});
+    g_open->page.Height(std::ceil(g_open->page.DesiredSize().Height));
+    for (UIElement const& e : std::initializer_list<UIElement>{g_open->ground, line, g_open->page})
+        shell.Children().Append(e);
+
+    Controls::Border shadowHost;
+    auto shadows = folders::CastShadows(Hosting::ElementCompositionPreview::GetElementVisual(shadowHost).Compositor(),
+                                        look, corner, 100, 1);
+    Hosting::ElementCompositionPreview::SetElementChildVisual(shadowHost, shadows.root);
+    folders::Keep(p, shell.SizeChanged(winrt::auto_revoke, [shadows](auto&&, SizeChangedEventArgs const& e) {
+        core::Guard(L"Window shadow", [&] {
+            shadows.Fit({e.NewSize().Width, e.NewSize().Height});
+            if (Ours()) folders::FitRoom(*folders::g_popup, e.NewSize().Height);
+        });
+    }));
+    Controls::Grid room;
+    room.Padding(folders::ShadowRoom(look, 1));
+    room.Children().Append(shadowHost);
+    room.Children().Append(shell);
+    // The room is the popup's window too, where a press reaches no other: one there closes it.
+    room.Background(ui::Brush(0u));
+    folders::Keep(p, room.PointerPressed(winrt::auto_revoke, [shell](auto&&, Input::PointerRoutedEventArgs const& e) {
+        core::Guard(L"Window room press", [&] {
+            auto at = e.GetCurrentPoint(shell).Position();
+            if (at.X >= 0 && at.Y >= 0 && at.X <= shell.ActualWidth() && at.Y <= shell.ActualHeight()) return;
+            core::Post(Hide);
+        });
+    }));
+    p.content = shell;
+    p.room = room;
+    Controls::Flyout flyout;
+    flyout.FlyoutPresenterStyle(folders::BarePresenter());
+    flyout.Content(room);
+    p.flyout = flyout;
+    return p;
+}
+
+// Opens the window `key` from `anchor`, or closes it where it is open or was closed by this very press; true where it
+// is there now.
+bool Open(PCWSTR key,
+          HWND taskbar,
+          FrameworkElement const& anchor,
+          bloom::ground::Pixels const& ground,
+          std::function<FrameworkElement()> const& make,
+          void (*closed)()) {
+    if (folders::JustClosed(key)) return false;
+    if (Shows(key) && folders::g_popup->flyout && folders::g_popup->flyout.IsOpen()) {
+        folders::HideSelf(*folders::g_popup);
+        return false;
+    }
+    folders::NoteTaskbarThread();
+    folders::HoldTimer(key);
+    folders::g_folderTaskbar = taskbar;
+    core::DiagLine(L"Window %s opens", key);
+    try {
+        folders::Popup& p = Make(key, taskbar, anchor, ground, make, closed);
+        folders::Present(p, anchor, usage_detail::TaskbarAtTop(taskbar), 0);
+        folders::Keep(p, p.flyout.Closed(winrt::auto_revoke, [](auto&&, auto&&) {
+            core::Post([] {
+                if (Ours() && !(folders::g_popup->flyout && folders::g_popup->flyout.IsOpen())) LetGo();
+            });
+        }));
+        usage_detail::WatchErrors(p, Ours, LetGo);
+        return true;
+    } catch (...) {
+        Wh_Log(L"Window %s failed: %08X", key, winrt::to_hresult());
+        core::DiagLine(L"Window %s failed: %08X", key, winrt::to_hresult());
+        LetGo();
+        return false;
+    }
+}
+
+// `work` every `ms` while the window is open.
+void Every(int ms, void (*work)()) {
+    if (!Ours()) return;
+    if (g_open->timer) g_open->timer.Stop();
+    g_open->timer = DispatcherTimer();
+    g_open->timer.Interval(std::chrono::milliseconds(ms));
+    folders::Keep(*folders::g_popup, g_open->timer.Tick(winrt::auto_revoke, [work](auto&&, auto&&) {
+        core::Guard(L"Window tick", [&] {
+            if (Ours()) work();
+        });
+    }));
+    g_open->timer.Start();
+}
+
+// What a window was for goes: it closes, and gives back what it held.
+void Close(PCWSTR key) {
+    if (g_open && g_open->key == key) LetGo();
+    folders::DropGiveBack();
+    folders::LetTimerGo(key);
+}
+
+// ---- the page of the devices
+
+// The devices to pick from, with the way back to the page before it. `note`: words under them.
+FrameworkElement DevicePage(std::wstring const& title,
+                            std::vector<bloom::sound::Device> const& devices,
+                            bool spoken,
+                            std::wstring const& note,
+                            std::function<void(std::wstring const&)> choose,
+                            std::function<void()> back) {
+    auto& keep = PageHandlers();
+    auto const& look = g_open->look;
+    constexpr double kHead = 30;
+    Controls::Grid page;
+    for (bool rest : {false, true, false}) {
+        Controls::RowDefinition row;
+        row.Height(rest ? GridLength{1, GridUnitType::Star} : GridLengthHelper::Auto());
+        page.RowDefinitions().Append(row);
+    }
+    auto put = [&](FrameworkElement const& e, int row) {
+        Controls::Grid::SetRow(e, row);
+        page.Children().Append(e);
+    };
+    auto head = ui::Columns({kHead, -1}, 10);
+    head.Margin({kSide, kSide, kSide, 6});
+    auto way =
+        MakeKey(keep, look, {kHead, kHead, kHead / 2, 12}, kPlaneKey, L"\uE72B", Tr(L"뒤로", L"Back"), std::move(back));
+    head.Children().Append(way.root);
+    head.Children().Append(ui::InColumn(ui::Text(title, 14, kInk, 600), 1));
+    put(head, 0);
+
+    std::vector<FrameworkElement> rows;
+    for (auto const& device : devices) {
+        std::vector<FrameworkElement> end;
+        if (device.chosen) end.push_back(ui::Glyph(L"\uE73E", 13, kInk));
+        PCWSTR sign = device.worn ? L"\uE7F6" : spoken ? L"\uE720" : L"\uE7F5";
+        auto row = ui::OptionRow(look, ui::Glyph(sign, 16, kQuiet), device.name, L"", end);
+        rows.push_back(ui::RowKey(
+                           keep, look, row, device.name,
+                           [choose, id = device.id] { core::Guard(L"Device", [&] { choose(id); }); }, device.chosen)
+                           .root);
+    }
+    auto list = ui::VStack(2);
+    for (auto const& row : rows) list.Children().Append(row);
+    list.Margin({kSide + 8, 0, kSide + 8, 0});
+    auto scroll = ui::Scrolled(list, std::numeric_limits<double>::infinity());
+    put(scroll, 1);
+
+    auto foot = ui::VStack(8);
+    foot.Margin({kSide, 6, kSide, kSide});
+    if (!note.empty()) {
+        auto words = ui::Wrapped(note, 12.5, kQuiet);
+        words.Margin({8, 0, 8, 0});
+        foot.Children().Append(words);
+    }
+    auto settings =
+        ui::MakeButton(keep, look, g_open->tones, ui::Kind::kPiece, L"\uE713", Tr(L"소리 설정", L"Sound settings"), [] {
+            folders::StartJob([] { folders::Open(nullptr, L"ms-settings:sound"); });
+            core::Post(Hide);
+        });
+    foot.Children().Append(settings.root);
+    put(foot, 2);
+    return page;
+}
+
+}  // namespace sheet
+
+// ============================================================================
+namespace song_window {
+// ============================================================================
+// A press on the song opens it as Bloom's mini player has it: its place on a dial round the
+// cover, the player's keys, and on a plate the shuffle, the volume, where it sounds and the
+// repeat. What the player does not take is not there. The volume is the player's own in
+// Windows' mixer.
+
+namespace ui = bloom::ui;
+using sheet::Key;
+
+constexpr PCWSTR kKey = L"|song";
+constexpr double kDial = 204, kCover = 164, kPlay = 68, kRound = 40, kPlateHigh = 46, kPlatePad = 4;
+constexpr sheet::KeyForm kPlateKey{44, kPlateHigh - 2 * kPlatePad, (kPlateHigh - 2 * kPlatePad) / 2, 16};
+
+// What is known of the player besides its session.
+struct Heard {
+    sound::Player player;
+    std::optional<int> volume;  // none where it has no sound of its own in the mixer
+    std::vector<bloom::sound::Device> devices;
+};
+[[clang::no_destroy]] Heard g_heard;
+
+// The page's parts; gone with it.
+struct Page {
+    ui::Dial dial;
+    Controls::Border cover{nullptr};
+    ui::PlayMark mark;
+    Key play, previous, next, shuffle, volume, output, repeat;
+    Controls::TextBlock app{nullptr}, title{nullptr}, artist{nullptr}, time{nullptr}, level{nullptr};
+    Controls::Border chip{nullptr};
+    Controls::StackPanel plate{nullptr};
+    Controls::Grid loud{nullptr};
+    std::optional<ui::LevelLine> line;
+    std::optional<double> held;  // where the pointer has the song
+};
+[[clang::no_destroy]] std::optional<Page> g_page;
+bool g_loud = false;    // the plate has the volume on it
+bool g_player = false;  // Bloom is there to show the song in its own window
+
+// The player's sound; that thread's alone.
+[[clang::no_destroy]] std::optional<bloom::sound::Voice> g_voice;
+std::atomic<int> g_volume;        // the one asked for,
+std::atomic<bool> g_volumeAsked;  // until it is set
+
+void Listen() {
+    std::wstring app(media::g_now.app);
+    auto hear = [](sound::Player player) {
+        sound::Ask([player = std::move(player)] {
+            namespace bs = bloom::sound;
+            Heard heard{player};
+            g_voice = bs::Voice::Of(bs::Way::kOut, [&](DWORD process) { return player.Owns(process); });
+            if (auto level = g_voice->Volume()) heard.volume = g_voice->Muted() ? 0 : int(std::lround(*level * 100));
+            heard.devices = bs::Devices(bs::Way::kOut);
+            core::Post([heard = std::move(heard)]() mutable {
+                if (!sheet::Shows(kKey) || heard.player.app != media::g_now.app) return;
+                g_heard = std::move(heard);
+                Refresh(false);
+            });
+        });
+    };
+    if (app == g_heard.player.app) return hear(g_heard.player);
+    g_heard = {{app, sound::Player::Bare(app)}};
+    folders::StartJob([app, hear] { hear(sound::Player::Of(app)); });
+}
+
+void SetVolume(int level) {
+    g_heard.volume = level;
+    g_volume = level;
+    if (g_page && g_page->level) g_page->level.Text(std::to_wstring(level));
+    if (g_volumeAsked.exchange(true)) return;
+    sound::Ask([] {
+        g_volumeAsked = false;
+        int level = g_volume;
+        if (!g_voice || !*g_voice) return;
+        g_voice->SetVolume(level / 100.0f);
+        if (level) g_voice->Mute(false);
+    });
+}
+
+FrameworkElement MainPage();
+
+FrameworkElement Devices() {
+    g_page.reset();
+    return sheet::DevicePage(
+        Tr(L"소리 출력 장치", L"Audio Output Device"), g_heard.devices, false, L"",
+        [](std::wstring const& id) {
+            sound::Ask([id] {
+                bloom::sound::ChooseDevice(id);
+                core::Post(Listen);
+            });
+            sheet::Turn(kKey, MainPage);
+        },
+        [] { sheet::Turn(kKey, MainPage); });
+}
+
+// The keys on the plate, or the volume in their place.
+void FillPlate() {
+    auto& page = *g_page;
+    auto const& now = media::g_now;
+    if (!g_heard.volume) g_loud = false;
+    page.plate.Children().Clear();
+    page.volume.Dress(g_loud ? sheet::kLitKey : sheet::kBareKey);
+    constexpr double kPlateWide = sheet::kWide - 2 * sheet::kSide - 2 * kPlatePad;
+    if (g_loud) {
+        page.plate.Spacing(0);
+        page.plate.Children().Append(page.volume.root);
+        page.plate.Children().Append(page.loud);
+        page.line->Show(*g_heard.volume, false);
+        page.level.Text(std::to_wstring(*g_heard.volume));
+        return;
+    }
+    std::vector<Key*> keys;
+    if (now.shuffle) keys.push_back(&page.shuffle);
+    if (g_heard.volume) keys.push_back(&page.volume);
+    keys.push_back(&page.output);
+    if (now.repeat) keys.push_back(&page.repeat);
+    page.plate.Spacing(keys.size() > 1 ? (kPlateWide - kPlateKey.width * double(keys.size())) / double(keys.size() - 1)
+                                       : 0);
+    for (Key* key : keys) page.plate.Children().Append(key->root);
+}
+
+void Place() {
+    if (!g_page) return;
+    auto const& place = media::g_now.place;
+    double share = g_page->held.value_or(place.Share(core::FileTimeNow()));
+    g_page->dial.Set(share);
+    g_page->time.Text(place.Known() ? bloom::ClockWords(int64_t(share * place.length)) + L" / " +
+                                          bloom::ClockWords(int64_t(place.length))
+                                    : std::wstring());
+}
+
+void Dress(bool art) {
+    auto& page = *g_page;
+    auto const& now = media::g_now;
+    page.app.Text(g_heard.player.name);
+    page.chip.Visibility(g_heard.player.name.empty() ? Visibility::Collapsed : Visibility::Visible);
+    page.title.Text(now.title);
+    page.artist.Text(now.artist);
+    if (art) page.cover.Background(media::ArtBrush(now.art, kCover));
+    page.mark.Show(now.playing);
+    page.play.Enable(now.canToggle);
+    page.previous.Enable(now.canPrevious);
+    page.next.Enable(now.canNext);
+    bool mixed = now.shuffle.value_or(false);
+    page.shuffle.Dress(mixed ? sheet::kLitKey : sheet::kBareKey);
+    ui::SetTip(sheet::g_open->look, page.shuffle.root,
+               mixed ? Tr(L"무작위 재생 켜짐, 누르면 끕니다", L"Shuffle on, click to turn off")
+                     : Tr(L"무작위 재생 꺼짐, 누르면 켭니다", L"Shuffle off, click to turn on"));
+    auto again = now.repeat.value_or(media::Repeat::kOff);
+    page.repeat.Dress(again == media::Repeat::kOff ? sheet::kBareKey : sheet::kLitKey);
+    page.repeat.Sign(again == media::Repeat::kOne ? L"\uE8ED" : L"\uE8EE");
+    ui::SetTip(sheet::g_open->look, page.repeat.root,
+               again == media::Repeat::kAll ? Tr(L"전체 반복, 누르면 한 곡 반복", L"Repeat all, click to repeat one")
+               : again == media::Repeat::kOne
+                   ? Tr(L"한 곡 반복, 누르면 반복을 끕니다", L"Repeat one, click to turn off repeat")
+                   : Tr(L"반복 꺼짐, 누르면 전체 반복", L"Repeat off, click to repeat all"));
+    FillPlate();
+    Place();
+}
+
+// A press on the dial moves the song there, and the pointer takes it along until it is let go.
+void Seekable(ui::Handlers& keep, Controls::Grid const& dial) {
+    auto share = [weak = winrt::make_weak(dial)](Input::PointerRoutedEventArgs const& e,
+                                                 bool held) -> std::optional<double> {
+        auto dial = weak.get();
+        if (!dial) return std::nullopt;
+        auto at = e.GetCurrentPoint(dial).Position();
+        double x = at.X - kDial / 2, y = at.Y - kDial / 2, away = std::hypot(x, y);
+        if (!held && (away < kCover / 2 + 2 || away > kDial / 2 + 2)) return std::nullopt;
+        double turn = std::atan2(x, -y) / (2 * std::numbers::pi);
+        return turn < 0 ? turn + 1 : turn;
+    };
+    ui::OnPointer(keep, dial, UIElement::PointerPressedEvent(), [=](Input::PointerRoutedEventArgs const& e) {
+        core::Guard(L"Song place", [&] {
+            if (!g_page || !media::g_now.canSeek || !media::g_now.place.Known()) return;
+            if (auto to = share(e, false); to && dial.CapturePointer(e.Pointer())) g_page->held = to, Place();
+        });
+    });
+    ui::OnPointer(keep, dial, UIElement::PointerMovedEvent(), [=](Input::PointerRoutedEventArgs const& e) {
+        core::Guard(L"Song place", [&] {
+            if (!g_page || !g_page->held) return;
+            constexpr double kOver =
+                0.5;  // over the top the pointer goes past an end of the song, not to the other one
+            double to = *share(e, true), was = *g_page->held;
+            g_page->held = to - was > kOver ? 0 : was - to > kOver ? 1 : to;
+            Place();
+        });
+    });
+    auto let_go = [](auto&&) {
+        core::Guard(L"Song place", [&] {
+            if (!g_page || !g_page->held) return;
+            double to = *std::exchange(g_page->held, std::nullopt);
+            media::g_seek = to;
+            media::Signal(0, media::kSeek);
+            // there at once; the player says so a moment later
+            media::g_now.place.at = to * media::g_now.place.length;
+            media::g_now.place.told = core::FileTimeNow();
+            Place();
+        });
+    };
+    ui::OnPointer(keep, dial, UIElement::PointerReleasedEvent(), let_go);
+    ui::OnPointer(keep, dial, UIElement::PointerCaptureLostEvent(), let_go);
+}
+
+FrameworkElement MainPage() {
+    auto& keep = sheet::PageHandlers();
+    auto const& look = sheet::g_open->look;
+    Page& page = g_page.emplace();
+    auto all = ui::VStack(0);
+    auto command = [](uint32_t what) { return [what] { media::Signal(0, what); }; };
+
+    // ── the player, and the way to Bloom's own window ──
+    constexpr double kTop = 30;
+    auto top = ui::Columns({-1, 0}, 6);
+    top.Margin({sheet::kSide, sheet::kSide, sheet::kSide, 0});
+    top.Height(kTop);
+    page.app = ui::Text(L"", 12.5, sheet::kInk, 600);
+    page.chip = ui::Box(kTop / 2, sheet::kPlane);
+    page.chip.Padding({13, 0, 13, 1});
+    page.chip.HorizontalAlignment(HorizontalAlignment::Left);
+    page.chip.Child(page.app);
+    top.Children().Append(page.chip);
+    if (g_player) {
+        auto out = sheet::MakeKey(keep, look, {kTop, kTop, kTop / 2, 13}, sheet::kPlaneKey, L"\uE8A7",
+                                  Tr(L"Bloom 미니 플레이어로 열기", L"Open in Bloom's Mini Player"), [] {
+                                      status_cell::OpenPlayer();
+                                      core::Post(sheet::Hide);
+                                  });
+        top.Children().Append(ui::InColumn(out.root, 1));
+    }
+    all.Children().Append(top);
+
+    // ── the dial between the two keys that change the song ──
+    auto round = ui::Columns({-1, kDial, -1}, 0);
+    round.Margin({0, 16, 0, 14});
+    const sheet::KeyForm side{kRound, kRound, kRound / 2, 17};
+    page.previous = sheet::MakeKey(keep, look, side, sheet::kPlaneKey, L"\uE892", Tr(L"이전", L"Previous"),
+                                   command(media::kPrevious));
+    page.next =
+        sheet::MakeKey(keep, look, side, sheet::kPlaneKey, L"\uE893", Tr(L"다음", L"Next"), command(media::kNext));
+    page.play = sheet::MakeKey(keep, look, {kPlay, kPlay, kPlay / 2, 1}, sheet::kInkKey, L"",
+                               Tr(L"재생/일시정지", L"Play/pause"), command(media::kToggle));
+    page.mark = ui::MakePlayMark(sheet::kOnInk, std::round(kPlay * 0.35));
+    page.mark.root.HorizontalAlignment(HorizontalAlignment::Center);
+    page.mark.root.VerticalAlignment(VerticalAlignment::Center);
+    page.play.root.Content().as<Controls::Grid>().Children().Append(page.mark.root);
+    page.dial = ui::MakeDial(look, sheet::kInk, kDial, 5, ui::kDialStrokes);
+    page.dial.root.Background(ui::Brush(0u));
+    Automation::AutomationProperties::SetName(page.dial.root, Tr(L"재생 위치", L"Playback position"));
+    Seekable(keep, page.dial.root);
+    auto seat = ui::Box(kCover / 2, sheet::kPlane);
+    seat.Child(ui::Glyph(L"\uE8D6", 44, sheet::kQuiet));
+    page.cover = ui::Box(kCover / 2, 0);
+    for (auto const& e : {seat, page.cover}) {
+        e.Width(kCover);
+        e.Height(kCover);
+        e.IsHitTestVisible(false);
+    }
+    Controls::Grid disc;
+    for (FrameworkElement const& e :
+         std::initializer_list<FrameworkElement>{page.dial.root, seat, page.cover, page.play.root}) {
+        e.HorizontalAlignment(HorizontalAlignment::Center);
+        e.VerticalAlignment(VerticalAlignment::Center);
+        disc.Children().Append(e);
+    }
+    page.previous.root.HorizontalAlignment(HorizontalAlignment::Center);
+    page.next.root.HorizontalAlignment(HorizontalAlignment::Center);
+    round.Children().Append(page.previous.root);
+    round.Children().Append(ui::InColumn(disc, 1));
+    round.Children().Append(ui::InColumn(page.next.root, 2));
+    all.Children().Append(round);
+
+    // ── the words ──
+    constexpr double kWordSide = 24;
+    auto line = [&](double size, double high, uint32_t ink, int weight, Thickness margin) {
+        auto words = ui::Text(L"", size, ink, weight);
+        words.LineHeight(high);
+        words.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+        words.Height(high);  // the window keeps its size where there are none
+        words.TextAlignment(TextAlignment::Center);
+        words.Margin(margin);
+        all.Children().Append(words);
+        return words;
+    };
+    page.title = line(21, 28, sheet::kInk, 600, {kWordSide, 0, kWordSide, 0});
+    page.title.CharacterSpacing(-15);
+    page.artist = line(14, 20, sheet::kQuiet, 400, {kWordSide, 0, kWordSide, 0});
+    page.time = line(12.5, 16, sheet::kQuiet, 600, {0, 6, 0, 14});
+    Documents::Typography::SetNumeralAlignment(page.time, FontNumeralAlignment::Tabular);
+
+    // ── the plate ──
+    page.shuffle = sheet::MakeKey(keep, look, kPlateKey, sheet::kBareKey, L"\uE8B1", L"", command(media::kShuffle));
+    page.repeat = sheet::MakeKey(keep, look, kPlateKey, sheet::kBareKey, L"\uE8EE", L"", command(media::kRepeat));
+    page.volume = sheet::MakeKey(keep, look, kPlateKey, sheet::kBareKey, L"\uE767", Tr(L"볼륨", L"Volume"), [] {
+        g_loud = !g_loud;
+        core::Post([] {
+            if (g_page) FillPlate();
+        });
+    });
+    page.output = sheet::MakeKey(keep, look, kPlateKey, sheet::kBareKey, L"\uE7F5",
+                                 Tr(L"소리 출력 장치", L"Audio Output Device"), [] { sheet::Turn(kKey, Devices); });
+    constexpr double kNumber = 34, kLoudWide = sheet::kWide - 2 * sheet::kSide - 2 * kPlatePad - kPlateKey.width;
+    page.loud = ui::Columns({-1, kNumber}, 8);
+    page.loud.Width(kLoudWide);
+    page.loud.Padding({6, 0, 8, 0});
+    page.line = ui::MakeLevelLine(keep, look, sheet::g_open->tones, kLoudWide - kNumber - 8 - 14,
+                                  {.name = Tr(L"볼륨", L"Volume"), .high = kPlateKey.height, .moved = SetVolume});
+    page.level = ui::Text(L"", 12.5, sheet::kQuiet, 600);
+    page.level.HorizontalAlignment(HorizontalAlignment::Center);
+    Documents::Typography::SetNumeralAlignment(page.level, FontNumeralAlignment::Tabular);
+    page.loud.Children().Append(page.line->root);
+    page.loud.Children().Append(ui::InColumn(page.level, 1));
+    page.plate = ui::HStack(0);
+    page.plate.HorizontalAlignment(HorizontalAlignment::Center);
+    auto under = ui::Box(kPlateHigh / 2, sheet::kPlane);
+    under.Height(kPlateHigh);
+    under.Padding({kPlatePad, kPlatePad, kPlatePad, kPlatePad});
+    under.Margin({sheet::kSide, 0, sheet::kSide, sheet::kSide});
+    under.Child(page.plate);
+    all.Children().Append(under);
+    Dress(true);
+    return all;
+}
+
+bloom::ground::Pixels Ground() {
+    return media::g_now.ground ? *media::g_now.ground : bloom::ground::Song({});
+}
+
+// The song, the player or how it stands is another one.
+void Refresh(bool art) {
+    if (!sheet::Shows(kKey)) return;
+    if (!media::g_now.visible) return sheet::Hide();
+    if (art) sheet::g_open->ground.Background(sheet::Picture(Ground()));
+    if (media::g_now.app != g_heard.player.app) Listen();
+    if (g_page) Dress(art);
+}
+
+void Closed() {
+    g_page.reset();
+    g_loud = false;
+    g_heard.devices = {};
+    sound::Ask([] { g_voice.reset(); });
+}
+
+void Toggle(HWND taskbar, FrameworkElement const& anchor) {
+    if (!media::g_now.visible) return;
+    g_player = status_cell::HasPlayer();
+    if (!sheet::Open(kKey, taskbar, anchor, Ground(), MainPage, Closed)) return;
+    constexpr int kTickMs = 500;  // the time beside the dial counts seconds
+    sheet::Every(kTickMs, [] {
+        if (media::g_now.playing) Place();
+    });
+    Listen();
+}
+
+void Close() {
+    sheet::Close(kKey);
+}
+
+}  // namespace song_window
+
+// ============================================================================
+namespace call {
+// ============================================================================
+// A call in Discord, on the taskbar for as long as it goes on: Discord's icon, how long it
+// has been, and a key for the microphone; a press opens its window, with how loud the two
+// sides are, the devices, and the ways to Discord and out of the call. That there is a call
+// is known from Windows alone (common/discord_call.h), and the microphone and the sound are
+// switched off where the volume mixer does it, for Discord only: Discord's own switches stay
+// as they are, and neither its account nor its data is touched. While there is no call one
+// thread sleeps until a program takes the microphone.
+
+namespace ui = bloom::ui;
+namespace bs = bloom::sound;
+using bloom::call::Call;
+
+constexpr PCWSTR kKey = L"|call";
+
+// How things stand, as the taskbar thread shows it.
+struct Shown {
+    std::optional<Call> call;
+    bool speaks = false, muted = false;   // Discord's use of the microphone is there; it is switched off
+    bool sounds = false, silent = false;  // the same for what is heard
+    std::wstring spoken, heard;           // the devices, by ID
+    bool operator==(const Shown&) const = default;
+};
+[[clang::no_destroy]] Shown g_shown;
+
+// ---- the sound thread
+
+std::atomic<bool> g_watched;          // the window is open: how loud it is is read
+std::atomic<float> g_mine, g_theirs;  // 0 to 1, along a gauge
+
+struct Follows {
+    bloom::call::Follower follower;
+    std::optional<Call> call;
+    bs::Voice in, out;
+    bool ours = false;  // the microphone is off because of this add-on
+    Shown told;
+    ULONGLONG look = 0;  // GetTickCount64 of the next look at the sessions
+    ULONGLONG began = 0;
+};
+[[clang::no_destroy]] Follows g_follows;
+
+bool IsOf(DWORD process, std::wstring const& program) {
+    return sound::SamePath(sound::ProgramOf(process), program);
+}
+
+bool Runs(std::wstring const& program) {
+    std::wstring name = program.substr(program.rfind(L'\\') + 1);
+    HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (all == INVALID_HANDLE_VALUE) return true;
+    PROCESSENTRY32W one{sizeof(one)};
+    bool found = false;
+    for (BOOL more = Process32FirstW(all, &one); more && !found; more = Process32NextW(all, &one))
+        found = _wcsicmp(one.szExeFile, name.c_str()) == 0 && IsOf(one.th32ProcessID, program);
+    CloseHandle(all);
+    return found;
+}
+
+void Take(Shown shown);
+
+void Tell() {
+    auto& f = g_follows;
+    Shown shown{.call = f.call};
+    if (f.call) {
+        shown.speaks = bool(f.in);
+        shown.muted = f.in.Muted();
+        shown.sounds = bool(f.out);
+        shown.silent = f.out.Muted();
+        shown.spoken = f.in.DeviceId();
+        shown.heard = f.out.DeviceId();
+    }
+    if (shown == f.told) return;
+    f.told = shown;
+    core::Post([shown = std::move(shown)]() mutable { Take(std::move(shown)); });
+}
+
+// Discord's sessions as they are now: it begins others when a device changes.
+void Look() {
+    auto& f = g_follows;
+    if (!f.call) return;
+    auto ours = [&](DWORD process) { return IsOf(process, f.call->program); };
+    f.in = bs::Voice::Of(bs::Way::kIn, ours);
+    f.out = bs::Voice::Of(bs::Way::kOut, ours);
+}
+
+// The microphone as Discord had it: Windows keeps what is set for a program beyond its call.
+void GiveBack() {
+    auto& f = g_follows;
+    if (!f.ours) return;
+    if (f.in.Mute(false)) f.ours = false;
+}
+
+void Read() {
+    auto& f = g_follows;
+    auto call = f.follower.Next(bloom::call::Running(bloom::call::ReadMicUses(), Runs), core::FileTimeNow());
+    if (call == f.call) return;
+    if (!call || !f.call || call->program != f.call->program) {
+        GiveBack();
+        f.in = f.out = {};
+        g_mine = g_theirs = 0;
+    }
+    if (call && !f.call) f.began = GetTickCount64();
+    f.call = call;
+    f.look = 0;
+    Tell();
+}
+
+DWORD Wait() {
+    constexpr DWORD kEndMs = 500, kMeterMs = 50;
+    // How long a look at the sessions holds: while the window is open, in a call's first moments, and else.
+    constexpr ULONGLONG kOpenMs = 1500, kYoungMs = 1500, kYoung = 10000, kRestMs = 60000;
+    auto& f = g_follows;
+    if (f.follower.Ending()) Read();
+    if (!f.call) return INFINITE;
+    DWORD next = f.follower.Ending() ? kEndMs : INFINITE;
+    ULONGLONG now = GetTickCount64();
+    if (now >= f.look) {
+        Look();
+        Tell();
+        bool rest = !g_watched && now - f.began > kYoung;
+        if (rest) Read();  // a Discord that ended without a word
+        f.look = now + (g_watched ? kOpenMs : rest ? kRestMs : kYoungMs);
+    }
+    if (g_watched) {
+        // falls slower than it rises, as Windows' own meters do
+        constexpr float kFall = 0.06f;
+        for (auto [level, voice] : {std::pair{&g_mine, &f.in}, {&g_theirs, &f.out}}) {
+            float loud = voice->Muted() ? 0 : float(bs::Loudness(voice->Peak().value_or(0)));
+            *level = std::max(loud, *level - kFall);
+        }
+        next = std::min(next, kMeterMs);
+    }
+    return std::min(next, DWORD(f.look > now ? f.look - now : 0));
+}
+
+constexpr sound::Watch kWatch{Read, Wait, GiveBack};
+
+// Switches one side off or on again. From the taskbar thread.
+void Mute(bool spoken, bool off) {
+    sound::Ask([spoken, off] {
+        auto& f = g_follows;
+        Look();
+        if ((spoken ? f.in : f.out).Mute(off) && spoken) f.ours = off;
+        Tell();
+    });
+}
+
+// ---- Discord's own window (the folders' workers)
+
+std::vector<HWND> WindowsOf(std::wstring const& program) {
+    std::vector<HWND> all, own;
+    EnumWindows(
+        [](HWND window, LPARAM all) -> BOOL {
+            reinterpret_cast<std::vector<HWND>*>(all)->push_back(window);
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&all));
+    for (HWND window : all) {
+        DWORD process = 0;
+        if (GetWindow(window, GW_OWNER) || !GetWindowTextLengthW(window)) continue;
+        GetWindowThreadProcessId(window, &process);
+        if (IsOf(process, program)) own.push_back(window);
+    }
+    std::ranges::stable_partition(own, [](HWND window) { return IsWindowVisible(window) != FALSE; });
+    return own;
+}
+
+void Show(std::wstring const& program) {
+    auto windows = WindowsOf(program);
+    if (!windows.empty() && IsWindowVisible(windows[0])) return folders::SwitchToWindow(windows[0]);
+    folders::Open(nullptr, program);  // a Discord in the tray comes out as it is started again
+}
+
+// Presses the key of Discord's own that ends the call: there is no other way out of it from outside.
+bool HangUp(std::wstring const& program) {
+    constexpr PCWSTR kNames[] = {L"Disconnect", L"연결 끊기", L"切断", L"断开连接"};
+    constexpr int kTries = 5;
+    constexpr DWORD kAgainMs = 400;  // Discord makes its tree when it is first asked for it
+    using winrt::com_ptr;
+    com_ptr<IUIAutomation> automation;
+    if (FAILED(CoCreateInstance(CLSID_CUIAutomation8, nullptr, CLSCTX_INPROC_SERVER, IID_IUIAutomation,
+                                automation.put_void())))
+        return false;
+    if (auto timed = automation.try_as<IUIAutomation2>()) {
+        timed->put_ConnectionTimeout(1000);
+        timed->put_TransactionTimeout(2000);
+    }
+    auto is = [&](PROPERTYID property, VARIANT value) {
+        com_ptr<IUIAutomationCondition> condition;
+        automation->CreatePropertyCondition(property, value, condition.put());
+        return condition;
+    };
+    VARIANT button{};
+    button.vt = VT_I4;
+    button.lVal = UIA_ButtonControlTypeId;
+    auto windows = WindowsOf(program);
+    for (int i = 0; i < kTries && !core::g_unloading; i++) {
+        if (i) Sleep(kAgainMs);
+        for (HWND window : windows) {
+            com_ptr<IUIAutomationElement> root;
+            if (FAILED(automation->ElementFromHandle(window, root.put())) || !root) continue;
+            for (PCWSTR name : kNames) {
+                VARIANT text{};
+                text.vt = VT_BSTR;
+                text.bstrVal = SysAllocString(name);
+                com_ptr<IUIAutomationCondition> both;
+                com_ptr<IUIAutomationElement> found;
+                com_ptr<IUIAutomationInvokePattern> press;
+                auto named = is(UIA_NamePropertyId, text), keyed = is(UIA_ControlTypePropertyId, button);
+                VariantClear(&text);
+                if (!named || !keyed || FAILED(automation->CreateAndCondition(named.get(), keyed.get(), both.put())) ||
+                    FAILED(root->FindFirst(TreeScope_Descendants, both.get(), found.put())) || !found ||
+                    FAILED(found->GetCurrentPatternAs(UIA_InvokePatternId, IID_IUIAutomationInvokePattern,
+                                                      press.put_void())) ||
+                    !press)
+                    continue;
+                return SUCCEEDED(press->Invoke());
+            }
+        }
+    }
+    return false;
+}
+
+// ---- on the taskbar
+
+// Discord's icon as its program has it, at the sizes it is shown at.
+struct Icon {
+    std::wstring program;
+    int size = 0;
+    folders::Pixels pixels;
+};
+[[clang::no_destroy]] std::vector<Icon> g_icons;
+
+void Restyle();
+
+// `side` DIPs large where 1 of them is `scale` pixels; empty until it is read.
+FrameworkElement IconOf(double side, double scale) {
+    int size = int(std::lround(side * scale));
+    Controls::Grid place;
+    place.Width(side);
+    place.Height(side);
+    std::wstring program = g_shown.call ? g_shown.call->program : L"";
+    auto known =
+        std::ranges::find_if(g_icons, [&](Icon const& icon) { return icon.program == program && icon.size == size; });
+    if (known != g_icons.end()) {
+        if (auto picture = known->pixels.empty() ? nullptr : folders::MenuPicture(known->pixels, size, side))
+            place.Children().Append(picture);
+        return place;
+    }
+    if (program.empty()) return place;
+    g_icons.push_back({program, size});
+    folders::StartJob([program, size] {
+        folders::Pixels pixels;
+        if (!folders::IconPixels(program, size, &pixels)) return;
+        core::Post([program, size, pixels = std::move(pixels)]() mutable {
+            for (Icon& icon : g_icons)
+                if (icon.program == program && icon.size == size) icon.pixels = std::move(pixels);
+            Restyle();
+        });
+    });
+    return place;
+}
+
+struct Ui {
+    HWND taskbar = nullptr;
+    bool upright = false, dark = false;  // what it was made for (Fits)
+    double height = 0;
+    Controls::Grid root{nullptr};
+    Controls::TextBlock time{nullptr};
+    sheet::Key mic;
+    uint32_t plane = 0, over = 0, ink = 0, onInk = 0;
+    ui::Handlers handlers;
+};
+[[clang::no_destroy]] std::list<Ui> g_uis;
+std::vector<HWND> g_taskbars;  // applied, between Apply and Restore
+UINT_PTR g_tick = 0;
+
+Ui* UiOf(HWND taskbar) {
+    auto it = std::ranges::find(g_uis, taskbar, &Ui::taskbar);
+    return it == g_uis.end() ? nullptr : &*it;
+}
+
+std::wstring TimeWords() {
+    int64_t went = g_shown.call ? core::FileTimeNow() - int64_t(g_shown.call->start) : 0;
+    return bloom::ClockWords(went / 10'000'000);
+}
+
+void Toggle(HWND taskbar);
+
+std::wstring MicTip(bool off) {
+    return off ? Tr(L"마이크 켜기", L"Unmute microphone") : Tr(L"마이크 끄기", L"Mute microphone");
+}
+
+void DressMic(sheet::Key const& mic, bloom::Look const& look, sheet::Paint const& on, sheet::Paint const& off) {
+    mic.Dress(g_shown.muted ? off : on);
+    mic.Sign(g_shown.muted ? L"\uF781" : L"\uE720");
+    mic.Enable(g_shown.speaks);
+    ui::SetTip(look, mic.root, MicTip(g_shown.muted));
+}
+
+Ui& Build(HWND taskbar) {
+    auto tree = core::TaskbarRoot(taskbar);
+    auto content = tree ? tree.Content().try_as<FrameworkElement>() : nullptr;
+    Ui& ui = g_uis.emplace_back();
+    ui.taskbar = taskbar;
+    ui.upright = core::IsSide(taskbar);
+    ui.dark = !content || content.ActualTheme() != ElementTheme::Light;
+    ui.height = media::CellHeight();
+    auto const& look = look::Of(ui.dark);
+    ui.plane = look.plane1, ui.over = look.plane2, ui.ink = look.text;
+    ui.onInk = ui.dark ? bloom::kDarkInk : bloom::kOffWhite;
+    const double high = ui.height, key = std::round(high * media::kKeyShare);
+
+    Controls::Grid root;
+    ui.root = root;
+    root.Background(ui::Brush(0u));
+    root.HorizontalAlignment(HorizontalAlignment::Center);
+    root.VerticalAlignment(VerticalAlignment::Center);
+    ui::Plate plate;
+    if (!ui.upright) {
+        root.Height(high);
+        plate = ui::MakePlate({}, bloom::Corner(look, float(high)), -1, high);
+        root.Children().Append(plate.root);
+    } else {
+        root.Margin({0, 6, 0, 0});  // the icon off the clock's figures
+    }
+    ui.time = ui::Text(TimeWords(), ui.upright ? 11.5 : std::min(13.5, high * 0.36), look.text, 600);
+    Documents::Typography::SetNumeralAlignment(ui.time, FontNumeralAlignment::Tabular);
+    ui.time.TextTrimming(TextTrimming::None);
+    HWND own = taskbar;
+    ui.mic = sheet::MakeKey(ui.handlers, look, {key, ui.upright ? key - 2 : key, key / 2, std::round(key * 0.48)},
+                            {ui.plane, ui.over, ui.ink}, L"\uE720", MicTip(false), [] { Mute(true, !g_shown.muted); });
+    auto icon = IconOf(std::round(high * 0.65), tree ? tree.RasterizationScale() : 1);
+    for (FrameworkElement const& e : std::initializer_list<FrameworkElement>{icon, ui.time, ui.mic.root}) {
+        e.HorizontalAlignment(HorizontalAlignment::Center);
+        e.VerticalAlignment(VerticalAlignment::Center);
+    }
+    auto parts = ui.upright ? ui::VStack(5) : ui::HStack(8);
+    if (!ui.upright) parts.Margin({(high - std::round(high * 0.65)) / 2, 0, (high - key) / 2, 0});
+    parts.Children().Append(icon);
+    parts.Children().Append(ui.time);
+    parts.Children().Append(ui.mic.root);
+    root.Children().Append(parts);
+
+    ui::OnClick(ui.handlers, root, [own] { core::Guard(L"Call window", [&] { Toggle(own); }); });
+    if (plate.root) {
+        ui::OnHover(
+            ui.handlers, root, [plate, over = look.plane1] { plate.Paint(bloom::Flat(over)); },
+            [plate] { plate.Paint(bloom::Fill{}); });
+    }
+    auto themed = [own](auto&&, auto&&) {
+        core::Post([own] {
+            Ui* ui = UiOf(own);
+            if (ui && ui->root && ui->dark != (ui->root.ActualTheme() != ElementTheme::Light)) Restyle();
+        });
+    };
+    ui::Keep(ui.handlers, root.Loaded(winrt::auto_revoke, themed));
+    ui::Keep(ui.handlers, root.ActualThemeChanged(winrt::auto_revoke, themed));
+    return ui;
+}
+
+void Drop(HWND taskbar) {
+    widgets::Remove(taskbar, L"call");
+    std::erase_if(g_uis, [&](Ui& ui) {
+        if (ui.taskbar == taskbar) ui.handlers.clear();
+        return ui.taskbar == taskbar;
+    });
+}
+
+void ShowOn(HWND taskbar) {
+    Ui* ui = UiOf(taskbar);
+    if (ui && (!g_shown.call || ui->upright != core::IsSide(taskbar) || ui->height != media::CellHeight())) {
+        Drop(taskbar);
+        ui = nullptr;
+    }
+    if (!g_shown.call) return;
+    if (!ui) ui = &Build(taskbar);
+    ui->time.Text(TimeWords());
+    DressMic(ui->mic, look::Of(ui->dark), {ui->plane, ui->over, ui->ink}, {ui->ink, ui->ink, ui->onInk});
+    widgets::Add(taskbar, L"call", 9, ui->root, widgets::Side::kEnd);  // before the song
+}
+
+void Restyle() {
+    for (HWND taskbar : g_taskbars) {
+        core::Guard(L"Call widget", [&] {
+            Drop(taskbar);
+            ShowOn(taskbar);
+        });
+    }
+}
+
+void Tick(HWND, UINT, UINT_PTR, DWORD) {
+    core::Guard(L"Call tick", [] {
+        auto words = TimeWords();
+        for (Ui& ui : g_uis)
+            if (IsWindow(ui.taskbar) && !autohide::LooksHidden(ui.taskbar)) ui.time.Text(words);
+    });
+}
+
+void Refresh();
+
+void Take(Shown shown) {
+    if (shown.call && g_shown.call && shown.call->program != g_shown.call->program) g_icons.clear();
+    g_shown = std::move(shown);
+    std::erase_if(g_taskbars, [](HWND taskbar) { return !IsWindow(taskbar); });
+    std::erase_if(g_uis, [](Ui& ui) {
+        bool gone = std::ranges::find(g_taskbars, ui.taskbar) == g_taskbars.end();
+        if (gone) ui.handlers.clear();
+        return gone;
+    });
+    for (HWND taskbar : g_taskbars) core::Guard(L"Call widget", [&] { ShowOn(taskbar); });
+    bool on = g_shown.call && !g_taskbars.empty();
+    if (on && !g_tick) g_tick = core::g_timers.Start(1000, Tick);
+    if (!on) {
+        core::g_timers.Cancel(g_tick);
+        g_icons.clear();
+    }
+    core::Guard(L"Call window", Refresh);
+}
+
+// ---- the window
+
+struct Page {
+    Controls::TextBlock time{nullptr}, state{nullptr}, spoken{nullptr}, heard{nullptr};
+    ui::Bar mine, theirs;
+    sheet::Key mic, sound;
+};
+[[clang::no_destroy]] std::optional<Page> g_page;
+[[clang::no_destroy]] std::vector<bs::Device> g_devices[2];  // to speak into, to hear on; read as the window opens
+
+// The device asked for last, to see whether Discord goes along with it.
+struct Asked {
+    bool spoken = false;
+    std::wstring id;
+    ULONGLONG at = 0;
+};
+[[clang::no_destroy]] std::optional<Asked> g_asked;
+[[clang::no_destroy]] std::wstring g_state;  // what is said in place of the state of the call
+
+void ReadDevices() {
+    sound::Ask([] {
+        core::Post([in = bs::Devices(bs::Way::kIn), out = bs::Devices(bs::Way::kOut)]() mutable {
+            g_devices[0] = std::move(in);
+            g_devices[1] = std::move(out);
+            Refresh();
+        });
+    });
+}
+
+std::wstring DeviceName(bool spoken) {
+    auto const& devices = g_devices[spoken ? 0 : 1];
+    std::wstring const& id = spoken ? g_shown.spoken : g_shown.heard;
+    auto it = id.empty() ? std::ranges::find(devices, true, &bs::Device::chosen)
+                         : std::ranges::find(devices, id, &bs::Device::id);
+    if (it != devices.end()) return it->name;
+    return spoken ? Tr(L"마이크", L"Microphone") : Tr(L"소리", L"Sound");
+}
+
+FrameworkElement MainPage();
+
+FrameworkElement Devices(bool spoken) {
+    g_page.reset();
+    auto devices = g_devices[spoken ? 0 : 1];
+    // the one Discord uses, which need not be Windows' own choice
+    std::wstring const& used = spoken ? g_shown.spoken : g_shown.heard;
+    if (!used.empty())
+        for (auto& device : devices) device.chosen = device.id == used;
+    return sheet::DevicePage(
+        spoken ? Tr(L"소리 입력 장치", L"Audio Input Device") : Tr(L"소리 출력 장치", L"Audio Output Device"), devices,
+        spoken,
+        Tr(L"Windows 기본 장치를 바꿉니다. Discord에서 따로 고른 장치가 있으면 그 장치를 계속 씁니다",
+           L"Changes the default device in Windows. If a device is selected in Discord, Discord keeps using it"),
+        [spoken](std::wstring const& id) {
+            g_asked = Asked{spoken, id, GetTickCount64()};
+            sound::Ask([id] {
+                bs::ChooseDevice(id);
+                g_follows.look = 0;
+                core::Post(ReadDevices);
+            });
+            sheet::Turn(kKey, MainPage);
+        },
+        [] { sheet::Turn(kKey, MainPage); });
+}
+
+void Dress() {
+    auto& page = *g_page;
+    auto const& look = sheet::g_open->look;
+    page.time.Text(TimeWords());
+    page.state.Text(!g_state.empty() ? g_state
+                    : g_shown.muted  ? std::wstring(Tr(L"마이크 꺼짐", L"Microphone off"))
+                                     : std::wstring(Tr(L"Discord 통화 중", L"In a Discord call")));
+    DressMic(page.mic, look, sheet::kPlaneKey, sheet::kInkKey);
+    page.sound.Dress(g_shown.silent ? sheet::kInkKey : sheet::kPlaneKey);
+    page.sound.Sign(g_shown.silent ? L"\uE74F" : L"\uE767");
+    page.sound.Enable(g_shown.sounds);
+    ui::SetTip(
+        look, page.sound.root,
+        g_shown.silent ? Tr(L"Discord 소리 켜기", L"Unmute Discord") : Tr(L"Discord 소리 끄기", L"Mute Discord"));
+    page.spoken.Text(DeviceName(true));
+    page.heard.Text(DeviceName(false));
+}
+
+void Refresh() {
+    if (!sheet::Shows(kKey)) return;
+    if (!g_shown.call) return sheet::Hide();
+    // Discord takes a moment to change over; one that has a device of its own does not.
+    constexpr ULONGLONG kChangeMs = 4000;
+    if (g_asked && GetTickCount64() - g_asked->at > kChangeMs) {
+        std::wstring const& now = g_asked->spoken ? g_shown.spoken : g_shown.heard;
+        if (!now.empty() && now != g_asked->id)
+            g_state = Tr(L"Discord는 따로 고른 장치를 쓰는 중", L"Discord is still using its own device");
+        g_asked.reset();
+    }
+    if (g_page) Dress();
+}
+
+// Ends the call through Discord, or brings Discord forward where that does not work.
+void End() {
+    if (!g_shown.call) return;
+    folders::StartJob([program = g_shown.call->program] {
+        if (HangUp(program)) return;
+        Show(program);
+        core::Post([] {
+            g_state = Tr(L"끊지 못해 Discord를 열었습니다", L"Could not hang up, so Discord was opened");
+            Refresh();
+        });
+    });
+}
+
+FrameworkElement MainPage() {
+    auto& keep = sheet::PageHandlers();
+    auto const& look = sheet::g_open->look;
+    Page& page = g_page.emplace();
+    auto all = ui::VStack(0);
+    constexpr double kEdge = 18;
+
+    // ── the icon, how long it has been ──
+    constexpr double kIcon = 52;
+    auto tree = core::TaskbarRoot(sheet::g_open->taskbar);
+    auto head = ui::Columns({kIcon, -1}, 13);
+    head.Margin({kEdge, 16, kEdge, 6});
+    head.Children().Append(IconOf(kIcon, tree ? tree.RasterizationScale() : 1));
+    auto words = ui::VStack(0);
+    words.VerticalAlignment(VerticalAlignment::Center);
+    page.time = ui::Text(L"", 26, sheet::kInk, 600);
+    page.time.CharacterSpacing(-10);
+    page.time.LineHeight(32);
+    page.state = ui::Text(L"", 13, sheet::kQuiet);
+    page.state.LineHeight(18);
+    for (auto const& line : {page.time, page.state}) {
+        line.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+        words.Children().Append(line);
+    }
+    Documents::Typography::SetNumeralAlignment(page.time, FontNumeralAlignment::Tabular);
+    head.Children().Append(ui::InColumn(words, 1));
+    all.Children().Append(head);
+
+    // ── the two sides ──
+    auto side = [&](std::wstring const& name) {
+        auto row = ui::Columns({38, -1}, 10);
+        row.Height(30);
+        row.Margin({kEdge, 0, kEdge, 0});
+        row.Children().Append(ui::Text(name, 13, sheet::kQuiet, 600));
+        auto level = ui::MakeLevel(look, sheet::kInk);
+        level.root.VerticalAlignment(VerticalAlignment::Center);
+        row.Children().Append(ui::InColumn(level.root, 1));
+        all.Children().Append(row);
+        return level;
+    };
+    page.mine = side(Tr(L"나", L"You"));
+    page.theirs = side(Tr(L"상대", L"Others"));
+
+    // ── the four keys ──
+    auto keys = ui::Columns({-1, -1, -1, -1}, 6);
+    keys.Margin({sheet::kSide, 12, sheet::kSide, 8});
+    int column = 0;
+    auto key = [&](PCWSTR sign, std::wstring const& word, std::wstring const& tip, sheet::Paint const& paint,
+                   std::function<void()> action) {
+        auto made = sheet::MakeKey(keep, look, {-60, 62, 20, 18}, paint, sign, tip, std::move(action), word);
+        keys.Children().Append(ui::InColumn(made.root, column++));
+        return made;
+    };
+    page.mic =
+        key(L"\uE720", Tr(L"마이크", L"Mic"), MicTip(false), sheet::kPlaneKey, [] { Mute(true, !g_shown.muted); });
+    page.sound = key(L"\uE767", Tr(L"소리", L"Sound"), Tr(L"Discord 소리 끄기", L"Mute Discord"), sheet::kPlaneKey,
+                     [] { Mute(false, !g_shown.silent); });
+    key(L"\uE8A7", Tr(L"열기", L"Open"), Tr(L"Discord 열기", L"Open Discord"), sheet::kPlaneKey, [] {
+        if (!g_shown.call) return;
+        folders::StartJob([program = g_shown.call->program] { Show(program); });
+        core::Post(sheet::Hide);
+    });
+    key(L"\uE778", Tr(L"끊기", L"Hang up"), Tr(L"통화 끊기", L"Hang up"), sheet::kEndKey, End);
+    all.Children().Append(keys);
+
+    // ── the devices ──
+    auto device = [&](bool spoken) {
+        auto name = ui::Text(L"", 13.5, sheet::kInk);
+        auto row = ui::Columns({18, -1, 0}, 12);
+        row.Height(44);
+        row.Children().Append(ui::Glyph(spoken ? L"\uE720" : L"\uE7F6", 16, sheet::kQuiet));
+        row.Children().Append(ui::InColumn(name, 1));
+        row.Children().Append(ui::InColumn(ui::Text(Tr(L"바꾸기", L"Change"), 12.5, sheet::kQuiet), 2));
+        auto pressed = ui::RowKey(
+            keep, look, row,
+            spoken ? Tr(L"소리 입력 장치", L"Audio Input Device") : Tr(L"소리 출력 장치", L"Audio Output Device"),
+            [spoken] { sheet::Turn(kKey, [spoken] { return Devices(spoken); }); });
+        pressed.root.Margin({sheet::kSide, 0, sheet::kSide, 0});
+        all.Children().Append(pressed.root);
+        return name;
+    };
+    page.spoken = device(true);
+    page.heard = device(false);
+    all.Padding({0, 0, 0, sheet::kSide});
+    Dress();
+    return all;
+}
+
+void Closed() {
+    g_watched = false;
+    g_page.reset();
+    g_asked.reset();
+    g_state.clear();
+    for (auto& devices : g_devices) devices = {};
+}
+
+void Toggle(HWND taskbar) {
+    Ui* ui = UiOf(taskbar);
+    if (!ui || !g_shown.call) return;
+    if (!sheet::Open(kKey, taskbar, ui->root, bloom::ground::Call(), MainPage, Closed)) return;
+    constexpr int kMeterMs = 50;
+    g_watched = true;
+    sheet::Every(kMeterMs, [] {
+        if (!g_page) return;
+        g_page->mine.Set(g_mine);
+        g_page->theirs.Set(g_theirs);
+        if (auto words = TimeWords(); g_page->time.Text() != words) {
+            g_page->time.Text(words);
+            Refresh();
+        }
+    });
+    ReadDevices();
+    sound::Ask([] { g_follows.look = 0; });
+}
+
+// ---- lifecycle
+
+void Start() {
+    sound::Follow(&kWatch);
+}
+
+void Apply(HWND taskbar) {
+    if (!taskbar || std::ranges::find(g_taskbars, taskbar) != g_taskbars.end()) return;
+    g_taskbars.push_back(taskbar);
+    Take(g_shown);
+}
+
+void Restore() {
+    core::Guard(L"Call window", [] { sheet::Close(kKey); });
+    core::g_timers.Cancel(g_tick);
+    for (HWND taskbar : g_taskbars) Drop(taskbar);
+    g_taskbars.clear();
+    g_icons.clear();
+}
+
+}  // namespace call
 
 // ============================================================================
 namespace panels {
@@ -34040,9 +36809,7 @@ void EndRemake(bool timedOut) {
     if (!g_hidingSecondaries.exchange(false)) {
         return;
     }
-    if (g_remakeTimer) {
-        KillTimer(nullptr, std::exchange(g_remakeTimer, 0));
-    }
+    core::g_timers.Cancel(g_remakeTimer);
     if (timedOut) {
         g_remakeFailures++;
     }
@@ -34102,7 +36869,7 @@ void MakeSecondariesAgain() {
     }
     g_remade = true;
     // Without the timeout the secondaries could stay away; then they stay as they are.
-    g_remakeTimer = SetTimer(nullptr, 0, kRemakeTimeoutMs, OnRemakeTimeout);
+    g_remakeTimer = core::g_timers.Start(kRemakeTimeoutMs, OnRemakeTimeout);
     if (!g_remakeTimer) {
         g_remakeFailures++;
         Wh_Log(L"Secondary taskbars not made again: no timer");
@@ -34310,6 +37077,8 @@ void DropHeld() {
     g_lateFrames.clear();
 }
 
+std::atomic<bool> g_waitingForView;
+
 // Moves the taskbars to their edges, or back to Windows' once unloading. The
 // primary moves with the change the Settings app sends, which has its content
 // read the location again too, and turns between horizontal and vertical with
@@ -34342,6 +37111,15 @@ void Apply() {
             secondaries.push_back({hwnd, IdOf(monitor), EdgeOn(monitor)});
         }
     }
+    // Turning a frame or remaking secondaries can tell an untemplated
+    // frame its location. Leave the told edges untouched until the view
+    // hooks are in: the reattach must still see the move as outstanding.
+    if (!core::g_unloading && !hooks::ViewApplied() &&
+        (!secondaries.empty() || core::IsSideEdge(Placed(primaryEdge, stored)) || core::IsSide(primary))) {
+        g_waitingForView = true;
+        if (!hooks::ViewApplied()) return;  // a concurrent load may have just finished
+    }
+    g_waitingForView = false;
     bool move, reread = false;
     {
         std::lock_guard lock(g_lock);
@@ -34442,9 +37220,7 @@ void ApplyPendingEdges() {
 
 void CALLBACK OnEdgesTimer(HWND, UINT, UINT_PTR, DWORD) {
     core::Guard(L"Taskbar edges", [] {
-        if (g_edgesTimer) {
-            KillTimer(nullptr, std::exchange(g_edgesTimer, 0));
-        }
+        core::g_timers.Cancel(g_edgesTimer);
         ApplyPendingEdges();
     });
 }
@@ -34465,10 +37241,8 @@ void OnPrefsChanged() {
         return;
     }
     g_edgesPending = true;
-    if (g_edgesTimer) {
-        KillTimer(nullptr, std::exchange(g_edgesTimer, 0));
-    }
-    g_edgesTimer = SetTimer(nullptr, 0, kEdgesAfterMs, OnEdgesTimer);
+    core::g_timers.Cancel(g_edgesTimer);
+    g_edgesTimer = core::g_timers.Start(kEdgesAfterMs, OnEdgesTimer);
     if (!g_edgesTimer) {
         ApplyPendingEdges();
     }
@@ -34533,9 +37307,7 @@ void Stop() {
     if (std::exchange(g_listening, false)) {
         prefs::Unwatch(OnPrefsChanged);
     }
-    if (g_edgesTimer) {
-        KillTimer(nullptr, std::exchange(g_edgesTimer, 0));
-    }
+    core::g_timers.Cancel(g_edgesTimer);
     g_edgesPending = false;
     EndRemake(false);
     core::g_onTaskbarGone = nullptr;
@@ -34545,6 +37317,8 @@ void Stop() {
 
 namespace entry {
 void ApplyNew();
+void Restyle();
+void LanguageChanged();
 }
 
 // ============================================================================
@@ -34557,6 +37331,7 @@ struct Features {
     bool size;
     bool autohide;
     bool media;
+    bool calls;
     bool usage;
     bool island;
     bool folders;
@@ -34575,6 +37350,7 @@ Features Wanted() {
             .size = settings::g.size.enabled,
             .autohide = settings::g.autohide.enabled,
             .media = settings::g.media.enabled,
+            .calls = settings::g.calls.discord,
             .usage = settings::g.usage.enabled,
             // It brings the taskbar out through the auto-hide hooks.
             .island = settings::g.island.enabled && settings::g.autohide.enabled,
@@ -34596,8 +37372,8 @@ using OnApplyTemplate_t = int(WINAPI*)(void* pThis);
 // The features that keep something of their own on every taskbar; the taskbar
 // edges a record of its monitor, and their start when the mod came first.
 bool PerTaskbar() {
-    return g_features.media || g_features.usage || g_features.island ||
-           g_features.start || g_features.position;
+    return g_features.media || g_features.calls || g_features.usage || g_features.island || g_features.start ||
+           g_features.position;
 }
 
 // An element's Loaded handler, kept until it loads. One that is gone before it
@@ -34702,40 +37478,72 @@ void WINAPI TaskListButton_UpdateVisualStates_Hook(void* pThis) {
     }
 }
 
+// Without UpdateVisualStates, still style new buttons when their template
+// becomes available. This is the overrides interface, not the button object.
+OnApplyTemplate_t TaskListButton_OnApplyTemplate_Original;
+int WINAPI TaskListButton_OnApplyTemplate_Hook(void* pThis) {
+    int ret = TaskListButton_OnApplyTemplate_Original(pThis);
+    if (SUCCEEDED(ret) && !core::g_unloading) {
+        core::Guard(L"Task button template", [&] {
+            if (auto button = core::FromAbi(pThis)) {
+                if (g_features.pill) pill::StyleTaskButton(button, false);
+                if (g_features.folders) folders::HideRunningLine(button);
+            }
+        });
+    }
+    return ret;
+}
+
 using IconView_IconView_t = void*(WINAPI*)(void* pThis);
 IconView_IconView_t IconView_IconView_Original;
 [[clang::no_destroy]] std::list<PendingLoad> g_iconLoads;
 size_t g_iconLoadsPruneAt = 64;
 
-void* WINAPI IconView_IconView_Hook(void* pThis) {
-    void* ret = IconView_IconView_Original(pThis);
-    if (core::g_unloading) {
-        return ret;
+void IconLoaded(FrameworkElement const& icon) {
+    if (!icon || core::g_unloading) return;
+    if (g_features.pill) {
+        core::Guard(L"Icon loaded", [&] { pill::OnIconLoaded(icon); });
     }
-    core::Guard(L"Icon view", [&] {
-        auto icon = core::FromAbi(((IUnknown**)pThis)[1]);
-        if (!icon) {
+    if (g_features.tray) {
+        core::Guard(L"Tray icon loaded", [&] { tray::OnIcon(icon); });
+    }
+    if (g_features.media || g_features.calls || g_features.usage) {
+        core::Guard(L"Widgets placed", widgets::PlaceWaiting);
+    }
+}
+
+void WatchIcon(FrameworkElement const& icon, bool fromTemplate) {
+    if (!icon) return;
+    core::NoteUiThread();
+    if (fromTemplate && icon.IsLoaded()) {
+        IconLoaded(icon);
+    } else {
+        if (fromTemplate &&
+            std::ranges::any_of(g_iconLoads, [&](auto& pending) { return pending.element.get() == icon; }))
             return;
-        }
-        core::NoteUiThread();
         auto it = AddLoad(g_iconLoads, g_iconLoadsPruneAt, icon);
         it->loaded = icon.Loaded(winrt::auto_revoke, [it](auto&& sender, auto&&) {
             auto icon = sender.template try_as<FrameworkElement>();
             g_iconLoads.erase(it);  // destroys this handler; locals only below
-            if (!icon || core::g_unloading) {
-                return;
-            }
-            if (g_features.pill) {
-                core::Guard(L"Icon loaded", [&] { pill::OnIconLoaded(icon); });
-            }
-            if (g_features.tray) {
-                core::Guard(L"Tray icon loaded", [&] { tray::OnIcon(icon); });
-            }
-            if (g_features.media || g_features.usage) {
-                core::Guard(L"Widgets placed", widgets::PlaceWaiting);
-            }
+            IconLoaded(icon);
         });
-    });
+    }
+}
+
+void* WINAPI IconView_IconView_Hook(void* pThis) {
+    void* ret = IconView_IconView_Original(pThis);
+    if (!core::g_unloading) {
+        core::Guard(L"Icon view", [&] { WatchIcon(core::FromAbi(((IUnknown**)pThis)[1]), false); });
+    }
+    return ret;
+}
+
+OnApplyTemplate_t IconView_OnApplyTemplate_Original;
+int WINAPI IconView_OnApplyTemplate_Hook(void* pThis) {
+    int ret = IconView_OnApplyTemplate_Original(pThis);
+    if (SUCCEEDED(ret) && !core::g_unloading) {
+        core::Guard(L"Icon view template", [&] { WatchIcon(core::FromAbi(pThis), true); });
+    }
     return ret;
 }
 
@@ -34747,29 +37555,65 @@ using SH = WindhawkUtils::SYMBOL_HOOK;
 
 std::vector<SH> g_taskbarViewHooks;
 std::vector<SH> g_systemTrayHooks;
-std::atomic<bool> g_taskbarViewHooked;
-std::atomic<bool> g_systemTrayHooked;
+using taskbar_recovery::HookState;
+std::atomic<HookState> g_taskbarView, g_systemTray;
+thread_local bool t_viewQueued, t_trayQueued;
+
+bool ViewApplied() {
+    return g_taskbarView == HookState::Applied;
+}
 
 bool HookTaskbarDll() {
     HMODULE module =
         LoadLibraryEx(L"taskbar.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!module) {
+        // A missing dependency can give the same loader error as a missing
+        // module. Continue only when the module itself really isn't there.
+        wchar_t sys[MAX_PATH];
+        UINT len = GetSystemDirectoryW(sys, MAX_PATH);
+        if (len && len < MAX_PATH) {
+            auto path = std::wstring(sys, len) + L"\\taskbar.dll";
+            DWORD attrs = GetFileAttributesW(path.c_str());
+            DWORD error = GetLastError();
+            if (attrs == INVALID_FILE_ATTRIBUTES && (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)) {
+                Wh_Log(L"No taskbar.dll; keeping independent features");
+                return true;
+            }
+        }
         Wh_Log(L"Failed to load taskbar.dll");
         return false;
     }
-    std::vector<SH> hooks;
-    hooks.push_back({{LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})"},
-                     &core::CTaskBand_ITaskListWndSite_vftable});
-    hooks.push_back({{LR"(const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'})"},
-                     &core::CSecondaryTaskBand_ITaskListWndSite_vftable});
-    hooks.push_back({{LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const )"},
-                     &core::CTaskBand_GetTaskbarHost_Original});
-    hooks.push_back({{LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CSecondaryTaskBand::GetTaskbarHost(void)const )"},
-                     &core::CSecondaryTaskBand_GetTaskbarHost_Original});
-    hooks.push_back({{LR"(public: int __cdecl TaskbarHost::FrameHeight(void)const )"},
-                     &core::TaskbarHost_FrameHeight_Original});
-    hooks.push_back({{LR"(public: void __cdecl std::_Ref_count_base::_Decref(void))"},
+    // The required addresses are for the primary XAML root only. Do not
+    // roll back independent Win32, folder or tray hooks when it is absent.
+    std::vector<SH> roots;
+    roots.push_back(
+        {{LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})"}, &core::CTaskBand_ITaskListWndSite_vftable});
+    roots.push_back({{LR"(const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'})"},
+                     &core::CSecondaryTaskBand_ITaskListWndSite_vftable,
+                     nullptr,
+                     true});
+    roots.push_back(
+        {{LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const )"},
+         &core::CTaskBand_GetTaskbarHost_Original});
+    roots.push_back(
+        {{LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CSecondaryTaskBand::GetTaskbarHost(void)const )"},
+         &core::CSecondaryTaskBand_GetTaskbarHost_Original,
+         nullptr,
+         true});
+    roots.push_back({{LR"(public: int __cdecl TaskbarHost::FrameHeight(void)const )"},
+                     &core::TaskbarHost_FrameHeight_Original,
+                     nullptr,
+                     true});
+    roots.push_back({{LR"(private: bool __cdecl TaskbarHost::TryLoadTaskbarFrameFromXamlExtension(void))"},
+                     &core::TaskbarHost_LoadFrame,
+                     nullptr,
+                     true});
+    roots.push_back({{LR"(public: void __cdecl std::_Ref_count_base::_Decref(void))"},
                      &core::std__Ref_count_base__Decref_Original});
+    if (!WindhawkUtils::HookSymbols(module, roots.data(), roots.size())) {
+        Wh_Log(L"Primary taskbar root unavailable; keeping independent features");
+    }
+    std::vector<SH> hooks;
     if (g_features.size) {
         size::CollectTaskbarDll(hooks);
     }
@@ -34800,20 +37644,22 @@ void Collect() {
         g_taskbarViewHooks.push_back(
             {{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::Taskbar::implementation::TaskbarFrame,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::OnApplyTemplate(void))"},
              &TaskbarFrame_OnApplyTemplate_Original,
-             TaskbarFrame_OnApplyTemplate_Hook});
+             TaskbarFrame_OnApplyTemplate_Hook,
+             true});
     }
     if (g_features.pill) {
         g_taskbarViewHooks.push_back(
             {{LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::Taskbar::implementation::TaskbarBackground,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::OnApplyTemplate(void))"},
              &TaskbarBackground_OnApplyTemplate_Original,
-             TaskbarBackground_OnApplyTemplate_Hook});
+             TaskbarBackground_OnApplyTemplate_Hook,
+             true});
     }
     if (g_features.pill || g_features.size || g_features.folders) {
         g_taskbarViewHooks.push_back(
             {{LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::UpdateVisualStates(void))"},
              &TaskListButton_UpdateVisualStates_Original,
              TaskListButton_UpdateVisualStates_Hook,
-             !(g_features.pill || g_features.size)});  // the folders need it only for the running line
+             true});
     }
     if (g_features.size) {
         size::CollectTaskbarView(g_taskbarViewHooks);
@@ -34838,36 +37684,58 @@ void Collect() {
     if (g_features.pill || g_features.tray) {
         g_systemTrayHooks.push_back(
             {{LR"(public: __cdecl winrt::SystemTray::implementation::IconView::IconView(void))"},
-             &IconView_IconView_Original, IconView_IconView_Hook});
+             &IconView_IconView_Original,
+             IconView_IconView_Hook,
+             true});
     }
     if (g_features.panels) {
         panels::CollectSystemTray(g_systemTrayHooks);
     }
 }
 
-// Hooks one module's list once it's loaded; true if it was hooked now.
+// Only the thread that queued hooks can confirm their application. A failed
+// apply may have switched some on; it must never be queued a second time.
 bool HookModule(PCWSTR name,
                 std::vector<SH>& list,
-                std::atomic<bool>& hooked,
+                std::atomic<HookState>& state,
+                bool& queued,
                 HMODULE loaded,
-                void (*after)()) {
-    if (list.empty() || hooked) {
+                void (*after)(HMODULE, const WH_HOOK_SYMBOLS_OPTIONS*),
+                DWORD group,
+                DWORD retry) {
+    auto expected = state.load();
+    if (list.empty() || (expected != HookState::Waiting && !taskbar_recovery::CanRetry(expected, retry, group))) {
         return false;
     }
     HMODULE module = GetModuleHandle(name);
-    if (!module || (loaded && module != loaded) || hooked.exchange(true)) {
+    if (!module || (loaded && module != loaded) || !state.compare_exchange_strong(expected, HookState::Attempted)) {
         return false;
     }
     Wh_Log(L"Hooking %s (%zu)", name, list.size());
-    if (!WindhawkUtils::HookSymbols(module, list.data(), list.size())) {
+    BOOL unresolved = FALSE;
+    WH_HOOK_SYMBOLS_OPTIONS options{};
+    options.optionsSize = sizeof(options);
+    options.hookGroup = group;
+    options.unresolved = &unresolved;
+    if (!WindhawkUtils::HookSymbols(module, list.data(), list.size(), &options)) {
+        state = unresolved ? HookState::Unresolved : HookState::Failed;
         Wh_Log(L"HookSymbols failed for %s", name);
         return false;
     }
-    after();
+    after(module, &options);
+    queued = true;
     return true;
 }
 
-void TaskbarViewHooked() {
+void TaskbarViewHooked(HMODULE module, const WH_HOOK_SYMBOLS_OPTIONS* options) {
+    if ((g_features.pill || g_features.folders) && !TaskListButton_UpdateVisualStates_Original) {
+        SH fallback{
+            {LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::Taskbar::implementation::TaskListButton,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::OnApplyTemplate(void))"},
+            &TaskListButton_OnApplyTemplate_Original,
+            TaskListButton_OnApplyTemplate_Hook,
+            true};
+        WindhawkUtils::HookSymbols(module, &fallback, 1, options);
+    }
     if (g_features.size) {
         size::TaskbarViewHooked();
     }
@@ -34879,26 +37747,56 @@ void TaskbarViewHooked() {
     }
 }
 
-void SystemTrayHooked() {
+void SystemTrayHooked(HMODULE module, const WH_HOOK_SYMBOLS_OPTIONS* options) {
+    if ((g_features.pill || g_features.tray) && !IconView_IconView_Original) {
+        SH fallback{
+            {LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::IconView,struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::OnApplyTemplate(void))"},
+            &IconView_OnApplyTemplate_Original,
+            IconView_OnApplyTemplate_Hook,
+            true};
+        WindhawkUtils::HookSymbols(module, &fallback, 1, options);
+    }
     if (g_features.size) {
         size::SystemTrayHooked();
     }
 }
 
-bool HookLoadedModules(HMODULE loaded) {
-    bool any = HookModule(L"Taskbar.View.dll", g_taskbarViewHooks,
-                          g_taskbarViewHooked, loaded, TaskbarViewHooked);
-    any |= HookModule(L"SystemTray.dll", g_systemTrayHooks, g_systemTrayHooked,
-                      loaded, SystemTrayHooked);
+bool HookLoadedModules(HMODULE loaded, DWORD retry = 0) {
+    // Resolve the tray as its own group even when it shares the view's image.
+    // A view may arrive first on split builds: absence of a loaded SystemTray
+    // alone is not a reason to bind its generic WinRT helpers in the view.
+    using namespace taskbar_recovery;
+    bool any = HookModule(L"Taskbar.View.dll", g_taskbarViewHooks, g_taskbarView, t_viewQueued, loaded,
+                          TaskbarViewHooked, kView, retry);
+    auto tray = g_systemTray.load();
+    if (g_systemTrayHooks.empty() || (tray != HookState::Waiting && !CanRetry(tray, retry, kTray))) return any;
+    BOOL embedded = FALSE;
+    // Probe routing independently: the view might already be active, be
+    // withheld itself, or have no hooks in this settings generation.
+    HMODULE view = GetModuleHandle(L"Taskbar.View.dll");
+    if (view && (!loaded || loaded == view)) {
+        WH_HOOK_SYMBOLS_OPTIONS options{};
+        options.optionsSize = sizeof(options);
+        options.symbolNamespace = L"winrt::SystemTray::implementation::";
+        options.namespacePresent = &embedded;
+        WindhawkUtils::HookSymbols(view, nullptr, 0, &options);
+    }
+    any |= HookModule(embedded ? L"Taskbar.View.dll" : L"SystemTray.dll", g_systemTrayHooks, g_systemTray, t_trayQueued,
+                      loaded, SystemTrayHooked, kTray, retry);
     return any;
 }
 
 // The hook operations queued on this thread were applied (or not): what was
 // queued to go in with them is known to be in.
-void NoteApplied(bool applied) {
+bool NoteApplied(bool applied) {
+    auto state = applied ? HookState::Applied : HookState::Failed;
+    bool view = std::exchange(t_viewQueued, false);
+    if (view) g_taskbarView = state;
+    if (std::exchange(t_trayQueued, false)) g_systemTray = state;
     if (g_features.position) {
         position::FrameLocationApplied(applied);
     }
+    return view && applied;
 }
 
 using LoadLibraryExW_t = decltype(&LoadLibraryExW);
@@ -34906,7 +37804,17 @@ LoadLibraryExW_t LoadLibraryExW_Original;
 HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
     HMODULE module = LoadLibraryExW_Original(name, file, flags);
     if (module && HookLoadedModules(module)) {
-        NoteApplied(Wh_ApplyHookOperations());
+        // The view arrived after startup. Prepare the height for the first
+        // layout; never send a size change or wait inside LoadLibraryExW.
+        if (NoteApplied(Wh_ApplyHookOperations()) && !core::g_unloading) {
+            if (g_features.size) size::NoteHeight();
+            // Unlike a symbol repair, a first DLL load has no settings
+            // reattach. Finish a deferred move outside the loader hook.
+            if (position::g_waitingForView)
+                core::Post([] {
+                    if (!core::g_unloading && position::g_waitingForView) position::Apply();
+                });
+        }
     }
     return module;
 }
@@ -34937,8 +37845,8 @@ bool Install() {
         return false;
     }
     HookLoadedModules(nullptr);
-    bool pending = (!g_taskbarViewHooks.empty() && !g_taskbarViewHooked) ||
-                   (!g_systemTrayHooks.empty() && !g_systemTrayHooked);
+    bool pending = (!g_taskbarViewHooks.empty() && g_taskbarView == HookState::Waiting) ||
+                   (!g_systemTrayHooks.empty() && g_systemTray == HookState::Waiting);
     if (pending) {
         auto loadLibrary = (LoadLibraryExW_t)GetProcAddress(
             GetModuleHandle(L"kernelbase.dll"), "LoadLibraryExW");
@@ -34955,6 +37863,16 @@ void AfterInit() {
     if (HookLoadedModules(nullptr)) {
         NoteApplied(Wh_ApplyHookOperations());
     }
+}
+
+// On the control thread, not inside a loader hook. The runtime offers only
+// unresolved groups. Claim Unresolved directly, without putting it back
+// into Waiting where a loader notification could take the repair instead.
+DWORD Repair(DWORD retry) {
+    using namespace taskbar_recovery;
+    if (HookLoadedModules(nullptr, retry) && NoteApplied(Wh_ApplyHookOperations()) && g_features.size)
+        size::NoteHeight();
+    return (g_taskbarView == HookState::Applied ? kView : 0) | (g_systemTray == HookState::Applied ? kTray : 0);
 }
 
 }  // namespace hooks
@@ -35804,7 +38722,68 @@ struct InboxRead {
     }
 };
 
-constexpr DWORD kRearmMs = 5000;  // an inbox that could not be watched is tried again
+constexpr DWORD kRearmMs = 5000;  // a folder that could not be watched is tried again
+
+// Tells when Bloom writes its settings.json. The folder's
+// other files (a log) wake it too: they are told apart by the time settings.json was written.
+struct ChoiceWatch {
+    HANDLE changed = INVALID_HANDLE_VALUE;  // none: Bloom's folder isn't there, or can't be watched
+    ULONGLONG due = 0;                      // when to read it, a little after it was written
+    ULONGLONG armDue = 0;                   // when to try to watch it again, while it isn't
+    int tries = 0;                          // since it was written, at reading it
+
+    ChoiceWatch() { Arm(); }
+    ChoiceWatch(ChoiceWatch const&) = delete;
+    ~ChoiceWatch() { Drop(); }
+
+    void Drop() {
+        if (changed != INVALID_HANDLE_VALUE) FindCloseChangeNotification(std::exchange(changed, INVALID_HANDLE_VALUE));
+    }
+
+    // Watches Bloom's folder unless it does already. False when it can't; nothing tells when it could,
+    // so it is tried again after a while (armDue).
+    bool Arm() {
+        if (changed != INVALID_HANDLE_VALUE) return true;
+        armDue = GetTickCount64() + kRearmMs;
+        std::wstring path = bloom::SettingsPath();
+        size_t slash = path.rfind(L'\\');
+        if (slash == std::wstring::npos) return false;
+        changed = FindFirstChangeNotificationW(path.substr(0, slash).c_str(), FALSE,
+                                               FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE);
+        if (changed == INVALID_HANDLE_VALUE) return false;
+        armDue = 0;
+        tries = 0;
+        due = GetTickCount64();  // it may have been written since the one read last
+        return true;
+    }
+
+    // Reads both, again a little later while the file is held.
+    void Read() {
+        constexpr int kTries = 5;
+        due = 0;
+        if (auto another = look::Update()) {
+            if (another->language) {
+                entry::LanguageChanged();  // draws with the accent of now, too
+            } else if (another->accent || another->shape) {
+                core::Post(entry::Restyle);
+            }
+        } else if (++tries < kTries) {
+            due = GetTickCount64() + kSettleMs;
+        }
+    }
+
+    // After `changed` was signaled; false when it can't be waited on any more.
+    bool Note() {
+        if (look::g_prefs.Changed()) {
+            tries = 0;
+            due = GetTickCount64() + kSettleMs;
+        }
+        if (FindNextChangeNotification(changed)) return true;
+        Drop();
+        armDue = GetTickCount64() + kRearmMs;
+        return false;
+    }
+};
 
 void Watch() {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
@@ -35851,7 +38830,14 @@ void Watch() {
     Inbox inbox;
     bool scan = true;
     ULONGLONG stateDue = GetTickCount64(), retryDue = 0;
-    HANDLE waits[] = {g_stop, changed.get(), g_nudge, pinsChanged.get()};
+    ChoiceWatch chosen;
+    HANDLE waits[] = {g_stop, changed.get(), g_nudge, pinsChanged.get(), chosen.changed};
+    DWORD waited = 4;  // the last, Bloom's settings, only while they are watched
+    auto armChosen = [&] {
+        waited = chosen.Arm() ? 5 : 4;
+        waits[4] = chosen.changed;
+    };
+    armChosen();
     for (;;) {
         if (scan) {
             scan = false;
@@ -35863,12 +38849,14 @@ void Watch() {
             stateDue = 0;
             RunJob(WriteState);
         }
+        if (chosen.armDue && now >= chosen.armDue) armChosen();
+        if (chosen.due && now >= chosen.due) chosen.Read();
         constexpr ULONGLONG kNever = std::numeric_limits<ULONGLONG>::max();
-        ULONGLONG due = std::min({stateDue ? stateDue : kNever, retryDue ? retryDue : kNever,
-                                  armDue ? armDue : kNever});
+        ULONGLONG due = std::min({stateDue ? stateDue : kNever, retryDue ? retryDue : kNever, armDue ? armDue : kNever,
+                                  chosen.due ? chosen.due : kNever, chosen.armDue ? chosen.armDue : kNever});
         now = GetTickCount64();
         DWORD timeout = due == kNever ? INFINITE : due > now ? DWORD(due - now) : 0;
-        DWORD woke = WaitForMultipleObjects(ARRAYSIZE(waits), waits, FALSE, timeout);
+        DWORD woke = WaitForMultipleObjects(waited, waits, FALSE, timeout);
         if (woke == WAIT_OBJECT_0 || woke == WAIT_FAILED) break;
         if (woke == WAIT_OBJECT_0 + 1) {
             DWORD bytes = 0;
@@ -35882,6 +38870,8 @@ void Watch() {
         } else if (woke == WAIT_OBJECT_0 + 2 || woke == WAIT_OBJECT_0 + 3) {
             if (woke == WAIT_OBJECT_0 + 3) armPins();
             if (!stateDue) stateDue = GetTickCount64() + kSettleMs;
+        } else if (woke == WAIT_OBJECT_0 + 4) {
+            if (!chosen.Note()) waited = 4;
         } else if (woke == WAIT_TIMEOUT && retryDue && GetTickCount64() >= retryDue) {
             scan = true;
         }
@@ -35938,6 +38928,616 @@ void Stop() {
 }  // namespace bloom_link
 
 // ============================================================================
+namespace edit {
+// ============================================================================
+// Bloom's 꾸미기 draws over a taskbar, or over its island, what can be pressed there, in
+// windows of its own. All it needs from here is where each part is and a taskbar that
+// stays put meanwhile: Bloom's window asks with EditMsg on the taskbar's window, the
+// parts go into a mapping Bloom made for that window, and it is told with PartsMsg. The
+// asking ends with its window, so a Bloom that is gone leaves nothing behind.
+// docs/addon-protocol.md 9. Taskbar thread.
+
+enum Mode { kEnd = 0, kBar = 1, kIsland = 2 };  // EditMsg's lParam
+
+constexpr WCHAR kMapName[] = L"Local\\Bloom.TaskbarEdit.";  // and the asking window as a number
+constexpr SIZE_T kMapBytes = 64 << 10;                      // as Bloom makes it
+constexpr UINT_PTR kLookTimer = 0x45444954;                 // on the taskbar's window, whose own ids are small
+constexpr UINT kLookMs = 300;
+constexpr ULONGLONG kNamesMs = 1000;
+constexpr std::wstring_view kAddonElement = L"BloomAddon.";  // what another add-on calls its element, and its id
+constexpr int kMaxReveals = 3;  // a taskbar that keeps going in is brought out this often, not over and over
+
+// The mapping: `turn` is odd while the text is being written, and another one after.
+struct Shared {
+    volatile LONG turn;
+    UINT32 bytes;  // of the UTF-8 text
+    char text[kMapBytes - 8];
+};
+static_assert(sizeof(Shared) == kMapBytes);
+
+UINT PartsMsg() {
+    static UINT msg = RegisterWindowMessage(L"PillTaskbar.EditParts");
+    return msg;
+}
+
+struct Session {
+    HWND window = nullptr;   // Bloom's
+    HWND taskbar = nullptr;  // none: no session
+    int mode = kEnd;
+    HANDLE map = nullptr;
+    Shared* shared = nullptr;
+    winrt::weak_ref<FrameworkElement> frame;  // followed for its layout passes
+    std::string told;
+    int reveals = 0;
+    bool lifted = false;                           // kept over a window the shell put, or would have put, over it
+    std::map<std::wstring, std::wstring> folders;  // the folders' names by their pins' app ids
+    ULONGLONG foldersRead = 0;
+};
+[[clang::no_destroy]] Session g_session;
+
+// PartsMsg's lParam with no turn: why nothing more comes.
+enum Why { kGone = 0, kTaken = 1 };
+
+// ---- the parts --------------------------------------------------------------------
+
+// The least of a part, each way, that is told (screen pixels).
+constexpr LONG kLeast = 8;
+
+struct Part {
+    std::wstring id, name;
+    RECT rect;  // screen pixels
+};
+
+// The parts under the taskbar's XAML content, in the tree's order.
+struct Finder {
+    HWND taskbar;
+    FrameworkElement content;
+    RECT window;
+    double scale;
+    std::vector<Part> parts;
+
+    void Add(PCWSTR id, std::wstring name, FrameworkElement const& e) {
+        auto r = e.TransformToVisual(content).TransformBounds({0, 0, (float)e.ActualWidth(), (float)e.ActualHeight()});
+        auto px = [&](float v) { return (LONG)std::lround(v * scale); };
+        RECT rect{px(r.X), px(r.Y), px(r.X + r.Width), px(r.Y + r.Height)},
+            whole{0, 0, window.right - window.left, window.bottom - window.top};
+        // One pushed out of the taskbar (an app in its overflow) or empty but for its margins (the bell without a
+        // notification) isn't there to press.
+        if (!IntersectRect(&rect, &rect, &whole) || rect.right - rect.left < kLeast ||
+            rect.bottom - rect.top < kLeast) {
+            return;
+        }
+        OffsetRect(&rect, window.left, window.top);
+        parts.push_back({id, std::move(name), rect});
+    }
+
+    // A folder's name. The folders are listed only for a pin not seen before, and not on
+    // every layout pass while there is none for it: they may be on a slow drive.
+    static std::wstring FolderOf(std::wstring const& id) {
+        Session& s = g_session;
+        if (auto it = s.folders.find(id); it != s.folders.end()) {
+            return it->second;
+        }
+        ULONGLONG now = GetTickCount64();
+        if (s.foldersRead && now - s.foldersRead < kNamesMs) {
+            return {};
+        }
+        s.foldersRead = now;
+        std::wstring root = folders::Root();
+        s.folders.clear();
+        for (auto const& entry : root.empty() ? std::vector<folders::Entry>{} : folders::ListEntries(root)) {
+            if (entry.isDir) {
+                s.folders[folders::FolderAppId(root + L"\\" + entry.name)] = entry.name;
+            }
+        }
+        auto it = s.folders.find(id);
+        return it == s.folders.end() ? std::wstring() : it->second;
+    }
+
+    void TaskButton(FrameworkElement const& button) {
+        std::wstring id = folders::ButtonAppId(button, false);
+        if (!folders::IsFolderButton(button)) {
+            Add(L"app", id, button);
+        } else if (folders::IsLooseId(id)) {
+            Add(L"running", {}, button);
+        } else {
+            Add(L"folder", FolderOf(id), button);
+        }
+    }
+
+    void TrayIcon(FrameworkElement const& icon, std::wstring_view cls) {
+        std::wstring name{Automation::AutomationProperties::GetName(icon)};
+        if (cls == L"SystemTray.ChevronIconView") {
+            return Add(L"tray.more", {}, icon);
+        }
+        if (cls == L"SystemTray.CopilotIcon") {
+            return Add(L"tray.copilot", {}, icon);
+        }
+        if (cls == L"SystemTray.NotifyIconView") {
+            return Add(L"tray.app", std::move(name), icon);
+        }
+        if (core::AncestorNamed(icon, L"NonActivatableStack")) {
+            auto kind = tray::InputIconOf(icon);
+            return kind == tray::InputIcon::kIndicator ? Add(L"tray.language", {}, icon)
+                   : kind == tray::InputIcon::kExtra   ? Add(L"tray.languageExtras", {}, icon)
+                                                       : Add(L"tray.other", std::move(name), icon);
+        }
+        if (core::AncestorNamed(icon, L"ShowDesktopStack")) {
+            return;  // Windows' own setting has it
+        }
+        auto grid = tray::Path(icon, {L"ContainerGrid", L"ContentGrid"});
+        if (core::AncestorNamed(icon, L"NotificationCenterButton")) {
+            bool clock = (bool)core::ChildOfClass(grid, L"SystemTray.DateTimeIconContent");
+            return Add(clock ? L"clock" : L"tray.bell", {}, icon);
+        }
+        if (core::AncestorNamed(icon, L"ControlCenterButton")) {
+            auto text = core::ChildOfClass(grid, L"SystemTray.TextIconContent");
+            auto glyph = text ? tray::GlyphOf(text) : nullptr;
+            tray::Icon kind = core::ChildOfClass(grid, L"SystemTray.BatteryIconContent") ? tray::Icon::kBattery
+                              : glyph                                                    ? tray::Identify(glyph.Text())
+                                                                                         : tray::Icon::kUnknown;
+            PCWSTR id = kind == tray::Icon::kVolume    ? L"tray.volume"
+                        : kind == tray::Icon::kNetwork ? L"tray.network"
+                        : kind == tray::Icon::kBattery ? L"tray.battery"
+                                                       : L"tray.other";
+            return Add(id, std::move(name), icon);
+        }
+        Add(L"tray.other", std::move(name), icon);
+    }
+
+    // True for a part, whose insides aren't looked into.
+    bool Take(FrameworkElement const& e) {
+        if (PCWSTR widget = widgets::NameOf(taskbar, e)) {
+            Add(widget, {}, e);
+            return true;
+        }
+        auto cls = winrt::get_class_name(e);
+        if (cls == L"Taskbar.TaskListButton") {
+            TaskButton(e);
+            return true;
+        }
+        if (start::IsStartButton(e)) {
+            Add(L"start", {}, e);
+            return true;
+        }
+        std::wstring own{e.Name()};
+        if (own.starts_with(kAddonElement)) {
+            Add(L"tray.addon", own.substr(kAddonElement.size()), e);
+            return true;
+        }
+        if (cls.starts_with(L"SystemTray.") && (cls.ends_with(L"IconView") || cls == L"SystemTray.CopilotIcon")) {
+            TrayIcon(e, cls);
+            return true;
+        }
+        return false;
+    }
+
+    void In(FrameworkElement const& e, int depth) {
+        int n = depth > 0 ? Media::VisualTreeHelper::GetChildrenCount(e) : 0;
+        for (int i = 0; i < n; i++) {
+            auto child = Media::VisualTreeHelper::GetChild(e, i).try_as<FrameworkElement>();
+            // What is under a collapsed element keeps the size it last had.
+            if (child && child.Visibility() == Visibility::Visible && !Take(child)) {
+                In(child, depth - 1);
+            }
+        }
+    }
+};
+
+std::vector<Part> BarParts(HWND taskbar, RECT const& window, double scale) {
+    std::vector<Part> parts;
+    if (RECT piece = region::Body(taskbar); !IsRectEmpty(&piece)) {
+        OffsetRect(&piece, window.left, window.top);
+        parts.push_back({L"bar", {}, piece});
+    }
+    if (!hooks::g_features.pill) {
+        parts.push_back({L"bar", {}, window});  // Windows' own, from end to end
+    }
+    auto root = core::TaskbarRoot(taskbar);
+    auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
+    if (content) {
+        Finder finder{taskbar, content, window, scale, std::move(parts)};
+        finder.In(content, 40);
+        parts = std::move(finder.parts);
+    }
+    return parts;
+}
+
+// ---- telling Bloom ------------------------------------------------------------------
+
+std::wstring Text(RECT const& r) {
+    return L"[" + std::to_wstring(r.left) + L"," + std::to_wstring(r.top) + L"," + std::to_wstring(r.right) + L"," +
+           std::to_wstring(r.bottom) + L"]";
+}
+
+// The edge as the protocol numbers it.
+int EdgeNumber(HWND taskbar) {
+    switch (core::EdgeOf(taskbar)) {
+        case ABE_TOP:
+            return 1;
+        case ABE_LEFT:
+            return 3;
+        case ABE_RIGHT:
+            return 4;
+        default:
+            return 2;
+    }
+}
+
+std::string Layout(RECT const& window, UINT dpi, bool there, std::vector<Part> const& parts) {
+    std::wstring json = L"{\"mode\":" + std::to_wstring(g_session.mode) + L",\"there\":" +
+                        (there ? L"true" : L"false") + L",\"edge\":" + std::to_wstring(EdgeNumber(g_session.taskbar)) +
+                        L",\"dpi\":" + std::to_wstring(dpi) + L",\"taskbar\":" + Text(window) + L",\"parts\":[";
+    for (Part const& part : parts) {
+        json += (&part == &parts[0] ? L"{\"id\":" : L",{\"id\":") + bloom_link::Quote(part.id) +
+                (part.name.empty() ? L"" : L",\"name\":" + bloom_link::Quote(part.name)) + L",\"rect\":" +
+                Text(part.rect) + L"}";
+    }
+    return bloom_link::Utf8(json + L"]}");
+}
+
+// The parts as they are now, when they aren't as last told.
+void Tell() {
+    Session& s = g_session;
+    RECT window;
+    if (!s.taskbar || !GetWindowRect(s.taskbar, &window)) {
+        return;
+    }
+    UINT dpi = GetDpiForWindow(s.taskbar);
+    dpi = dpi ? dpi : 96;
+    bool there;
+    std::vector<Part> parts;
+    if (s.mode == kIsland) {
+        there = island::Parts(s.taskbar, [&](PCWSTR id, RECT const& rect) { parts.push_back({id, {}, rect}); });
+    } else {
+        there = !autohide::LooksHidden(s.taskbar);
+        parts = BarParts(s.taskbar, window, dpi / 96.0);
+    }
+    std::string text = Layout(window, dpi, there, parts);
+    if (text.size() > sizeof(s.shared->text)) {
+        text = Layout(window, dpi, false, {});  // nothing to press, not the parts of before
+    }
+    if (text == s.told) {
+        return;
+    }
+    InterlockedIncrement(&s.shared->turn);
+    memcpy(s.shared->text, text.data(), text.size());
+    s.shared->bytes = (UINT32)text.size();
+    LONG turn = InterlockedIncrement(&s.shared->turn);
+    s.told = std::move(text);
+    PostMessage(s.window, PartsMsg(), (WPARAM)turn, 0);
+}
+
+// ---- the session --------------------------------------------------------------------
+
+// Its owner may be asked about only by its process: Bloom's.
+bool IsBloom(HWND window) {
+    DWORD pid = 0;
+    if (!window || !GetWindowThreadProcessId(window, &pid)) {
+        return false;
+    }
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        return false;
+    }
+    WCHAR path[MAX_PATH];
+    DWORD size = ARRAYSIZE(path);
+    bool ok = QueryFullProcessImageName(process, 0, path, &size) && panels::HasName(path, L"Bloom.exe");
+    CloseHandle(process);
+    return ok;
+}
+
+// `stays`: the taskbar does, and goes in again by itself.
+void End(bool stays = true) {
+    Session s = std::exchange(g_session, {});
+    if (!s.taskbar) {
+        return;
+    }
+    core::Unfollow(&g_session);
+    KillTimer(s.taskbar, kLookTimer);
+    UnmapViewOfFile(s.shared);
+    CloseHandle(s.map);
+    core::DiagLine(L"Edit ends on %p, lifted %d", s.taskbar, s.lifted);
+    if (stays && s.lifted && !core::g_unloading) {
+        island::LiftedOutside(s.taskbar);
+    }
+    if (stays && !core::g_unloading && s.mode == kBar && IsWindow(s.taskbar) && hooks::g_features.autohide) {
+        autohide::LetIn(s.taskbar);
+    }
+}
+
+// Tells the asking window that nothing more comes.
+void Leave(Why why) {
+    if (g_session.taskbar) {
+        PostMessage(g_session.window, PartsMsg(), 0, why);
+    }
+}
+
+// The shell takes a taskbar out of the topmost band for a window that fills its monitor, and
+// the island, which else keeps it there, is made anew with most settings: a taskbar being
+// changed stays over every window, whatever has the front.
+bool KeepsTopmost(HWND taskbar) {
+    Session& s = g_session;
+    if (!taskbar || taskbar != s.taskbar || s.mode != kBar || !IsWindow(s.window) || core::GameHoldsScreen()) {
+        return false;
+    }
+    s.lifted = true;
+    return true;
+}
+
+// One that was under a window as the editing began, or came out there.
+void Lift(HWND taskbar) {
+    if (!(GetWindowLongPtrW(taskbar, GWL_EXSTYLE) & WS_EX_TOPMOST) && !autohide::LooksHidden(taskbar) &&
+        KeepsTopmost(taskbar)) {
+        BOOL done = SetWindowPos(taskbar, HWND_TOPMOST, 0, 0, 0, 0,
+                                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        core::DiagLine(L"Edit lifts %p: %d", taskbar, done);
+    }
+}
+
+// Bloom's window may go at any time, and a taskbar may go in by another way than the
+// check whose ticks are skipped.
+void Look() {
+    Session& s = g_session;
+    if (!IsWindow(s.window)) {
+        return End();
+    }
+    if (s.mode == kBar && autohide::Collapsed(s.taskbar) && s.reveals < kMaxReveals) {
+        s.reveals++;
+        bool asked = autohide::Reveal(s.taskbar);
+        core::DiagLine(L"Edit reveals %p: %d", s.taskbar, asked);
+    }
+    Lift(s.taskbar);
+    Tell();
+}
+
+// Follows the frame the taskbar has now: another one after its features went on again.
+void FollowFrame() {
+    core::Unfollow(&g_session);
+    auto root = core::TaskbarRoot(g_session.taskbar);
+    if (auto frame = core::FrameIn(root ? root.Content().try_as<FrameworkElement>() : nullptr)) {
+        core::Follow(frame, &g_session, [] { core::Guard(L"Edit parts", Tell); });
+    }
+}
+
+void Asked(HWND taskbar, HWND window, int mode) {
+    if (mode == kEnd && window && window == g_session.window) {
+        return End();
+    }
+    if ((mode != kBar && mode != kIsland) || !IsBloom(window)) {
+        return;
+    }
+    HANDLE map = OpenFileMappingW(FILE_MAP_WRITE, FALSE, (kMapName + std::to_wstring((ULONG_PTR)window)).c_str());
+    void* view = map ? MapViewOfFile(map, FILE_MAP_WRITE, 0, 0, kMapBytes) : nullptr;
+    if (!view) {
+        Wh_Log(L"Edit: no mapping (%lu)", GetLastError());
+        if (map) {
+            CloseHandle(map);
+        }
+        return;
+    }
+    if (window != g_session.window) {
+        Leave(kTaken);  // another Bloom's
+    }
+    End();
+    g_session = {.window = window, .taskbar = taskbar, .mode = mode, .map = map, .shared = (Shared*)view};
+    SetTimer(taskbar, kLookTimer, kLookMs, nullptr);
+    core::DiagLine(L"Edit begins on %p, mode %d", taskbar, mode);
+    FollowFrame();
+    Look();
+}
+
+// The session's own tick; and the hide check of the taskbar being edited waits.
+bool Timer(HWND taskbar, UINT_PTR id) {
+    if (id == kLookTimer) {
+        if (taskbar == g_session.taskbar) {
+            Look();
+        }
+        return true;
+    }
+    return id == autohide::kTrayHideTimer && taskbar == g_session.taskbar && g_session.mode == kBar &&
+           IsWindow(g_session.window);
+}
+
+void Changed(HWND taskbar) {
+    if (taskbar == g_session.taskbar) {
+        Tell();
+    }
+}
+
+void Gone(HWND taskbar) {
+    if (taskbar == g_session.taskbar) {
+        Leave(kGone);
+        End(false);
+    }
+}
+
+void Apply() {
+    core::g_edit = {Asked, Timer, KeepsTopmost, Changed, Gone};
+    if (g_session.taskbar) {
+        FollowFrame();
+        Tell();
+    }
+}
+
+// At unload: Bloom is told with no turn. The features coming off and going on again leave
+// the session as it is.
+void Stop() {
+    core::g_edit = {};
+    Leave(kGone);
+    End();
+}
+
+}  // namespace edit
+
+// ============================================================================
+namespace status_cell {
+// ============================================================================
+// A click on the tray's network, sound and battery button opens Bloom's system panel at
+// it (docs/addon-protocol.md). Whether Bloom is there to open it is known at the press
+// without a word to Bloom: else the press is Windows' as ever. Bloom is asked off the
+// taskbar thread, and Windows' own panel opens where it does not take it at once.
+
+constexpr PCWSTR kWindow = L"Bloom.StatusCell";  // Bloom's message-only window, and its property while the panel is on
+constexpr PCWSTR kPlayer = L"Bloom.Player";      // its property while the mini player is on
+constexpr ULONG_PTR kOpen = 1, kOpenPlayer = 2;  // COPYDATASTRUCT::dwData
+constexpr UINT kAnswerMs = 200;
+
+struct Ask {
+    INT32 left, top, right, bottom;  // the button, in pixels of the screen
+    UINT32 pressed;                  // GetTickCount at the press
+    UINT32 until;                    // and when Windows' panel opens instead
+};
+
+// One per button.
+struct Cell {
+    winrt::weak_ref<FrameworkElement> button;
+    winrt::weak_ref<FrameworkElement> root;  // its template root
+    UIElement::PointerPressed_revoker pressed;
+    UIElement::PointerReleased_revoker released;
+    UIElement::PointerCaptureLost_revoker lost;
+    UIElement::Holding_revoker held;
+    UIElement::Tapped_revoker tapped;
+};
+[[clang::no_destroy]] std::list<Cell> g_cells;
+
+// The press that is Bloom's, until it is let go.
+struct Press {
+    HWND bloom = nullptr;  // none while null
+    UINT32 pointer = 0;
+    Ask ask{};
+};
+Press g_press;
+bool g_ours = false;  // the last press was Bloom's: its tap comes after its release
+
+// `on`: the property that says what is asked of it is there.
+HWND Ready(PCWSTR on = kWindow) {
+    HWND window = FindWindowExW(HWND_MESSAGE, nullptr, nullptr, kWindow);
+    return window && GetPropW(window, on) && !IsHungAppWindow(window) && edit::IsBloom(window) ? window : nullptr;
+}
+
+bool HasPlayer() {
+    return Ready(kPlayer) != nullptr;
+}
+
+void OpenPlayer() {
+    folders::StartJob([] {
+        HWND bloom = Ready(kPlayer);
+        DWORD pid = 0;
+        if (!bloom || !GetWindowThreadProcessId(bloom, &pid)) return;
+        AllowSetForegroundWindow(pid);
+        COPYDATASTRUCT data{kOpenPlayer, 0, nullptr};
+        SendMessageTimeoutW(bloom, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data), SMTO_ABORTIFHUNG, kAnswerMs,
+                            nullptr);
+    });
+}
+
+// Worker thread.
+void Open(HWND bloom, Ask ask) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(bloom, &pid);
+    AllowSetForegroundWindow(pid);
+    ask.until = GetTickCount() + kAnswerMs;
+    COPYDATASTRUCT data{kOpen, sizeof(ask), &ask};
+    DWORD_PTR taken = 0;
+    if (SendMessageTimeoutW(bloom, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data), SMTO_ABORTIFHUNG, kAnswerMs,
+                            &taken) &&
+        taken) {
+        return;
+    }
+    Wh_Log(L"Status cell: Bloom does not take it, Windows' panel opens");
+    ShellExecuteW(nullptr, L"open", L"ms-actioncenter:controlcenter/&showFooter=true", nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+// Takes the press for Bloom, or leaves it to Windows where Bloom is not there, the button's
+// place is not known or its release could be missed. The pointer is `root`'s until the release.
+void Pressed(FrameworkElement const& button, FrameworkElement const& root, Input::PointerRoutedEventArgs const& e) {
+    g_press = {};
+    g_ours = false;
+    HWND bloom = button && e.GetCurrentPoint(nullptr).Properties().IsLeftButtonPressed() ? Ready() : nullptr;
+    auto space = bloom ? folders::SpaceOf(core::TaskbarOf(button.XamlRoot()), button) : std::nullopt;
+    if (!space || !root.CapturePointer(e.Pointer())) {
+        return;
+    }
+    POINT from = folders::ToScreen(*space, {0, 0});
+    POINT to = folders::ToScreen(*space, {(float)button.ActualWidth(), (float)button.ActualHeight()});
+    g_press = {bloom, e.Pointer().PointerId(), {from.x, from.y, to.x, to.y, GetTickCount(), 0}};
+    g_ours = true;
+    e.Handled(true);
+}
+
+bool IsPress(Input::PointerRoutedEventArgs const& e) {
+    return g_press.bloom && e.Pointer().PointerId() == g_press.pointer;
+}
+
+// Not on Tapped: neither the second tap of a double tap nor a press that moved a little raises it.
+void Released(FrameworkElement const& button, Input::PointerRoutedEventArgs const& e) {
+    if (!IsPress(e)) {
+        return;
+    }
+    Press press = std::exchange(g_press, {});
+    e.Handled(true);
+    auto point = e.GetCurrentPoint(button);
+    auto at = point.Position();
+    if (button && at.X >= 0 && at.Y >= 0 && at.X < button.ActualWidth() && at.Y < button.ActualHeight() &&
+        point.Properties().PointerUpdateKind() == winrt::Windows::UI::Input::PointerUpdateKind::LeftButtonReleased) {
+        folders::StartJob([press] { Open(press.bloom, press.ask); });
+    }
+}
+
+// The left button's press, release and tap stop at the template root, so the button
+// never sees them; everything else is the button's, a long touch too.
+void Attach(FrameworkElement const& button) {
+    auto root = button && Media::VisualTreeHelper::GetChildrenCount(button) > 0
+                    ? Media::VisualTreeHelper::GetChild(button, 0).try_as<FrameworkElement>()
+                    : nullptr;
+    if (!root || core::g_unloading) {
+        return;
+    }
+    std::erase_if(g_cells, [&](Cell const& c) {
+        auto known = c.button.get();
+        return !known || (known == button && c.root.get() != root);
+    });
+    if (std::ranges::any_of(g_cells, [&](Cell const& c) { return c.button.get() == button; })) {
+        return;
+    }
+    auto& cell = g_cells.emplace_back();
+    cell.button = winrt::make_weak(button);
+    cell.root = winrt::make_weak(root);
+    cell.pressed = root.PointerPressed(
+        winrt::auto_revoke, [weak = cell.button](auto&& sender, Input::PointerRoutedEventArgs const& e) {
+            core::Guard(L"Status cell press", [&] { Pressed(weak.get(), sender.template as<FrameworkElement>(), e); });
+        });
+    cell.released =
+        root.PointerReleased(winrt::auto_revoke, [weak = cell.button](auto&&, Input::PointerRoutedEventArgs const& e) {
+            core::Guard(L"Status cell release", [&] { Released(weak.get(), e); });
+        });
+    // After the release, or in its place when something else took the pointer.
+    cell.lost = root.PointerCaptureLost(winrt::auto_revoke, [](auto&&, Input::PointerRoutedEventArgs const& e) {
+        core::Guard(L"Status cell press lost", [&] {
+            if (IsPress(e)) {
+                g_press = {};
+            }
+        });
+    });
+    cell.held = root.Holding(winrt::auto_revoke, [](auto&&, Input::HoldingRoutedEventArgs const&) { g_press = {}; });
+    cell.tapped = root.Tapped(winrt::auto_revoke, [](auto&&, Input::TappedRoutedEventArgs const& e) {
+        if (std::exchange(g_ours, false)) {
+            e.Handled(true);
+        }
+    });
+}
+
+void Restore() {
+    tray::g_onControlCenter = nullptr;
+    g_cells.clear();
+    g_press = {};
+    g_ours = false;
+}
+
+}  // namespace status_cell
+
+// ============================================================================
 namespace entry {
 // ============================================================================
 
@@ -35945,6 +39545,7 @@ namespace entry {
 // feature takes a side taskbar's form by itself (core::IsSide).
 void ApplyAll() {
     core::NoteUiThread();
+    tray::g_onControlCenter = status_cell::Attach;
     for (HWND hwnd : core::Taskbars()) {
         if (core::Attach(hwnd)) {
             core::NoteSide(hwnd);  // as it is now, for the next change to be told
@@ -35963,6 +39564,9 @@ void ApplyAll() {
         }
         if (hooks::g_features.media) {
             media::Apply(hwnd);
+        }
+        if (hooks::g_features.calls) {
+            call::Apply(hwnd);
         }
         if (hooks::g_features.usage) {
             usage::Apply(hwnd);
@@ -35983,6 +39587,7 @@ void ApplyAll() {
     if (hooks::g_features.position) {
         position::NoteTaskbars();
     }
+    edit::Apply();
 }
 
 // Taskbar thread, after a taskbar's frame loaded: the taskbars that have no
@@ -36004,6 +39609,9 @@ void ApplyNew() {
         if (hooks::g_features.media) {
             media::Apply(hwnd);
         }
+        if (hooks::g_features.calls) {
+            call::Apply(hwnd);
+        }
         if (hooks::g_features.usage) {
             usage::Apply(hwnd);
         }
@@ -36020,16 +39628,23 @@ void ApplyNew() {
 }
 
 void RestoreAll() {
+    if (core::g_unloading) {
+        edit::Stop();
+    }
     if (hooks::g_features.island) {
         island::Restore();
     }
     pill::Restore();
     tray::Restore();
+    status_cell::Restore();
     if (hooks::g_features.autohide) {
         autohide::Restore();
     }
     if (hooks::g_features.media) {
         media::Restore();
+    }
+    if (hooks::g_features.calls) {
+        call::Restore();
     }
     if (hooks::g_features.usage) {
         usage::Restore();
@@ -36042,15 +39657,20 @@ void RestoreAll() {
     core::RestoreAll();
 }
 
-// Taskbar thread, when only the style changed (pill.uiStyle): what it draws is drawn
-// again where it is. Nothing comes off the taskbars, so a hidden taskbar stays hidden
-// and the islands stay up; the folder popups take it as they open.
+// Taskbar thread, when only the style (pill.uiStyle) or Bloom's accent changed: what they
+// draw is drawn again where it is. Nothing comes off the taskbars, so a hidden taskbar
+// stays hidden and the islands stay up; the folder popups take it as they open.
 void Restyle() {
     if (hooks::g_features.pill) {
         pill::Restyle();
     }
+    if (hooks::g_features.media) media::Restyle();
+    if (hooks::g_features.calls) call::Restyle();
     if (hooks::g_features.usage) {
         usage::Restyle();
+    }
+    if (hooks::g_features.start) {
+        start::Restyle();
     }
     if (hooks::g_features.island) {
         island::Restyle();
@@ -36096,6 +39716,8 @@ BOOL Wh_ModInit() {
         ok = panels::InstallShellHost();
     } else {
         core::g_onOrientationChanged = entry::OnOrientationChanged;
+        bloom::g_language = bloom::LanguageOf({});  // Windows' while there is no Bloom to say
+        look::Update();
         ok = hooks::Install();
     }
     if (!ok) {
@@ -36125,7 +39747,7 @@ void Wh_ModAfterInit() {
         position::Apply();
     }
     // Taken off first, as a turn's pass does: that pass may have run already.
-    core::RunOn(core::PrimaryTaskbar(), [] {
+    core::RunOrPost([] {
         entry::RestoreAll();
         entry::ApplyAll();
     });
@@ -36134,6 +39756,9 @@ void Wh_ModAfterInit() {
     }
     if (hooks::g_features.media) {
         media::Start();
+    }
+    if (hooks::g_features.calls) {
+        call::Start();
     }
     if (hooks::g_features.usage) {
         usage::Start();
@@ -36169,6 +39794,7 @@ void Wh_ModBeforeUninit() {
     if (hooks::g_features.media) {
         media::Stop();
     }
+    sound::Stop();  // the song's window uses it with the calls off as well
     if (hooks::g_features.usage) {
         usage::Stop();
     }
@@ -36178,7 +39804,7 @@ void Wh_ModBeforeUninit() {
     if (hooks::g_features.island) {
         island::Stop();
     }
-    core::RunOn(core::PrimaryTaskbar(), [] {
+    core::g_thread.Step(core::PrimaryTaskbar(), core::RunOn, [] {
         entry::RestoreAll();
         usage::ClearColored();
         core::g_tallSides.clear();
@@ -36196,10 +39822,12 @@ void Wh_ModBeforeUninit() {
         position::Apply();  // back to Windows' edge
         position::RemakeAtUnload();  // secondaries made for the other orientation made anew
         position::WaitForFrames(true, position::kFrameWaitMs - waited);
-        core::RunOn(core::PrimaryTaskbar(), [] {
-            core::Guard(L"Held frame locations", position::DropHeld);
-        });
     }
+    core::g_thread.Finish(core::PrimaryTaskbar(), core::RunOn, [] {
+        core::g_timers.Stop();
+        bloom::events::Finish();
+        core::Guard(L"Held frame locations", position::DropHeld);
+    });
     core::DetachAll();
 }
 
@@ -36220,10 +39848,9 @@ void Wh_ModUninit() {
         if (HANDLE measured = std::exchange(size::g_measured, nullptr)) {
             CloseHandle(measured);
         }
-        core::WaitForPosted();
+        core::g_thread.Drain(core::kPostedWaitMs);
         pill::WaitForGlass();
         island::WaitForDropTargets();
-        autohide::UnhookLeftover();
         prefs::Close();  // a watch the taskbar thread couldn't stop
     }
 }
@@ -36254,7 +39881,7 @@ void Apply() {
             resize |= position::ReadPendingEdges();
             position::Apply();
         }
-        core::RunOn(core::PrimaryTaskbar(), [] {
+        core::RunOrPost([] {
             entry::RestoreAll();
             entry::ApplyAll();
         });
@@ -36304,6 +39931,31 @@ void Stop() {
 }
 
 }  // namespace changes
+
+// A replacement XAML tree can keep the old tray window. Coalesce the
+// reattachment with any pending settings changes. A newly hooked view
+// needs its first size pass too, but a failed retry must not flash the bar.
+DWORD Bloom_TaskbarChanged(DWORD retry) {
+    std::lock_guard lock(changes::g_lock);
+    if (g_shellHost || core::g_unloading) return 0;
+    DWORD applied = hooks::Repair(retry);
+    if (retry & (taskbar_recovery::kRebuild | applied)) {
+        changes::g_resize |= (retry & applied & (taskbar_recovery::kView | taskbar_recovery::kTray)) != 0;
+        changes::Schedule(true);
+    }
+    return applied;
+}
+
+// Words stand all over the taskbar (tooltips, names for a screen reader, the running
+// folder's), so everything goes on again. Any thread but the taskbar's.
+void entry::LanguageChanged() {
+    std::lock_guard lock(changes::g_lock);
+    if (core::g_unloading) {
+        return;
+    }
+    changes::g_matchFolders = true;
+    changes::Schedule(true);
+}
 
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     Wh_Log(L">");

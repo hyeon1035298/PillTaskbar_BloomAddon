@@ -7,6 +7,8 @@
 // mod callback runs on that one thread, in Windhawk's order.
 
 #include "internal.h"
+#include "addon_stop.h"
+#include "taskbar_recovery.h"
 
 #include <psapi.h>  // the K32 functions, which live in kernel32
 #include <stddef.h>
@@ -35,19 +37,12 @@ constexpr int kRereads = 10;
 constexpr DWORD kRereadMs = 1000;
 // How often values.json is read while the data folder cannot be watched.
 constexpr DWORD kPollMs = 5000;
-// How long an unload waits for the mod's objects to go while the UI thread answers,
-// within its budget, how often it looks, and how long one question to the UI thread
-// may take (WaitForObjects).
-constexpr DWORD kObjectWaitMs = 2000;
+// How often to check for the last release of the mod's objects during unload.
 constexpr DWORD kObjectPollMs = 10;
-constexpr UINT kAnswerMs = 100;
 
 HANDLE g_unload;
 HANDLE g_loaded;
 HANDLE g_unloaded;
-// The thread the host hooked (the taskbar's), set by Begin: XAML's last Release of
-// the mod's objects comes on it.
-DWORD g_uiThread;
 
 // Set again by each hook call that finds it false; the control thread clears it as
 // its very last step, so a later injection into this same image starts afresh.
@@ -202,93 +197,52 @@ ULONGLONG UnloadDeadline() {
     return GetTickCount64() + (ULONGLONG)std::max(budget, 0);
 }
 
-// A top-level window of the UI thread, or null when it has none (or is gone).
-HWND UiWindow() {
-    HWND found = nullptr;
-    EnumThreadWindows(
-        g_uiThread,
-        [](HWND window, LPARAM out) -> BOOL {
-            *reinterpret_cast<HWND*>(out) = window;
-            return FALSE;
-        },
-        reinterpret_cast<LPARAM>(&found));
-    return found;
-}
-
-// Whether the UI thread takes a message within kAnswerMs. One that is hung answers
-// false at once. Without a window to ask, true: the wait then counts as before.
-bool UiThreadAnswers(HWND& window) {
-    if (!window || !IsWindow(window)) {
-        window = UiWindow();
-        if (!window) {
-            return true;
-        }
-    }
-    DWORD_PTR result;
-    return SendMessageTimeoutW(window, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, kAnswerMs, &result) != 0;
-}
-
-// XAML can keep an element the mod took out of the tree, with the handlers the mod
-// gave it, until the panel's unload transition ends (0.45 s, 27 frames, for
-// AddDeleteThemeTransition); their last Release runs the mod's code. So the image stays
-// until C++/WinRT counts none of the mod's objects alive. A wait of a frame or two, or
-// of a fixed time, misses such a transition or slows every unload. Pinning the image
-// would keep it, and through its imports this runtime, mapped for good: each reload
-// would map a copy, and the next version's runtime would refuse to start beside this
-// one. The count is polled on this thread. Those Releases come on the UI thread, so
-// only the time it answers messages counts toward kObjectWaitMs: while it is busy (a
-// long layout pass, another add-on's start) or hung, the wait runs on to the deadline.
-// An object alive after kObjectWaitMs of a UI thread that answers has a holder that
-// does not let go by itself (a handler on a long-lived element, a global of the
-// mod's): the image then goes as it did before this wait, and the log says how many
-// were left. One still alive when the deadline comes first, the UI thread having
-// answered for less, may yet be released into the image: false then, and the image
-// stays (ReleaseMod's leak path).
+// XAML can keep a removed element and its handlers through a transition. A responsive
+// taskbar does not mean that the last Release has run: only the module lock says so.
+// Leave the image mapped if a delegate or coroutine outlives the unload budget.
 bool WaitForObjects(ULONGLONG deadline) {
     DWORD (*live)() = g_mod.callbacks ? g_mod.callbacks->liveObjects : nullptr;
     DWORD first = live ? live() : 0;
-    if (!first) {
-        return true;
-    }
+    if (!first) return true;
     ULONGLONG start = GetTickCount64();
-    ULONGLONG last = start;
-    ULONGLONG answered = 0, silent = 0;  // time the UI thread did and did not answer
-    HWND window = nullptr;
     DWORD left = first;
-    while (left && GetTickCount64() < deadline) {
-        bool answers = UiThreadAnswers(window);
+    while (left) {
         ULONGLONG now = GetTickCount64();
-        (answers ? answered : silent) += now - last;
-        last = now;
-        if (answered >= kObjectWaitMs) {
-            break;
-        }
-        Sleep(kObjectPollMs);
+        if (now >= deadline) break;
+        Sleep(static_cast<DWORD>(std::min<ULONGLONG>(kObjectPollMs, deadline - now)));
         left = live();
     }
-    log::Line(L"waited %llu ms (%llu of them for a UI thread that did not answer) for %u objects of the mod: "
-              L"%u left",
-              GetTickCount64() - start, silent, first, left);
-    return !left || answered >= kObjectWaitMs;
+    log::Line(L"waited %llu ms for %u objects of the mod: %u left", GetTickCount64() - start, first, left);
+    return !left;
+}
+
+DWORD StopFlags() {
+    const auto* cb = g_mod.callbacks;
+    return cb && cb->size >= offsetof(PillAddonCallbacks, taskbarChanged) && cb->stopFlags ? cb->stopFlags() : 0;
 }
 
 // Frees the mod DLL once no thread can still be in its code or in a trampoline. When
 // that cannot be shown (a hook still on, an object or a thread still inside at the
 // deadline, a hook that will not go), the image, its trampolines and MinHook stay as
 // they are: a leak rather than a crash. False then.
-bool ReleaseMod(bool hooksOff, ULONGLONG deadline) {
+bool ReleaseMod(bool hooksOff, ULONGLONG deadline, bool stopped = true) {
+    if (StopFlags() & bloom::kStopFailed) stopped = false;
     // Before the thread check: an object's last Release runs the mod's code.
-    bool objectsDone = hooksOff && WaitForObjects(deadline);
+    bool objectsDone = hooksOff && stopped && WaitForObjects(deadline);
     std::vector<CodeRange> code;
     threads::AddImageCode(g_mod.module, code);
     hooks::AddTrampolines(code);
     PCWSTR why = nullptr;
     if (!hooksOff) {
         why = L"a hook could not be switched off";
+    } else if (!stopped) {
+        why = L"a shutdown callback failed";
     } else if (!objectsDone) {
         why = L"objects of the mod are still alive";
     } else if (!threads::WaitUntilOut(code, deadline)) {
         why = L"a thread may still be in its code";
+    } else if (StopFlags() & bloom::kStopFailed) {
+        why = L"a shutdown callback failed while waiting for the mod";
     } else if (!hooks::RemoveAll()) {
         why = L"a hook could not be removed";
     }
@@ -336,7 +290,7 @@ bool LoadMod() {
     }
     auto entry = reinterpret_cast<PillAddonGetCallbacks_t>(GetProcAddress(module, PILL_ADDON_ENTRY_NAME));
     const PillAddonCallbacks* callbacks = entry ? entry() : nullptr;
-    if (!callbacks || callbacks->size < sizeof(PillAddonCallbacks) ||
+    if (!callbacks || callbacks->size < offsetof(PillAddonCallbacks, prefsChanged) ||
         callbacks->apiVersion != PILL_ADDON_API_VERSION) {
         log::Line(L"%s has no usable %S", file.c_str(), PILL_ADDON_ENTRY_NAME);
         FreeLibrary(module);
@@ -380,12 +334,12 @@ bool UnloadMod(ULONGLONG deadline) {
     if (!g_mod.module) {
         return true;
     }
-    bool hooksOff = true;
+    bool hooksOff = true, stopped = true;
     if (g_mod.running) {
-        // A callback that throws does not stop the unload; ReleaseMod still checks
-        // that nothing is left in the mod's code before it is freed.
+        // Still turn off the hooks after an exception. A timer or a subclass the
+        // callback never reached may call back later, even with every thread out now.
         const PillAddonCallbacks* callbacks = g_mod.callbacks;
-        CallMod(L"Wh_ModBeforeUninit", [&] { callbacks->beforeUninit(); });
+        stopped = CallMod(L"Wh_ModBeforeUninit", [&] { callbacks->beforeUninit(); });
         // Another runtime may hold SuspendLock for a while when every add-on unloads
         // at once: the whole budget is worth waiting for it.
         ULONGLONG now = GetTickCount64();
@@ -394,12 +348,12 @@ bool UnloadMod(ULONGLONG deadline) {
         // hooks off first. With a hook still on, its detours go on using what Uninit
         // would free: the mod is left as it is, mapped.
         if (hooksOff) {
-            CallMod(L"Wh_ModUninit", [&] { callbacks->uninit(); });
+            if (!CallMod(L"Wh_ModUninit", [&] { callbacks->uninit(); })) stopped = false;
         } else {
             log::Line(L"Wh_ModUninit skipped: a hook is still on");
         }
     }
-    return ReleaseMod(hooksOff, deadline);
+    return ReleaseMod(hooksOff, deadline, stopped);
 }
 
 void OnValuesChanged() {
@@ -433,7 +387,7 @@ void OnValuesChanged() {
     }
 }
 
-// Watches the data folder for a new values.json.
+// The widgets that keep a separate prefs.json share this watch and the control thread.
 class DirWatch {
    public:
     // Opens the folder when needed and starts a read unless one is pending. False
@@ -478,26 +432,36 @@ class DirWatch {
     bool Armed() const { return m_pending; }
     HANDLE Event() const { return m_overlapped.hEvent; }
 
-    // After Event() fired: whether values.json was among the changes. Only that name
-    // counts, so the runtime's and the host's own log and state writes wake this
-    // thread but never reread anything.
-    bool TakeValuesChanged() {
+    // One buffer may name both files. The runtime's and host's own logs and state
+    // writes wake this thread but never reread anything.
+    struct Changes {
+        bool values = false;
+        bool prefs = false;
+        bool taskbar = false;
+    };
+    Changes TakeChanges() {
         m_pending = false;
         DWORD bytes = 0;
         if (!GetOverlappedResult(m_dir, &m_overlapped, &bytes, FALSE)) {
             CloseDir();  // the folder went away or the handle broke: reopen it
-            return true;
+            return {true, true, true};
         }
         if (!bytes) {
-            return true;  // overflowed: read again to be safe
+            return {true, true, true};  // overflowed: read again to be safe
         }
+        Changes changes;
         for (auto* entry = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>(m_buffer);;) {
             int length = (int)(entry->FileNameLength / sizeof(WCHAR));
             if (CompareStringOrdinal(entry->FileName, length, addon::kValuesFile, -1, TRUE) == CSTR_EQUAL) {
-                return true;
+                changes.values = true;
+            } else if (CompareStringOrdinal(entry->FileName, length, L"prefs.json", -1, TRUE) == CSTR_EQUAL) {
+                changes.prefs = true;
+            } else if (CompareStringOrdinal(entry->FileName, length, taskbar_recovery::kReadyFile, -1, TRUE) ==
+                       CSTR_EQUAL) {
+                changes.taskbar = true;
             }
             if (!entry->NextEntryOffset) {
-                return false;
+                return changes;
             }
             entry = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>(reinterpret_cast<const BYTE*>(entry) +
                                                                      entry->NextEntryOffset);
@@ -542,8 +506,37 @@ class DirWatch {
     }
 };
 
+std::wstring TaskbarNotice() {
+    std::string bytes;
+    if (!(g_config.flags & taskbar_recovery::kRequireReady) ||
+        !ReadFileBytes(DataPath(taskbar_recovery::kReadyFile), bytes))
+        return {};
+    return Wide(bytes);
+}
+
+// The control thread serializes this with every reload and unload. A change
+// notification can repeat (or overflow); the generation must actually change.
+void RefreshTaskbar(std::wstring& previous) {
+    const auto* cb = g_mod.callbacks;
+    if (!g_mod.running || cb->size < sizeof(PillAddonCallbacks) || !cb->taskbarChanged) return;
+    auto notice = TaskbarNotice();
+    if (!taskbar_recovery::ForProcess(notice, GetCurrentProcessId()) || notice == previous) return;
+    // A tray-only setting may still be Waiting for SystemTray.dll when
+    // the first view table finally tells us it lives in the view instead.
+    DWORD added = taskbar_recovery::NewlyApproved(previous, notice);
+    previous = std::move(notice);
+    DWORD retry = taskbar_recovery::RecoveryMask(previous, hooks::g_unresolved | added);
+    if (!retry) return;
+    DWORD applied = 0;
+    std::vector<void*> pending;
+    hooks::t_repair = &pending;
+    bool ok = CallMod(L"Bloom_TaskbarChanged", [&] { applied = cb->taskbarChanged(retry); });
+    hooks::t_repair = nullptr;
+    if (ok) hooks::Recovered(applied & retry);
+}
+
 // Until Unload. firstReadFailed: values.json could not be read at start.
-void Serve(DirWatch& watch, bool firstReadFailed) {
+void Serve(DirWatch& watch, bool firstReadFailed, std::wstring notice) {
     int rereads = firstReadFailed ? kRereads : 0;
     bool waitFailed = false;
     for (;;) {
@@ -563,15 +556,21 @@ void Serve(DirWatch& watch, bool firstReadFailed) {
             Sleep(kRereadMs);
             continue;
         }
+        DirWatch::Changes changes{true, !watching, !watching};
         if (result == WAIT_OBJECT_0 + 1) {
-            if (!watch.TakeValuesChanged()) {
-                continue;
-            }
+            changes = watch.TakeChanges();
+            if (!changes.values && !changes.prefs && !changes.taskbar) continue;
             // A writer may replace the file in more than one step; let it settle.
-            if (WaitForSingleObject(g_unload, 100) == WAIT_OBJECT_0) {
+            if (WaitForSingleObject(g_unload, changes.prefs ? 250 : 100) == WAIT_OBJECT_0) {
                 break;
             }
         }
+        if (changes.taskbar && (g_config.flags & taskbar_recovery::kRequireReady)) RefreshTaskbar(notice);
+        const auto* callbacks = g_mod.callbacks;
+        if (changes.prefs && g_mod.running && callbacks->size >= offsetof(PillAddonCallbacks, stopFlags) &&
+            callbacks->prefsChanged)
+            CallMod(L"Bloom_PrefsChanged", callbacks->prefsChanged);
+        if (!changes.values) continue;
         if (rereads) {
             rereads--;
         }
@@ -628,6 +627,7 @@ void RunAndUnload() {
     // (which can take seconds) is not lost.
     DirWatch watch;
     watch.Arm();
+    auto notice = TaskbarNotice();
     bool readFailed = settings::Reload() == settings::Reread::kFailed;
     if (g_config.modPath[0]) {
         DeleteOldCopies();
@@ -635,7 +635,7 @@ void RunAndUnload() {
     } else {
         WriteState(L"running");  // runtime only, for the injection test
     }
-    Serve(watch, readFailed);
+    Serve(watch, readFailed, std::move(notice));
     watch.Stop();
     UnloadMod(UnloadDeadline());
     if (!g_leaked) {
@@ -705,7 +705,6 @@ bool UsableDataDir(PCWSTR dir) {
 // configuration, keep this DLL loaded and start the control thread. Every way out
 // that starts no thread clears g_started, so a later hook call tries again.
 void Begin() {
-    g_uiThread = GetCurrentThreadId();
     HANDLE mapping = OpenFileMappingW(FILE_MAP_READ, FALSE, NamedObject(addon::kConfigMapping).c_str());
     if (!mapping) {
         g_started = false;
@@ -721,8 +720,7 @@ void Begin() {
         g_config.version[ARRAYSIZE(g_config.version) - 1] = L'\0';
         g_config.dataDir[ARRAYSIZE(g_config.dataDir) - 1] = L'\0';
         g_config.modPath[ARRAYSIZE(g_config.modPath) - 1] = L'\0';
-        if (g_config.size == sizeof(addon::Config) && g_config.protocol == addon::kProtocol &&
-            mapped >= sizeof(addon::Config)) {
+        if (addon::CompatibleConfig(g_config, mapped)) {
             size_t n = wcslen(g_config.modPath);
             ok = n == 0 ||
                  (n > 4 && CompareStringOrdinal(g_config.modPath + n - 4, 4, L".dll", 4, TRUE) == CSTR_EQUAL);

@@ -10,16 +10,33 @@
 
 namespace host {
 
+bool ExplorerImage(const std::wstring& image) {
+#ifdef DRILL_SHELL  // own/drill/host.sh: the program that plays explorer on the drill's desktop
+    if (EqualsNoCase(image.substr(image.rfind(L'\\') + 1), DRILL_SHELL)) return true;
+#endif
+    wchar_t windows[MAX_PATH];
+    UINT n = GetWindowsDirectoryW(windows, ARRAYSIZE(windows));
+    return n && n < ARRAYSIZE(windows) && EqualsNoCase(image, JoinPath(windows, L"explorer.exe"));
+}
+
+static HWND Island(HWND tray) {
+    return FindWindowExW(tray, nullptr, L"Windows.UI.Composition.DesktopWindowContentBridge", nullptr);
+}
+
 bool FindTaskbar(Taskbar& out) {
-    // Other explorer.exe processes (separate folder windows) never own Shell_TrayWnd,
-    // so the window picks the right one.
-    HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
-    if (!tray) return false;
-    DWORD pid = 0;
-    DWORD tid = GetWindowThreadProcessId(tray, &pid);
-    if (!tid || !pid) return false;
-    out = {tray, pid, tid};
-    return true;
+    // A shell replacement can use the same window class. Its presence
+    // must not displace a live explorer or turn it into the target.
+    HWND tray = nullptr;
+    while ((tray = FindWindowExW(nullptr, tray, L"Shell_TrayWnd", nullptr))) {
+        DWORD pid = 0;
+        DWORD tid = GetWindowThreadProcessId(tray, &pid);
+        if (!tid || !pid) continue;
+        Handle p(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+        if (!p || !ExplorerImage(ProcessImagePath(p.get()))) continue;
+        out = {tray, pid, tid, Island(tray)};
+        return true;
+    }
+    return false;
 }
 
 bool ExplorerReady(bool hasIsland, uint64_t ageMs) {
@@ -27,7 +44,7 @@ bool ExplorerReady(bool hasIsland, uint64_t ageMs) {
 }
 
 bool TaskbarHasIsland(HWND tray) {
-    return FindWindowExW(tray, nullptr, L"Windows.UI.Composition.DesktopWindowContentBridge", nullptr) != nullptr;
+    return Island(tray) != nullptr;
 }
 
 uint64_t ProcessAgeMs(DWORD pid) {

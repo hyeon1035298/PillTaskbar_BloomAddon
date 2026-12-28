@@ -112,6 +112,8 @@ bool ParseArgs(const std::vector<std::wstring>& argv, Args& a) {
             a.noWindhawkCache = true;
         } else if (s == L"--dry-run") {
             a.dryRun = true;
+        } else if (s == L"--stand-in") {
+            a.standIn = true;
         } else {
             a.error = L"unknown argument " + s;
             return false;
@@ -137,6 +139,10 @@ bool ParseArgs(const std::vector<std::wstring>& argv, Args& a) {
     }
     if (a.dryRun && a.command != Command::Serve) {
         a.error = L"--dry-run goes with --serve";
+        return false;
+    }
+    if (a.standIn && a.command != Command::Serve) {
+        a.error = L"--stand-in goes with --serve";
         return false;
     }
     // A test switch: never honoured by --serve, which serves the real explorer.
