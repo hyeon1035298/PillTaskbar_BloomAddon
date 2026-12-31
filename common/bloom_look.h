@@ -345,7 +345,7 @@ constexpr Look Common(bool dark) {
     l.foot = {6, 14, 0, dark ? 0x3D03040Cu : 0x1A2A2F52u};
     l.text = dark ? 0xFFEAEAEA : 0xFF1F1F1F;
     l.dim = dark ? 0xFFBCBCBD : 0xFF595959;
-    l.faint = dark ? 0xFFA0A0A3 : 0xFF69696B;
+    l.faint = dark ? 0xFFA0A0A3 : 0xFF636365;
     l.ok = dark ? Hue{0xFF4FC47F, 0xFF4FC47F} : Hue{0xFF0E793C, 0xFF006D33};
     l.warn = dark ? Hue{0xFFF4BD62, 0xFFF4BD62} : Hue{0xFF8D5300, 0xFF8D5300};
     l.danger = dark ? Hue{0xFFE77578, 0xFFF17E81} : Hue{0xFFB3363A, 0xFFAD3035};
@@ -452,7 +452,7 @@ constexpr Look DefaultLook(bool dark) {
     l.panel = Flat(dark ? 0xF5121214 : 0xF7F9F9F9);
     l.ground = dark ? 0xFF494949 : 0xFFCDCDCD;
     l.frost = dark ? Frost{1.255f, 0, 0.956f, 1} : Frost{1.203f, 0.011f, 1, 1};
-    l.see = {.give = 0.10f, .black = dark ? 0 : 0.6145f, .card = 0.4f, .bare = dark ? 0.85f : 0.86f};
+    l.see = {.give = 0.10f, .black = dark ? 0 : 0.6145f, .card = 0.4f, .bare = 0.86f};
     l.line = dark ? 0x14FFFFFFu : 0x12000000u;
     l.track = dark ? 0x21FFFFFFu : 0x23000000u;
     l.segWell = dark ? 0x0EFFFFFFu : 0x0A000000u;
@@ -508,7 +508,7 @@ constexpr Look GlassLook(bool dark) {
     l.see = {.give = dark ? 0.45f : 0.41f,
              .black = l.frost.black,
              .card = dark ? 0.464f : 0.564f,
-             .bare = dark ? 1.85f : 1.65f};
+             .bare = dark ? 1.91f : 1.69f};
     const uint32_t rim[] = {dark ? Pale(0x70) : Pale(0xFA), dark ? Pale(0x22) : Pale(0x87),
                             dark ? Pale(0x0F) : Pale(0x52), dark ? Pale(0x3A) : Pale(0xC2)};
     for (int i = 0; i < 4; i++) l.rim[i].colour = rim[i];
