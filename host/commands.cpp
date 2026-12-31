@@ -4,10 +4,13 @@
 
 #include "addon_protocol.h"
 #include "commands.h"
+#include "recovery.h"
+#include "standin.h"
 #include "state.h"
 #include "symbols.h"
 #include "taskbar.h"
 #include "util.h"
+#include "widget.h"
 
 namespace host {
 
@@ -16,43 +19,64 @@ namespace {
 // The host needs up to 10 s to unload, so allow a little more.
 constexpr DWORD kHostExitWaitMs = 15000;
 
-void StopRunningHost(const wchar_t* command) {
+bool StopRunningHost(const wchar_t* command) {
     if (!ForwardToHost(command)) Log(L"the host window did not answer; setting the Stop event");
     // The event works even when the window message did not get through.
     Handle stop(OpenEventW(EVENT_MODIFY_STATE, FALSE, addon::kHostStopEvent));
     if (stop) SetEvent(stop.get());
-    Log(WaitForHostExit(kHostExitWaitMs) ? L"the host has stopped" : L"the host is still running");
+    const bool stopped = WaitForHostExit(kHostExitWaitMs);
+    Log(stopped ? L"the host has stopped" : L"the host is still running");
+    return stopped && (!kPill || RecoverTaskbar());
+}
+
+std::wstring DataDirOf(const Args& a) {
+    return DataDirFor(a.bloomLocal.empty() ? DefaultBloomLocal() : a.bloomLocal);
+}
+
+// A program of the add-on's own whose host died; it is leaving, and this makes sure of it.
+bool StopLeftWidgets(const Args& a) {
+    return CloseLeftWidgets(DataDirOf(a), ExeDir(), GetTickCount64() + kOldWidgetMs,
+                            [](const std::vector<HANDLE>& handles, DWORD ms, bool) {
+                                const DWORD count = (DWORD)handles.size();
+                                const DWORD r = WaitForMultipleObjects(count, handles.data(), FALSE, ms);
+                                return r < WAIT_OBJECT_0 + count ? (int)(r - WAIT_OBJECT_0) : kWaitTimeout;
+                            });
 }
 
 }  // namespace
 
-int RunStop(const Args&) {
-    if (HostRunning()) {
-        StopRunningHost(L"--stop");
-        return addon::kExitOk;
-    }
+int RunStop(const Args& a) {
+    if (HostRunning()) return StopRunningHost(L"--stop") ? addon::kExitOk : addon::kExitError;
     Log(L"no host running");
-    return UnloadOrphanRuntime() ? addon::kExitOk : addon::kExitError;
+    bool stopped = StopStandIn();
+    stopped = StopLeftWidgets(a) && stopped;
+    return UnloadOrphanRuntime() && stopped ? addon::kExitOk : addon::kExitError;
 }
 
 int RunSafeMode(const Args& a) {
+    bool stopped;
     if (HostRunning()) {
-        StopRunningHost(L"--safe-mode");
+        stopped = StopRunningHost(L"--safe-mode");
     } else {
         Log(L"no host running");
-        UnloadOrphanRuntime();
+        stopped = StopStandIn();
+        stopped = StopLeftWidgets(a) && stopped;
+        stopped = UnloadOrphanRuntime() && stopped;
     }
     // Whatever the host managed, the file ends up saying safe mode.
-    std::wstring dataDir = DataDirFor(a.bloomLocal.empty() ? DefaultBloomLocal() : a.bloomLocal);
+    std::wstring dataDir = DataDirOf(a);
     if (!CreateDirs(dataDir)) return addon::kExitError;
     StateFile f;
     f.Init(dataDir, false);
     f.Load();
     f.state().safeMode = true;
-    if (f.state().phase != L"failed") f.state().phase = L"stopped";
+    if (!stopped)
+        f.state().phase = L"failed";
+    else if (f.state().phase != L"failed")
+        f.state().phase = L"stopped";
     bool ok = f.Save();
     Log(ok ? L"safe mode on" : L"could not write host-state.json");
-    return ok ? addon::kExitOk : addon::kExitError;
+    return ok && stopped ? addon::kExitOk : addon::kExitError;
 }
 
 int RunResolveSymbols(const Args& a) {
@@ -104,13 +128,13 @@ int RunResolveSymbols(const Args& a) {
     for (auto& m : rep.modules)
         Print(Format(L"%ls: %ls", m.module.c_str(),
                      m.exit != addon::kExitOk ? Format(L"exit %d", m.exit).c_str()
+                     : m.unavailable          ? L"no offsets; independent features only"
                      : m.ported               ? (L"ported from " + m.portedFrom).c_str()
                                               : L"ok"));
     std::wstring reason = r == addon::kExitOk ? L"" : !rep.reason.empty() ? rep.reason : ExitReason(r);
     Print(Format(L"symbols: exit %d%ls%ls", r, reason.empty() ? L"" : L", ", reason.c_str()));
     // Not a running host: no explorer uses these offsets yet, so the guard stays as it is.
-    state.state().symbolsSource =
-        r != addon::kExitOk || rep.modules.empty() ? L"" : rep.PortedKeys().empty() ? L"pdb" : L"ported";
+    state.state().symbolsSource = r == addon::kExitOk ? rep.Source() : L"";
     state.state().portedFrom = r == addon::kExitOk ? rep.PortedFrom() : L"";
     state.SetPhase(r == addon::kExitOk ? L"stopped" : L"failed", reason);
     return r;

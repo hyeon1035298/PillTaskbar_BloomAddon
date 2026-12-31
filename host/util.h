@@ -59,8 +59,8 @@ void TrimMemory();
 void Print(const std::wstring& text);
 void EnablePrint();
 
-// host.log in the data folder. Lines carry a UTC timestamp and no personal paths.
-void OpenLog(const std::wstring& dataDir);
+// Append to the selected log in the data folder. Lines carry a UTC timestamp and process ID.
+void OpenLog(const std::wstring& dataDir, const wchar_t* file = L"host.log");
 void Log(const wchar_t* fmt, ...);
 
 // RAII for kernel handles.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // Built into the add-on's mod DLL next to the unchanged mod source. Hands the runtime
-// the mod's five Windhawk callbacks, its setting defaults and its count of live
+// the mod's callbacks, its setting defaults and its count of live
 // objects through one C export, so the runtime never looks up compiler-specific
 // (decorated) names.
 
@@ -11,6 +11,8 @@
 
 #include "pill_runtime_api.h"
 #include "settings_defaults.h"
+#include "../common/addon_stop.h"
+#include "../common/win_event_hooks.h"
 
 BOOL Wh_ModInit();
 
@@ -20,6 +22,10 @@ BOOL Wh_ModInit();
 __attribute__((weak)) void Wh_ModAfterInit() {}
 __attribute__((weak)) void Wh_ModBeforeUninit() {}
 __attribute__((weak)) void Wh_ModUninit() {}
+__attribute__((weak)) void Bloom_PrefsChanged() {}
+__attribute__((weak)) DWORD Bloom_TaskbarChanged(DWORD) {
+    return 0;
+}
 __attribute__((weak)) void Wh_ModSettingsChanged() {}
 __attribute__((weak)) BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     Wh_ModSettingsChanged();
@@ -40,6 +46,13 @@ void BeforeUninit() {
 }
 void Uninit() {
     Wh_ModUninit();
+    if (!bloom::events::Finish()) {
+        Wh_Log(L"WinEvent hooks still belong to a live thread");
+        bloom::stopFlags |= bloom::kStopFailed;
+    }
+}
+DWORD StopFlags() {
+    return bloom::stopFlags.load();
 }
 BOOL SettingsChanged(BOOL* reload) {
     return Wh_ModSettingsChanged(reload);
@@ -66,6 +79,9 @@ const PillAddonCallbacks kCallbacks = {
     kSettingDefaults,
     sizeof(kSettingDefaults) / sizeof(kSettingDefaults[0]),
     LiveObjects,
+    Bloom_PrefsChanged,
+    StopFlags,
+    Bloom_TaskbarChanged,
 };
 
 }  // namespace

@@ -2,9 +2,13 @@
 
 #include "util.h"
 
+#include "../common/file_publish.h"
+
 #include <cstdarg>
 #include <cwchar>
 #include <cwctype>
+#include <map>
+#include <mutex>
 
 namespace host {
 
@@ -106,23 +110,38 @@ bool ReadFileBytes(const std::wstring& path, std::string& out) {
     return true;
 }
 
-bool WriteFileAtomic(const std::wstring& path, const std::string& bytes) {
-    std::wstring tmp = path + L".tmp";
-    {
-        Handle f(CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
-        if (!f) return false;
-        DWORD written = 0;
-        if (!WriteFile(f.get(), bytes.data(), (DWORD)bytes.size(), &written, nullptr) || written != bytes.size())
-            return false;
-    }
+static bool Publish(const std::wstring& path, const std::string& bytes) {
+    bloom::StagedFile stage(path);
+    if (!stage || !stage.Write(bytes)) return false;
     // A reader (Bloom) that opened the target without FILE_SHARE_DELETE blocks the
     // rename for a moment; try a few times before giving up.
     for (int i = 0; i < 10; i++) {
-        if (MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
+        if (stage.Rename(true)) return true;
         Sleep(20);
     }
-    DeleteFileW(tmp.c_str());
     return false;
+}
+
+bool WriteFileAtomic(const std::wstring& path, const std::string& bytes) {
+    // A successful state write must not reset the warning for a blocked symbol file, or vice versa.
+    static std::mutex lock;
+    static std::map<std::wstring, DWORD> failed;
+    const bool ok = Publish(path, bytes);
+    const DWORD error = GetLastError();
+    bool report = false;
+    {
+        std::lock_guard hold(lock);
+        if (ok) {
+            failed.extract(path);
+        } else {
+            const auto [it, first] = failed.try_emplace(path, error);
+            report = first || it->second != error;
+            it->second = error;
+        }
+    }
+    if (report) Log(L"could not write %ls via its .tmp file (%lu)", FileName(path).c_str(), error);
+    if (!ok) SetLastError(error);
+    return ok;
 }
 
 void RemoveEmptyDirsUpTo(std::wstring dir, const std::wstring& stop) {
@@ -226,8 +245,8 @@ void Print(const std::wstring& text) {
     }
 }
 
-void OpenLog(const std::wstring& dataDir) {
-    std::wstring path = JoinPath(dataDir, L"host.log");
+void OpenLog(const std::wstring& dataDir, const wchar_t* file) {
+    std::wstring path = JoinPath(dataDir, file);
     WIN32_FILE_ATTRIBUTE_DATA fa{};
     bool restart = GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa) &&
                    (((uint64_t)fa.nFileSizeHigh << 32) | fa.nFileSizeLow) > 1024 * 1024;

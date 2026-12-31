@@ -32,13 +32,13 @@ struct AccentPreset {
 
 // Bloom's presets (설정 > 일반 > 모양 > 색), in Bloom's order.
 inline constexpr AccentPreset kAccentPresets[] = {
+    {L"gray", {0xFFE4E4E4, 0xFF2E2E2E}},
     {L"rose", {0xFFFF7A9E, 0xFFE04E78}},
     {L"lavender", {0xFFB49CFF, 0xFF7B5BDB}},
-    {L"sky", {0xFF72B6FF, 0xFF2F72D6}},
+    {L"sky", {0xFF4FB0FE, 0xFF3881E5}},
     {L"mint", {0xFF5ED3AE, 0xFF168F6C}},
     {L"tangerine", {0xFFFF9B5E, 0xFFD9652A}},
     {L"lemon", {0xFFEDC94F, 0xFFA87C00}},
-    {L"gray", {0xFFE4E4E4, 0xFF2E2E2E}},
 };
 
 // Bloom's default accent, the first preset.
@@ -48,6 +48,7 @@ inline constexpr AccentPair kDefaultAccent = kAccentPresets[0].pair;
 inline constexpr wchar_t kSettingsAccent[] = L"accent";
 inline constexpr wchar_t kSettingsAccentCustom[] = L"accentCustom";
 inline constexpr wchar_t kCustomAccentKey[] = L"custom";
+inline constexpr wchar_t kSettingsSee[] = L"glassTransparency";  // a number; bloom::GlassAt takes it
 
 // HSL in the same steps as Bloom's Hsl.From and Hsl.To (Palette.cs), so a lifted colour matches Bloom's to the byte.
 inline void ToHsl(uint32_t argb, double& h, double& s, double& l) {

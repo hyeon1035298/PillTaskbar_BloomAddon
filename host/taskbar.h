@@ -17,9 +17,11 @@ struct Taskbar {
     HWND tray = nullptr;  // Shell_TrayWnd
     DWORD pid = 0;
     DWORD tid = 0;        // the thread that owns Shell_TrayWnd
+    HWND island = nullptr;  // XAML content bridge, when present
 };
 
 bool FindTaskbar(Taskbar& out);
+bool ExplorerImage(const std::wstring& image);
 
 // A new explorer builds its XAML taskbar after Shell_TrayWnd appears. It counts as
 // ready once the taskbar holds its XAML island and explorer is kExplorerSettleMs old,

@@ -18,7 +18,7 @@ namespace port {
 
 // Stored with every .ported sidecar and every recorded port failure. Raise it whenever a
 // change to the engine can change what it answers.
-inline constexpr int kEngineVersion = 2;
+inline constexpr int kEngineVersion = 6;
 
 // One public of the OLD PDB, code or data, named as the host undecorates it.
 struct OldSymbol {
@@ -40,6 +40,7 @@ struct Result {
     Outcome outcome = Outcome::NotFound;
     uint32_t rva = 0;
     std::wstring evidence;
+    bool fromLayout = false;  // proven in NEW without borrowing an OLD address
 };
 
 // The NEW build the caller means: the one its offsets will be labelled with. Run fails
@@ -53,11 +54,15 @@ struct Identity {
     uint32_t pdbAge = 0;
 };
 
+// A target with a known layout can also be analyzed without an old DLL.
+enum class Layout { None, Taskbar, Xaml };
+
 struct Input {
     std::wstring oldDll, newDll;
     std::vector<OldSymbol> oldSymbols;
     std::vector<Want> wanted;
     Identity expectNew;  // nothing is checked by default
+    Layout layout = Layout::None;
     // Set from another thread to stop Run early; it then fails with "stopped".
     const std::atomic<bool>* cancel = nullptr;
 };

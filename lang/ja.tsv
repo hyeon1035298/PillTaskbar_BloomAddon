@@ -1,0 +1,304 @@
+'{0}' was not found in the app menu	アプリのメニューに「{0}」が見つかりません
+(No output)	（出力なし）
++{0} more	他 {0} 件
+5-hour	5時間
+AI usage	AI 使用量
+Accept edits	編集を自動承認
+Access outside the folder and network without asking	フォルダー外やネットワークも確認せずに使います
+Always ask before making changes	変更する前に毎回確認します
+Answered	回答済み
+Answered the question	質問に回答しました
+App default	アプリのデフォルト
+App menu did not open	アプリのメニューが開きませんでした
+Apps inside '{0}' return to the taskbar, and the folder moves to the Recycle Bin	「{0}」内のアプリはタスクバーに戻り、フォルダーはごみ箱に移動します
+Ask permissions	許可を確認
+Auto	自動
+Automatically accept all file edits	すべてのファイル編集を自動で承認します
+Awaiting answer	質問の回答待ち
+Bloom off, {0} ago	Bloom 停止中、{0}前
+Bypass permissions	権限をバイパス
+Cancel	キャンセル
+Cannot change T3 sessions here	T3 のセッションはここでは変更できません
+Cannot find this session in the Claude app because it has no title yet	タイトルがまだないため、Claude アプリでセッションを見つけられませんでした
+Cannot find this thread in the Codex app because it has no title	スレッド名がないため、Codex アプリで見つけられませんでした
+Cannot hide the only visible account	表示中のアカウントが 1 つしかないため非表示にできません
+Cannot send here because this is not a Claude app session (such as a terminal session)	Claude アプリのセッションではないため、ここからは送信できません（ターミナルなど）
+Cannot send here because this is not a Codex app session	Codex アプリのセッションではないため、ここからは送信できません
+Cannot switch apps for this session	このセッションのアプリは変更できません
+Cannot verify the taskbar or T3 session, so chat is view-only.	タスクバーや T3 セッションを確認できないため、チャットは閲覧のみです。
+Change icon	アイコンの変更
+Change icon…	アイコンを変更…
+Changing {0} in the app…	アプリで{0}を変更中…
+Choose a folder first	先にフォルダーを選んでください
+Choose directly in the confirmation prompt in the Claude app	Claude アプリに表示された確認画面で直接選んでください
+Choose folder	フォルダーを選択
+Claude app window is not open	Claude アプリのウィンドウが開いていません
+Claude handles permission decisions (default)	Claude が権限を自動で判断します（デフォルト）
+Click 'Trust workspace' in the Claude app	Claude アプリで「ワークスペースを信頼」を押してください
+Close all windows	すべてのウィンドウを閉じる
+Close chat	チャットを閉じる
+Close window	ウィンドウを閉じる
+Codex app window is not open	Codex アプリのウィンドウが開いていません
+Collapse tools	ツール行を折りたたむ
+Context	コンテキスト
+Context {0} / {1}	コンテキスト {0} / {1}
+Copied	コピーしました
+Copy resume command	再開コマンドをコピー
+Copy session ID	セッション ID をコピー
+Could not change Ultracode	Ultracode を切り替えられませんでした
+Could not click Send	送信を押せませんでした
+Could not click the app menu	アプリのメニューを押せませんでした
+Could not confirm if it was sent (check the Claude app)	送信できたか確認できませんでした（Claude アプリを確認してください）
+Could not confirm if it was sent (check the Codex app)	送信できたか確認できませんでした（Codex アプリを確認してください）
+Could not enter text into the Codex input box	Codex の入力欄に文字を入れられませんでした
+Could not enter text into the input box	入力欄に文字を入れられませんでした
+Could not find Ultracode in the app menu	アプリのメニューで Ultracode が見つかりませんでした
+Could not find the Codex input box	Codex の入力欄が見つかりませんでした
+Could not find the Codex mode button	Codex のモードボタンが見つかりませんでした
+Could not find the Codex model button	Codex のモデルボタンが見つかりませんでした
+Could not find the Send button	送信ボタンが見つかりませんでした
+Could not find the input box in the Claude app	Claude アプリで入力欄が見つかりませんでした
+Could not find the model button	モデルボタンが見つかりませんでした
+Could not find the new session screen in the Claude app	Claude アプリの新しいセッション画面が見つかりませんでした
+Could not find the permissions button	権限ボタンが見つかりませんでした
+Could not find this session in T3	T3 でこのセッションが見つかりませんでした
+Could not find this session in the Claude app	Claude アプリにこのセッションが見つかりません
+Could not open a new chat in the Codex app	Codex アプリで新しいチャットを開けませんでした
+Could not open the new session link	新しいセッションのリンクを開けませんでした
+Could not open the new session screen in the Claude app	Claude アプリの新しいセッション画面を開けませんでした
+Could not read the app window	アプリのウィンドウを読み取れませんでした
+Could not read the log	記録を読み込めませんでした
+Could not read the result	結果を読み込めませんでした
+Could not read the result line	結果の行を読み込めませんでした
+Could not send	送信できませんでした
+Could not send because Bloom is not connected	Bloom に接続されていないため送信できませんでした
+Could not send because T3 is not running	T3 が起動していないため送信できませんでした
+Could not stop	停止できませんでした
+Could not stop because T3 is not running	T3 が起動していないため停止できませんでした
+Custom answer {0}	自由回答 {0}
+Customize taskbar	タスクバーをカスタマイズ
+Done	完了
+Edit files in the workspace without asking	作業フォルダー内は確認せずに編集します
+Editing files	ファイル操作
+Effort	エフォート
+Error	エラー
+Expand tools	ツール行を展開
+Extra	エクストラ
+Extra high	超高
+Faster	速く
+Folder	フォルダー
+Folder name	フォルダー名
+Folder not found	そのフォルダーが見つかりません
+Folder path	フォルダーパス
+Fri	金
+Full access	フルアクセス
+Hide from taskbar	タスクバーから隠す
+High	高
+Idle	待機
+Just now	たった今
+Last log {0}	最終記録 {0}
+Last turn {0}	直前のターン {0}
+Last updated	最終更新
+Limit	上限
+Loading Codex models…	Codex のモデル一覧を読み込み中…
+Loading conversation…	会話履歴を読み込み中…
+Loading earlier messages…	前の会話を読み込み中…
+Loading result…	結果を読み込み中…
+Loading session logs…	セッション記録を読み込み中…
+Log file for this session is unknown	このセッションの記録ファイルが分かりません
+Looking for earlier messages…	前の記録から会話を検索中…
+Low	低
+MCP tool	MCP ツール実行
+Max	最大
+Medium	中
+Message (Enter to send, Shift+Enter for new line)	メッセージ（Enter で送信、Shift+Enter で改行）
+Message to send	送信するメッセージ
+Minimal	最小
+Model	モデル
+Mon	月
+Move to {0}	{0} に入れる
+Multiple agents work more deeply. Uses more of your limit	複数のエージェントでより深く作業します。使用量が増えます
+Multiple items share this title in the Claude app, so it could not be selected	Claude アプリに同じタイトルの項目が複数あるため選べません
+Multiple items share this title in the Codex app, so it could not be selected	Codex アプリに同じタイトルの項目が複数あるため選べません
+New session	新しいセッション
+Next	次へ
+No Claude Code or Codex sessions from the last day	直近 1 日の Claude Code と Codex のセッションはありません
+No end record	終了記録なし
+No messages in this log	記録に会話がありません
+No result for this tool in the log yet	このツールの結果はまだ記録にありません
+Another folder	別のフォルダー
+Connect account	アカウントを連携
+Connect an AI account in Bloom to see it here	Bloom で AI アカウントを連携すると、ここに表示されます
+Left this week	週間の残り
+No usage yet	使用量はまだありません
+Message	メッセージを入力
+Read-only	読み取り専用
+Use Windows pinned apps	Windows のピン留めアプリを使用
+Write your own	自由入力
+No usage limits yet	取得した上限はありません
+Not logged yet	未記録
+Not sent because no folder was selected	フォルダーが指定されていないため送信しませんでした
+Not sent because the Claude app already has a draft	Claude アプリの入力欄に書きかけの文章があるため送信しませんでした
+Not sent because the Codex app already has a draft	Codex アプリの入力欄に書きかけの文章があるため送信しませんでした
+Not sent because the text in the input box changed	入力欄の文章が変わったため送信しませんでした
+Not updated in over a day	1日以上更新なし
+OK	OK
+Opening a new session…	新しいセッションを開いています…
+Other answer (optional)	その他の回答（空欄でも可）
+Other folder path (Enter)	別のフォルダーパス（Enter）
+Permissions	権限
+Codex permissions	権限（Codex）
+Pin to taskbar	タスクバーにピン留め
+Plan approval	計画の承認待ち
+Plan before making changes	変更する前に計画を立てます
+Plan mode	プランモード
+Play/pause	再生/一時停止
+Press Enter to answer	Enter で回答
+Previous	前へ
+Question	質問
+Queued for the next turn	次のターンに送りました
+Read files only and ask before every change	ファイルの読み取りのみ行い、変更のたびに確認します
+Read only	読み取り専用
+Recent	最近の項目
+Remove from folder	フォルダーから出す
+Rename	名前の変更
+Rename folder	フォルダーの名前を変更
+Rename…	名前を変更…
+Resets in {0}	{0}後にリセット
+Resets {0}	{0} にリセット
+Result is too large to load ({0} MB)	結果が大きすぎるため読み込みませんでした（{0} MB）
+Running	実行中
+Running command	コマンド実行
+Running tool	ツール実行
+Sat	土
+Scroll up to load earlier messages	上にスクロールすると前の会話を読み込みます
+Select one or more	複数選択可
+Send	送信
+Send button is unavailable while Codex is replying	Codex が応答中のため送信ボタンがありません
+Send your first message to start a new session in the app. Pick the folder, model, and permissions below	最初のメッセージを送るとアプリで新しいセッションが始まります。フォルダーやモデル、権限は下のボタンから選んでください
+Sending first message…	最初のメッセージを送信中…
+Sending…	送信中…
+Sends into the current turn	送信すると進行中のターンに割り込みます
+Sends to the T3 thread via Bloom	Bloom 経由で T3 のスレッドに送信します
+Sent	送信しました
+Sent mid-turn	ターン中に送信
+Sent to the current turn	現在のターンに送信しました
+Session ID	セッション ID
+Sessions	セッション
+Setting model and effort…	モデルとエフォートを設定中…
+Setting model, effort, and permissions…	モデル、エフォート、権限を設定中…
+Show in Explorer	エクスプローラーで表示
+Show on taskbar	タスクバーに表示
+Sign in required	ログインが必要
+Signed out. Could not fetch usage	ログアウトされているため使用量を取得できませんでした
+Skip all permission prompts. Confirm turning it on in the Claude app	すべての権限確認を省略します。有効にする確認は Claude アプリで直接押してください
+Skipped	スキップ
+Smarter	賢く
+Something went wrong while controlling the app	アプリの操作中にエラーが起きました
+Start of chat	会話の先頭
+Started a new session. Continue in the app	新しいセッションを始めました。アプリで続けられます
+Starts a new chat in the {0} app	{0} アプリで新しいチャットを始めます
+Starts a new turn	送信すると新しいターンを始めます
+Still sending the previous message	前のメッセージを送信中です
+Stop	停止
+Stopped	中断
+Subagent	サブエージェント
+Subsession started by this session	このセッションが開いたサブセッション
+Sun	日
+That level is not in the app's Effort menu	アプリのエフォートメニューにその段階がありません
+That option is not in the Codex menu	Codex のメニューにその項目がありません
+That option is not in the Codex mode menu	Codex のモードメニューにその項目がありません
+The question changed. Check your reply and send it again	質問が変わりました。回答を確認してからもう一度送信してください
+This question has already ended	質問は既に終了しています
+This question was not answered	この質問には回答していません
+This thread is not in the Codex app sidebar	Codex アプリのサイドバーにこのスレッドが見つかりません
+Thu	木
+Timed out waiting for workspace trust	信頼の確認を待っている間にタイムアウトしました
+Tool	ツール
+Tools ({0}), {1}	ツール {0} 件、{1}
+Tue	火
+Turn {0}	ターン {0}
+Type another answer below to submit it as Other	別の答えは下の欄に入力すると「その他」として送られます
+Experimental. Types into the app's own input box	アプリの入力欄に自動で入力して送信します（試験機能）
+UI Automation is unavailable	UI オートメーションを使用できません
+Ultra	ウルトラ
+Ultracode	Ultracode
+Ungroup	解除
+Ungroup folder	フォルダーを解除
+Ungroup this folder?	フォルダーを解除しますか？
+Unknown project	プロジェクト不明
+Unpin from taskbar	タスクバーからピン留めを外す
+Untitled session	無題のセッション
+Updated {0} ago	{0}前に更新
+Updated {0} ago (outdated)	{0}前に更新（古い情報）
+Updated {0}. Applies from the next message	{0}を変更しました。次のメッセージから反映されます
+Wait for the previous action to finish, then send again	前の処理が終わってからもう一度送信してください
+Wait for the previous action to finish, then try again	前の処理が終わってからもう一度押してください
+Waiting for logs	ログ待ち
+Waiting for reply	回答待ち
+Waiting on subagent	サブエージェント待ち
+Waiting {0}	待機 {0}
+Web lookup	ウェブ検索
+Wed	水
+Weekly	週間
+When logged	記録タイミング
+Working	処理中
+Workspace write	ワークスペース書き込み
+You can send up to 20,000 characters at once	一度に送信できるのは 20,000 文字までです
+[Image]	[画像]
+effort	エフォート
+model	モデル
+permissions	権限
+{0}	{0} 件
+{0} ago	{0}前
+{0} in subagents	サブ {0}
+{0} in the last hour	直近 1 時間 {0} 件
+{0} left	残り {0}
+{0} logs after each message	{0} はメッセージ完了時に記録
+{0} logs after each reply	{0} は応答完了時に記録
+{0} running	実行中 {0}
+{0} subagent	{0} サブエージェント
+{0} using tools	ツール実行 {0}
+{0} waiting	入力待ち {0}
+{0}-day	{0}日間
+{0}-hour	{0}時間
+{0}-minute	{0}分間
+{0}d	{0}日
+{0}d ago	{0}日前
+{0}d {1}h	{0}日{1}時間
+{0}h	{0}時間
+{0}h ago	{0}時間前
+{0}h {1}m	{0}時間{1}分
+{0}m	{0}分
+{0}m ago	{0}分前
+{0}s ago	{0}秒前
+Audio Input Device	音声入力デバイス
+Audio Output Device	音声出力デバイス
+Back	戻る
+Change	変更
+Changes the default device in Windows. If a device is selected in Discord, Discord keeps using it	Windowsの既定のデバイスを変更します。Discordでデバイスを選択している場合は、そちらがそのまま使われます
+Could not hang up, so Discord was opened	切断できず、Discordを開きました
+Discord is still using its own device	Discord側のデバイスを使用中です
+Hang up	通話終了
+In a Discord call	Discordで通話中
+Mic	マイク
+Microphone	マイク
+Microphone off	マイクオフ
+Mute Discord	Discordの音声をミュート
+Mute microphone	マイクをミュート
+Open	開く
+Open Discord	Discordを開く
+Open in Bloom's Mini Player	Bloomのミニプレーヤーで開く
+Others	相手
+Playback position	再生位置
+Repeat all, click to repeat one	全曲リピート、クリックで 1 曲リピート
+Repeat off, click to repeat all	リピートオフ、クリックで全曲リピート
+Repeat one, click to turn off repeat	1 曲リピート、クリックでリピートオフ
+Shuffle off, click to turn on	シャッフルオフ、クリックでオン
+Shuffle on, click to turn off	シャッフルオン、クリックでオフ
+Sound	サウンド
+Sound settings	サウンド設定
+Unmute Discord	Discordの音声をミュート解除
+Unmute microphone	マイクのミュート解除
+Volume	音量
+You	自分

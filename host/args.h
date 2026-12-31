@@ -27,6 +27,8 @@ struct Args {
     bool noDownload = false;
     bool noWindhawkCache = false;
     bool dryRun = false;
+    bool standIn = false;     // --stand-in: the host may show the pill of its own (standin.h, taskbar_mode.h)
+    bool widget = false;      // --widget: the add-on runs as a program of its own (widget.h)
     std::wstring error;       // why parsing failed
 };
 

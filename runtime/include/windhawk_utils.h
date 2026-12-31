@@ -8,13 +8,16 @@
 #include <windhawk_api.h>
 
 #include <commctrl.h>
+#include <winrt/base.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
 #include <memory>
+#include <mutex>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 namespace WindhawkUtils {
 
@@ -138,15 +141,51 @@ inline UINT SubclassMessage() {
     return message;
 }
 
+// The older common controls DLL does not export GetWindowSubclass by
+// name. Track the pairs we installed, not each update to their data.
+using Attachment = std::pair<HWND, UINT_PTR>;
+inline std::mutex attachmentLock;
+inline std::vector<Attachment> attachments;
+
+inline void Detached(HWND hwnd, UINT_PTR id) {
+    std::lock_guard guard(attachmentLock);
+    if (std::erase_if(attachments, [&](auto pair) { return pair == Attachment{hwnd, id}; })) --winrt::get_module_lock();
+}
+
 // The mod's procedure is the subclass id, so one function serves every procedure and
 // a removal request can name the procedure.
 inline LRESULT CALLBACK SubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
                                      UINT_PTR uIdSubclass, DWORD_PTR dwRefData) {
-    if (uMsg == WM_NCDESTROY ||
-        (uMsg == SubclassMessage() && !wParam && static_cast<UINT_PTR>(lParam) == uIdSubclass)) {
+    if (uMsg == SubclassMessage() && !wParam && static_cast<UINT_PTR>(lParam) == uIdSubclass) {
+        if (!RemoveWindowSubclass(hWnd, SubclassProc, uIdSubclass)) return FALSE;
+        Detached(hWnd, uIdSubclass);
+        return TRUE;
+    }
+    if (uMsg == WM_NCDESTROY) {
         RemoveWindowSubclass(hWnd, SubclassProc, uIdSubclass);
+        Detached(hWnd, uIdSubclass);
     }
     return reinterpret_cast<WH_SUBCLASSPROC>(uIdSubclass)(hWnd, uMsg, wParam, lParam, dwRefData);
+}
+
+inline BOOL Install(HWND hwnd, UINT_PTR id, DWORD_PTR refData) {
+    const Attachment pair{hwnd, id};
+    bool added = false;
+    try {
+        std::lock_guard guard(attachmentLock);
+        if (std::ranges::find(attachments, pair) == attachments.end()) {
+            attachments.push_back(pair);
+            ++winrt::get_module_lock();
+            added = true;
+        }
+    } catch (...) {
+        return FALSE;
+    }
+    if (!SetWindowSubclass(hwnd, SubclassProc, id, refData)) {
+        if (added) Detached(hwnd, id);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 struct SubclassRequest {
@@ -162,7 +201,7 @@ inline LRESULT CALLBACK InstallInWindowThread(int nCode, WPARAM wParam, LPARAM l
         const auto* message = reinterpret_cast<const CWPSTRUCT*>(lParam);
         if (message->message == SubclassMessage() && message->wParam) {
             auto* request = reinterpret_cast<SubclassRequest*>(message->lParam);
-            request->result = SetWindowSubclass(message->hwnd, SubclassProc, request->id, request->refData);
+            request->result = Install(message->hwnd, request->id, request->refData);
         }
     }
     return CallNextHookEx(nullptr, nCode, wParam, lParam);
@@ -174,12 +213,12 @@ inline LRESULT CALLBACK InstallInWindowThread(int nCode, WPARAM wParam, LPARAM l
 // of another thread of the same process.
 inline BOOL SetWindowSubclassFromAnyThread(HWND hWnd, WH_SUBCLASSPROC pfnSubclass, DWORD_PTR dwRefData) {
     DWORD thread = GetWindowThreadProcessId(hWnd, nullptr);
-    if (!thread) {
+    if (!thread || !detail::SubclassMessage()) {
         return FALSE;
     }
     auto id = reinterpret_cast<UINT_PTR>(pfnSubclass);
     if (thread == GetCurrentThreadId()) {
-        return SetWindowSubclass(hWnd, detail::SubclassProc, id, dwRefData);
+        return detail::Install(hWnd, id, dwRefData);
     }
     HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, detail::InstallInWindowThread, nullptr, thread);
     if (!hook) {
@@ -187,12 +226,22 @@ inline BOOL SetWindowSubclassFromAnyThread(HWND hWnd, WH_SUBCLASSPROC pfnSubclas
     }
     detail::SubclassRequest request{id, dwRefData, FALSE};
     SendMessageW(hWnd, detail::SubclassMessage(), TRUE, reinterpret_cast<LPARAM>(&request));
-    UnhookWindowsHookEx(hook);
+    if (!UnhookWindowsHookEx(hook)) {
+        // The temporary hook, independently of the subclass, still names this DLL.
+        ++winrt::get_module_lock();
+        Wh_Log(L"Window thread hook removal failed: %u", GetLastError());
+    }
     return request.result;
 }
 
-inline void RemoveWindowSubclassFromAnyThread(HWND hWnd, WH_SUBCLASSPROC pfnSubclass) {
-    SendMessageW(hWnd, detail::SubclassMessage(), FALSE, reinterpret_cast<LPARAM>(pfnSubclass));
+inline BOOL RemoveWindowSubclassFromAnyThread(HWND hWnd, WH_SUBCLASSPROC pfnSubclass) {
+    auto id = reinterpret_cast<UINT_PTR>(pfnSubclass);
+    if (IsWindow(hWnd)) {
+        if (SendMessageW(hWnd, detail::SubclassMessage(), FALSE, id) == TRUE) return TRUE;
+        if (IsWindow(hWnd)) return FALSE;
+    }
+    detail::Detached(hWnd, id);
+    return TRUE;
 }
 
 }  // namespace WindhawkUtils

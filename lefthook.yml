@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Git hooks for this repository, run by lefthook (https://lefthook.dev).
 # One-time setup in a clone: lefthook install
 

@@ -6,20 +6,30 @@
 
 #include <algorithm>
 
+#include "../common/shell_taskbar.h"
 #include "util.h"
 
 namespace host {
 
+bool ExplorerImage(const std::wstring& image) {
+    return bloom::shell_taskbar::ExplorerImage(image);
+}
+
+static HWND Island(HWND tray) {
+    return FindWindowExW(tray, nullptr, L"Windows.UI.Composition.DesktopWindowContentBridge", nullptr);
+}
+
 bool FindTaskbar(Taskbar& out) {
-    // Other explorer.exe processes (separate folder windows) never own Shell_TrayWnd,
-    // so the window picks the right one.
-    HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
-    if (!tray) return false;
-    DWORD pid = 0;
-    DWORD tid = GetWindowThreadProcessId(tray, &pid);
-    if (!tid || !pid) return false;
-    out = {tray, pid, tid};
-    return true;
+    // A shell replacement can use the same window class. Its presence
+    // must not displace a live explorer or turn it into the target.
+    HWND tray = nullptr;
+    while ((tray = FindWindowExW(nullptr, tray, L"Shell_TrayWnd", nullptr))) {
+        DWORD pid = 0, tid = 0;
+        if (!bloom::shell_taskbar::Identify(tray, L"Shell_TrayWnd", pid, tid)) continue;
+        out = {tray, pid, tid, Island(tray)};
+        return true;
+    }
+    return false;
 }
 
 bool ExplorerReady(bool hasIsland, uint64_t ageMs) {
@@ -27,7 +37,7 @@ bool ExplorerReady(bool hasIsland, uint64_t ageMs) {
 }
 
 bool TaskbarHasIsland(HWND tray) {
-    return FindWindowExW(tray, nullptr, L"Windows.UI.Composition.DesktopWindowContentBridge", nullptr) != nullptr;
+    return Island(tray) != nullptr;
 }
 
 uint64_t ProcessAgeMs(DWORD pid) {

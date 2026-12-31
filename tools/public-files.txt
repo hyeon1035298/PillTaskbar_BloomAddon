@@ -7,15 +7,23 @@ README.md                    English readme
 README.ko.md                 Korean readme
 THIRD_PARTY.md               credits and licenses of code taken from other mods
 pill-taskbar.wh.cpp          the mod, used by Windhawk and by the add-on (no company logos)
+lang/**                      Japanese and Chinese of the mod's texts
 docs/addon-protocol.md       the files and events the host, the runtime and Bloom agree on
 addon/**                     add-on entry file and manifest source
 common/**                    protocol header shared by host and runtime
 runtime/**                   Windhawk API subset the mod links against
 host/**                      injector and symbol resolver
+own/**                       the taskbar as a program of its own, the host's stand-in
 third_party/**               MinHook (BSD-2-Clause) and Zydis (MIT) with their license files
 tools/build-addon.sh         the build
+tools/look-check.cpp         checks the looks in common/bloom_look.h (contrast, sizes)
+tools/look-check.sh          builds and runs look-check, here and in CI
+tools/check-meters.sh        builds and runs the off-screen usage meter checks
+tools/edit-layout-check.cpp  checks snap boundaries and edit constraints for the taskbar
+tools/meter-check.cpp        measures the standalone taskbar's icons, numerals and progress drawing
 tools/make-schema.py         generates the settings schema and defaults header
-tools/names-en.tsv           English names for the settings schema
+tools/make-words.py          checks those texts and makes the mod's table of them
+tools/names-en.tsv           English (and Japanese, Chinese) names for the settings schema
 tools/make-manifest.py       writes addon.json for the bundle
 tools/make-identity.py       turns addon/addon.conf into the names header and identity.json
 tools/symbol-list.py         builds symbols.txt and symbols-meta.txt from the mod
@@ -23,6 +31,15 @@ tools/port-sources.txt       older published builds the host may port symbols fr
 tools/port-sources.py        copies an add-on's lines of that list into its bundle
 tools/check-public.py        pre-commit check for personal data
 tools/check-release.py       checks an add-on release the way Bloom installs it
+tools/build-panel-host.sh    builds the picture host for an add-on's pages
+tools/popup-scenes.cpp       the popups' scenes for the picture host, all made up
+tools/panel-host.cpp         draws an add-on's pages outside explorer and saves them as pictures
+tools/panel-host.h           what an add-on's scenes file gives the picture host
+tools/panel-scenes.cpp       the taskbar's scenes for the picture host, all made up
+tools/song-mock.h            the song and the call those scenes show, made up
+tools/panel-openings.h       opens and closes a window in the picture host and counts what is left
+tools/check-shade.sh         compares the shadows of common/dew_shade.h with those of a commit
+tools/shade-check.cpp        the program check-shade.sh builds
 tools/public-files.txt       this list
 .github/workflows/build.yml  CI build and release zip
 .gitignore                   keeps private output out

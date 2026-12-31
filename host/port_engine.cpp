@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cstring>
 #include <cwchar>
@@ -44,6 +45,7 @@
 
 #include "pe.h"
 #include "port.h"
+#include "taskbar_frame.h"
 
 namespace port {
 
@@ -1765,6 +1767,427 @@ void Acceptor::Decide() {
     Thunks();
 }
 
+// A package's first build may have no predecessor. Require independent
+// landmarks in the target itself; neither a plausible vtable slot nor an
+// isolated prologue identifies a symbol.
+namespace layout {
+
+bool Matches(const Build& b, uint32_t at, std::initializer_list<uint8_t> bytes) {
+    const auto* p = b.pe.Bytes(at, (uint32_t)bytes.size());
+    return p && std::equal(bytes.begin(), bytes.end(), p);
+}
+
+bool Instruction(const Build& b, const Func& f, std::initializer_list<uint8_t> bytes) {
+    for (uint32_t end : f.insnEnds)
+        if (end < f.Size() && end + bytes.size() <= f.Size() && Matches(b, f.start + end, bytes)) return true;
+    return false;
+}
+
+bool Procedure(const Build& b, const Func& f) {
+    return b.unchainedBegins.count(f.start) && !f.branchIntoHead && !f.insnEnds.empty() &&
+           f.insnEnds.back() == f.Size();
+}
+
+struct Site {
+    uint32_t table, getter, slot, dispatch;
+};
+
+// An ITaskListWndSite has three adjusting IUnknown thunks, a preference
+// getter and a method returning the host by value through the tray. The
+// primary and secondary sites adjust different base subobjects. Their
+// GetTaskbarHost methods must dispatch through the same guard at the same
+// interface ordinal, not necessarily the same ordinal as in an older build.
+std::vector<Site> Sites(const Build& b, bool secondary) {
+    std::vector<Site> sites;
+    const uint8_t query = secondary ? 24 : 64, ref = secondary ? 24 : 80;
+    for (uint32_t v : b.pe.relocs) {
+        auto uses = b.referrers.find(v);
+        if (v % 8 || !b.pe.IsReadOnlyData(v) || !b.RdataRefd(v) || uses == b.referrers.end() || uses->second.count < 2)
+            continue;
+        const auto& slots = b.VtSlots(v);
+        if (slots.size() < 8 || !Matches(b, slots[0], {0x48, 0x83, 0xE9, query, 0xE9}) ||
+            !Matches(b, slots[1], {0x48, 0x83, 0xE9, ref, 0xE9}) ||
+            !Matches(b, slots[2], {0x48, 0x83, 0xE9, ref, 0xE9}))
+            continue;
+        // mov eax,[rcx+preferences]; mov [rdx],eax; xor eax,eax; ret
+        if (!Matches(b, slots[6], {0x8B, 0x41}) || !Matches(b, slots[6] + 3, {0x89, 0x02, 0x33, 0xC0, 0xC3})) continue;
+        for (uint32_t i = 7; i < slots.size(); ++i) {
+            uint32_t a = slots[i];
+            const Func* f = b.At(a);
+            if (!f || !Procedure(b, *f) || f->refs.size() != 1 ||
+                !Matches(b, a, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B}))
+                continue;
+            // Save the result buffer (rdx), load the tray and its vtable,
+            // call its getter via CFG or XFG and return the saved buffer.
+            if (secondary ? !Matches(b, a + 8, {0x49, 0x38}) : b.pe.U8(a + 8) != 0x89) continue;
+            uint32_t p = a + (secondary ? 10 : 13);
+            if (!Matches(b, p, {0x48, 0x8B, 0xDA, 0x48, 0x8B, 0x01})) continue;
+            p += 6;
+            bool xfg = Matches(b, p, {0x49, 0xBA});  // mov r10, signature
+            if (xfg) p += 10;
+            if (!Matches(b, p, {0x48, 0x8B, 0x80}) || b.pe.U32(p + 3) % 8) continue;
+            p += 7;
+            const auto& call = f->refs.front();
+            if (xfg ? (call.kind != kRip || !Matches(b, p, {0xFF, 0x15}))
+                    : (call.kind != kCall || b.pe.U8(p) != 0xE8 || !b.pe.IsExec(call.tgt)))
+                continue;
+            p += xfg ? 6 : 5;
+            if (call.tgt == kNoTarget || p + 9 != f->end ||
+                !Matches(b, p, {0x48, 0x8B, 0xC3, 0x48, 0x83, 0xC4, 0x20, 0x5B, 0xC3}))
+                continue;
+            sites.push_back({v, a, i, call.tgt});
+        }
+    }
+    return sites;
+}
+
+// std::_Ref_count_base::_Decref subtracts one from the strong count,
+// calls the first virtual (destroy) on the last reference, then subtracts
+// one from the weak count, sometimes in an out-of-line _Decwref.
+bool Decref(const Build& b, const Func& f) {
+    auto users = b.referrers.find(f.start);
+    constexpr unsigned kMinOwners = 16;
+    if (users == b.referrers.end() || users->second.count < kMinOwners ||
+        !Matches(b, f.start, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9}) ||
+        !Matches(b, f.start + 9, {0x83, 0xC8, 0xFF, 0xF0, 0x0F, 0xC1, 0x41, 8, 0x83, 0xF8, 1}) ||
+        (b.pe.U8(f.start + 20) != 0x74 && b.pe.U8(f.start + 20) != 0x75) || !Instruction(b, f, {0x48, 0x8B, 0x01}) ||
+        !Instruction(b, f, {0x48, 0x8B, 0x00}))
+        return false;
+    if (Instruction(b, f, {0xF0, 0x0F, 0xC1, 0x43, 12})) return true;
+    for (const Ref& r : f.refs) {
+        auto weak = r.kind == kCall ? b.At(r.tgt) : nullptr;
+        if (weak && Instruction(b, *weak, {0xF0, 0x0F, 0xC1, 0x41, 12})) return true;
+    }
+    return false;
+}
+
+bool Height(const Build& b, const Func& f) {
+    if (f.Size() != 32 || f.refs.size() != 1 || f.refs[0].kind != kCall || !b.callTargets.count(f.start)) return false;
+    // Return frame ? int(frame.Height()) : 0. Verify the callee also reads
+    // IFrameworkElement::get_Height (slot 17) and returns a double.
+    auto field = b.pe.U8(f.start + 7);
+    const Func* read = b.At(f.refs[0].tgt);
+    return field && field <= 0x7F && field % 8 == 0 &&
+           Matches(b, f.start, {0x48, 0x83, 0xEC, 0x28, 0x48, 0x83, 0xC1}) &&
+           Matches(b, f.start + 8, {0x48, 0x83, 0x39, 0, 0x74, 0x0B, 0xE8}) &&
+           Matches(b, f.start + 19, {0xF2, 0x0F, 0x2C, 0xC0, 0xEB, 2, 0x33, 0xC0, 0x48, 0x83, 0xC4, 0x28, 0xC3}) &&
+           read && Procedure(b, *read) && Instruction(b, *read, {0x48, 0x8B, 0x80, 0x88, 0, 0, 0}) &&
+           Instruction(b, *read, {0xF2, 0x0F, 0x10, 0x44, 0x24});
+}
+
+bool Literal(const Build& b, const Func& f, const wchar_t* text) {
+    uint32_t bytes = (uint32_t)((wcslen(text) + 1) * sizeof(wchar_t));
+    for (const auto& r : f.refs) {
+        if (r.kind != kRip || !b.pe.IsReadOnlyData(r.tgt)) continue;
+        if (auto p = b.pe.Bytes(r.tgt, bytes); p && !memcmp(p, text, bytes)) return true;
+    }
+    return false;
+}
+
+bool LegacyLoader(const Build& b, const Func& f) {
+    return Literal(b, f, L"WindowsUdk.UI.Shell.TaskbarControllerExtension") && Literal(b, f, L"Taskbar") &&
+           taskbar::LegacyFrameOffset({b.pe.Bytes(f.start, f.Size()), f.Size()});
+}
+
+void Offer(Result& r, uint32_t a, const wchar_t* evidence) {
+    if (r.outcome == Outcome::Ported && r.rva != a)
+        r = {r.name, Outcome::Ambiguous, 0, L"port and target layout disagree"};
+    else
+        r = {r.name, Outcome::Ported, a, evidence, true};
+}
+
+unsigned ImportUses(const Build& b, const Func& f, const char* suffix) {
+    unsigned uses = 0;
+    for (const auto& r : f.refs) {
+        if (r.kind != kRip) continue;
+        auto it = b.pe.iat.find(r.tgt);
+        if (it != b.pe.iat.end() && it->second.ends_with(suffix)) ++uses;
+    }
+    return uses;
+}
+
+// The settings handler dispatches named shell settings, including the
+// request to save the taskbar. Its window procedure also notifies the tray
+// after a dock change: the rectangle is copied and WM_USER+92 posted. We
+// pass the handler's this to that second method, so check both call sites
+// in the same window procedure for the very same subobject adjustment.
+void TrayChange(const Build& b, std::vector<Result>& results) {
+    const Func* handler = nullptr;
+    const Func* notify = nullptr;
+    for (const auto& f : b.funcs) {
+        if (!Procedure(b, f)) continue;
+        if (Literal(b, f, L"SaveTaskbar") && Literal(b, f, L"TraySettings") &&
+            Literal(b, f, L"SearchBoxTouchImprovementSettingChange") && Literal(b, f, L"ConvertibleSlateMode") &&
+            ImportUses(b, f, "!StrCmpICW") >= 4) {
+            if (handler) return;
+            handler = &f;
+        }
+        if (Matches(b, f.start, {0x48, 0x89, 0x5C, 0x24, 8, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0xF9}) &&
+            Instruction(b, f, {0xBA, 0x5C, 4, 0, 0}) && Instruction(b, f, {0xF3, 0x0F, 0x7F, 3}) &&
+            ImportUses(b, f, "!PostMessageW") == 1) {
+            if (notify) return;
+            notify = &f;
+        }
+    }
+    if (!handler || !notify) return;
+    auto refs = b.referrers.find(handler->start);
+    if (refs == b.referrers.end() || refs->second.count != 1) return;
+    auto wnd = b.At(refs->second.first);
+    if (!wnd) return;
+    uint32_t receiver = 0;
+    bool sameHandler = false;
+    for (const auto& r : wnd->refs) {
+        if (r.kind != kCall || r.tgt != notify->start || r.off < 5) continue;
+        uint32_t a = wnd->start + r.off - 5;
+        if (receiver || !Matches(b, a, {0x49, 0x8D}) || (b.pe.U8(a + 2) & 0xFE) != 0x4E || b.pe.U8(a + 3) < 0x80 ||
+            b.pe.U8(a + 3) % 8)
+            return;
+        receiver = b.pe.U32(a);
+    }
+    if (!receiver) return;
+    for (const auto& r : wnd->refs) {
+        if (r.kind != kCall || r.tgt != handler->start) continue;
+        // The five-argument call sets up rcx within the last few instructions.
+        for (uint32_t end : wnd->insnEnds)
+            if (end + 5 <= r.off && r.off - end <= 24 && b.pe.U32(wnd->start + end) == receiver) sameHandler = true;
+    }
+    if (!sameHandler) return;
+    for (auto& r : results) {
+        if (r.name ==
+            L"public: void __cdecl TrayUI::_HandleSettingChange(struct HWND__ *,unsigned int,unsigned __int64,__int64)")
+            Offer(r, handler->start, L"shell setting names, comparisons and common tray window procedure");
+        if (r.name == L"public: void __cdecl TrayUI::_StuckTrayChange(void)")
+            Offer(r, notify->start, L"tray rectangle notification and same window procedure receiver");
+    }
+}
+
+void Taskbar(const Build& b, std::vector<Result>& results) {
+    auto main = Sites(b, false), other = Sites(b, true);
+    if (main.size() != 1 || other.size() != 1 || main[0].slot != other[0].slot ||
+        main[0].dispatch != other[0].dispatch || main[0].getter == other[0].getter)
+        return;
+    std::vector<uint32_t> releases, heights, loaders;
+    for (auto& f : b.funcs) {
+        if (!Procedure(b, f)) continue;
+        if (Decref(b, f)) releases.push_back(f.start);
+        if (Height(b, f)) heights.push_back(f.start);
+        if (LegacyLoader(b, f)) loaders.push_back(f.start);
+    }
+    if (releases.size() != 1 || heights.size() > 1 || (heights.empty() && loaders.size() != 1)) return;
+    TrayChange(b, results);
+    for (auto& r : results) {
+        uint32_t a = 0;
+        if (r.name == L"const CTaskBand::`vftable'{for `ITaskListWndSite'}") a = main[0].table;
+        if (r.name == L"const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'}") a = other[0].table;
+        if (r.name ==
+            L"public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const ")
+            a = main[0].getter;
+        if (r.name ==
+            L"public: virtual class std::shared_ptr<class TaskbarHost> __cdecl "
+            L"CSecondaryTaskBand::GetTaskbarHost(void)const ")
+            a = other[0].getter;
+        if (r.name == L"public: void __cdecl std::_Ref_count_base::_Decref(void)") a = releases[0];
+        if (!heights.empty() && r.name == L"public: int __cdecl TaskbarHost::FrameHeight(void)const ") a = heights[0];
+        if (loaders.size() == 1 &&
+            r.name == L"private: bool __cdecl TaskbarHost::TryLoadTaskbarFrameFromXamlExtension(void)")
+            a = loaders[0];
+        if (a) Offer(r, a, L"paired task-list sites, shared ownership and frame accessor");
+    }
+}
+
+// A generated WinRT implementation's primary table refers to its
+// GetRuntimeClassName implementation. Verify the hstring construction from
+// the exact class literal, not a reference in a factory or error message.
+bool ClassGetter(const Build& b, const Func& f) {
+    // Some projections inline hstring construction: take the length and
+    // copy from the same literal before writing the result to the caller.
+    if (f.Size() == 89 && f.refs.size() == 5 && f.refs[0].kind == kRip && f.refs[3].kind == kRip &&
+        f.refs[0].tgt == f.refs[3].tgt && Matches(b, f.start + 15, {0x48, 0x8D, 0x0D}) &&
+        Matches(b, f.start + 48, {0x48, 0x8D, 0x0D}) && Matches(b, f.start + 75, {0x48, 0x89, 0x1F}))
+        return true;
+    if ((f.Size() != 33 && f.Size() != 39) || f.refs.size() != 2 || f.refs[0].kind != kRip || f.refs[1].kind != kCall ||
+        !Matches(b, f.start, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0xDA}) ||
+        !Matches(b, f.end - 9, {0x48, 0x8B, 0xC3, 0x48, 0x83, 0xC4, 0x30, 0x5B, 0xC3}))
+        return false;
+    return f.Size() == 33
+               ? Matches(b, f.start + 9, {0x48, 0x8D, 0x15}) && Matches(b, f.start + 16, {0x48, 0x8B, 0xCB, 0xE8})
+               : Matches(b, f.start + 9, {0x41, 0xB8}) &&
+                     Matches(b, f.start + 15, {0x48, 0x8B, 0xCB, 0x48, 0x8D, 0x15});
+}
+
+std::wstring RuntimeClass(const Build& b, const Func& ctor) {
+    std::wstring cls;
+    for (auto& r : ctor.refs) {
+        if (r.kind != kRip || !b.pe.IsReadOnlyData(r.tgt)) continue;
+        const auto& vt = b.VtSlots(r.tgt);
+        if (vt.size() < 6) continue;
+        const Func* get = b.At(vt[5]);
+        if (!get || !Procedure(b, *get) || !ClassGetter(b, *get)) continue;
+        for (auto name : {L"Taskbar.TaskbarFrame", L"Taskbar.TaskbarBackground", L"Taskbar.TaskListButton",
+                          L"SystemTray.SystemTrayFrame", L"SystemTray.IconView"}) {
+            if (!Literal(b, *get, name)) continue;
+            if (!cls.empty() && cls != name) return {};
+            cls = name;
+        }
+    }
+    return cls;
+}
+
+// Follow a table reference only through the unique constructor chain. An
+// inlined producer stores the table at exactly the adjustment its methods
+// undo. An outlined one goes through producer and producer_convert, then
+// either the class base itself or one producers_base constructor.
+const Func* Owner(const Build& b, uint32_t table, uint8_t offset) {
+    auto onlyUser = [&](uint32_t t, bool allowLeaf = false) -> const Func* {
+        auto it = b.referrers.find(t);
+        if (it == b.referrers.end() || it->second.count != 1) return nullptr;
+        auto f = b.At(it->second.first);
+        return f && (allowLeaf || Procedure(b, *f)) ? f : nullptr;
+    };
+    const Func* f = onlyUser(table, true);
+    if (!f) return nullptr;
+    for (auto& r : f->refs) {
+        if (r.kind == kRip && r.tgt == table && r.off >= 3 && r.off + 8 <= f->Size() &&
+            Matches(b, f->start + r.off - 3, {0x48, 0x8D, 0x05}) &&
+            Matches(b, f->start + r.off + 4, {0x48, 0x89, 0x41, offset})) {
+            if (Procedure(b, *f)) return f;
+            // A leaf implements constructor needs no unwind entry. It is
+            // never a hook target. Its unique caller constructs the class.
+            if (!b.callTargets.count(f->start) || f->branchIntoHead || f->insnEnds.empty() ||
+                f->insnEnds.back() != f->Size() || !Matches(b, f->start, {0x48, 0x83, 0x61, 8, 0}) ||
+                !Matches(b, f->end - 4, {0x48, 0x8B, 0xC1, 0xC3}))
+                return nullptr;
+            return onlyUser(f->start);
+        }
+    }
+    if (!Procedure(b, *f) || f->Size() != 27 || !Matches(b, f->start + 9, {0x48, 0x8D, 0x15}) ||
+        !Matches(b, f->start + 16, {0x48, 0x8B, 0xC1, 0x48, 0x89, 0x11}))
+        return nullptr;
+    for (int i = 0; i < 2; ++i) {
+        f = onlyUser(f->start);
+        if (!f || f->Size() != 17 || !Matches(b, f->start, {0x48, 0x83, 0xEC, 0x28, 0xE8}) ||
+            !Matches(b, f->start + 9, {0x48, 0x8B, 0xC1, 0x48, 0x83, 0xC4, 0x28, 0xC3}))
+            return nullptr;
+    }
+    auto base = onlyUser(f->start);
+    if (!base) return nullptr;
+    for (auto& r : base->refs) {
+        if (r.kind != kCall || r.tgt != f->start || r.off < 5) continue;
+        uint32_t a = base->start + r.off - 5;
+        if (Matches(b, a, {0x48, 0x8D, 0x4B, offset, 0xE8})) return base;
+        // A shared producers_base can receive this+prefix or this itself.
+        auto outer = onlyUser(base->start);
+        if (!outer) continue;
+        for (auto& call : outer->refs) {
+            if (call.kind != kCall || call.tgt != base->start || call.off < 5) continue;
+            uint32_t p = outer->start + call.off - 5;
+            if (Matches(b, p, {0x48, 0x83, 0xC1}) && b.pe.U8(p + 3) < offset &&
+                Matches(b, a, {0x49, 0x8D, 0x48, uint8_t(offset - b.pe.U8(p + 3)), 0xE8}))
+                return outer;
+            if (Matches(b, p + 1, {0x48, 0x8B, 0xD9, 0xE8}) && Matches(b, a, {0x49, 0x8D, 0x49, offset, 0xE8}))
+                return outer;
+        }
+    }
+    return nullptr;
+}
+
+// The static configuration lookup switches on the posture in ecx and
+// returns one of the three stock frame heights. Its invalid-posture branch
+// carries the source file name; do not infer the method from constants alone.
+void FrameSize(const Build& b, std::vector<Result>& results) {
+    uint32_t match = 0;
+    for (auto& f : b.funcs) {
+        if (!Procedure(b, f) || !b.callTargets.count(f.start) || f.refs.size() != 5 ||
+            !Matches(b, f.start, {0x48, 0x83, 0xEC, 0x28, 0x85, 0xC9, 0x74}) ||
+            !Matches(b, f.start + 8, {0x83, 0xE9, 1}) || !Instruction(b, f, {0x83, 0xF9, 1}))
+            continue;
+        bool source = false;
+        unsigned heights = 0;
+        for (const auto& r : f.refs) {
+            if (r.kind != kRip || r.off < 4 || !b.pe.IsReadOnlyData(r.tgt)) continue;
+            if (Matches(b, f.start + r.off - 3, {0x4C, 0x8D, 0x05}) &&
+                b.pe.CString(r.tgt).ends_with("\\TaskbarConfiguration.cpp"))
+                source = true;
+            if (!Matches(b, f.start + r.off - 4, {0xF2, 0x0F, 0x10, 0x05})) continue;
+            double h = std::bit_cast<double>(b.pe.U64(r.tgt));
+            heights |= h == 32 ? 1 : h == 48 ? 2 : h == 72 ? 4 : 0;
+        }
+        if (!source || heights != 7) continue;
+        if (match) return;
+        match = f.start;
+    }
+    if (!match) return;
+    for (auto& r : results)
+        if (r.name ==
+            L"public: static double __cdecl winrt::Taskbar::implementation::TaskbarConfiguration::GetFrameSize(enum "
+            L"winrt::WindowsUdk::UI::Shell::TaskbarSize)")
+            Offer(r, match, L"TaskbarConfiguration source, posture switch and three stock frame sizes");
+}
+
+void Xaml(const Build& b, std::vector<Result>& results) {
+    // IFrameworkElementOverrides: IInspectable, MeasureOverride,
+    // ArrangeOverride, OnApplyTemplate. Reject folded implementations and
+    // any ambiguity about the owning class, even for an identical wrapper.
+    std::map<std::wstring, std::vector<uint32_t>> tables;
+    for (uint32_t v : b.pe.relocs) {
+        if (v % 8 || !b.RdataRefd(v) || !b.pe.IsReadOnlyData(v)) continue;
+        const auto& vt = b.VtSlots(v);
+        if (vt.size() != 9) continue;
+        const auto* apply = b.At(vt[8]);
+        if (!apply || !Procedure(b, *apply) || apply->Size() < 24) continue;
+        uint8_t adjust = b.pe.U8(vt[3] + 3);
+        if (adjust < 0x80 || adjust % 8) continue;
+        auto adjusts = [&](uint32_t p) {
+            return Matches(b, p, {0x48, 0x8D, 0x41, adjust, 0x48, 0xF7, 0xD9, 0x48, 0x1B, 0xC9, 0x48, 0x23, 0xC8});
+        };
+        if (!adjusts(vt[3]) || !adjusts(vt[4])) continue;
+        bool wrapper = Matches(b, vt[8], {0x48, 0x83, 0xEC, 0x28}) && adjusts(vt[8] + 4) &&
+                       Matches(b, vt[8] + 17, {0xE8}) && Matches(b, vt[8] + 22, {0x33, 0xC0});
+        // IconView may enter an ABI guard before the template method, or
+        // inline the template's own ContentGrid lookup.
+        bool guarded = Matches(b, vt[8], {0x48, 0x83, 0xEC, 0x28, 0x4C, 0x8B, 0xC9, 0x4C, 0x8D, 0x41, adjust}) &&
+                       Instruction(b, *apply, {0x49, 0xF7, 0xD9, 0x48, 0x1B, 0xC9, 0x49, 0x23, 0xC8, 0xE8}) &&
+                       apply->refs.size() == 2 && apply->refs[0].kind == kCall && apply->refs[1].kind == kCall;
+        if (!wrapper && !guarded &&
+            !(Literal(b, *apply, L"ContentGrid") &&
+              Instruction(b, *apply, {0x48, 0x8D, 0x41, adjust, 0x48, 0xF7, 0xD9, 0x48, 0x1B, 0xDB, 0x48, 0x23, 0xD8})))
+            continue;
+        auto owner = Owner(b, v, (uint8_t)-adjust);
+        if (!owner) continue;
+        auto cls = RuntimeClass(b, *owner);
+        if (!cls.empty() && (wrapper || cls == L"SystemTray.IconView")) tables[cls].push_back(v);
+    }
+    if (tables.count(L"Taskbar.TaskbarFrame")) FrameSize(b, results);
+    for (const auto& [cls, candidates] : tables) {
+        if (candidates.size() != 1) continue;
+        const auto& vt = b.VtSlots(candidates.front());
+        auto dot = cls.find(L'.');
+        auto prefix = L"public: virtual int __cdecl winrt::impl::produce<struct winrt::" + cls.substr(0, dot) +
+                      L"::implementation::" + cls.substr(dot + 1) +
+                      L",struct winrt::Windows::UI::Xaml::IFrameworkElementOverrides>::";
+        for (auto& r : results) {
+            if (!r.name.starts_with(prefix)) continue;
+            auto method = r.name.substr(prefix.size());
+            uint32_t a = 0;
+            if (method == L"OnApplyTemplate(void)") a = vt[8];
+            if (method ==
+                L"MeasureOverride(struct winrt::Windows::Foundation::Size,struct winrt::Windows::Foundation::Size *)")
+                a = vt[6];
+            auto users = b.ptrAt.find(a);
+            auto fn = b.At(a);
+            if (fn && Procedure(b, *fn) && users != b.ptrAt.end() && users->second.size() == 1)
+                Offer(r, a, L"WinRT runtime class, producer constructor and IFrameworkElementOverrides slot");
+        }
+    }
+}
+
+void Resolve(Layout layout, const Build& b, std::vector<Result>& results) {
+    if (layout == Layout::Taskbar) Taskbar(b, results);
+    if (layout == Layout::Xaml) Xaml(b, results);
+}
+
+}  // namespace layout
+
 }  // namespace
 
 bool Run(const Input& in, std::vector<Result>& out, Stats& stats, std::wstring& error) {
@@ -1773,6 +2196,15 @@ bool Run(const Input& in, std::vector<Result>& out, Stats& stats, std::wstring& 
     auto ob = std::make_unique<Build>(), nb = std::make_unique<Build>();
     // NEW first: a build other than the one asked for fails before any analysis.
     if (!nb->Load(in.newDll, error, &in.expectNew, in.cancel)) return false;
+    if (in.layout != Layout::None && in.oldDll.empty()) {
+        for (const auto& w : in.wanted) out.push_back({w.name, Outcome::NotFound, 0, L"no older build"});
+        layout::Resolve(in.layout, *nb, out);
+        stats.functionsNew = (uint32_t)nb->funcs.size();
+        stats.ms =
+            (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0)
+                .count();
+        return true;
+    }
     if (!ob->Load(in.oldDll, error, nullptr, in.cancel)) return false;
     auto t1 = std::chrono::steady_clock::now();
     stats.functionsOld = (uint32_t)ob->funcs.size();
@@ -1835,6 +2267,7 @@ bool Run(const Input& in, std::vector<Result>& out, Stats& stats, std::wstring& 
         }
         out.push_back(std::move(r));
     }
+    layout::Resolve(in.layout, *nb, out);
     auto ms = [](auto a, auto b) { return (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
     stats.analyzeMs = ms(t0, t1);
     stats.engineMs = ms(t1, t2);

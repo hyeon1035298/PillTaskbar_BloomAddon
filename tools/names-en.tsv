@@ -1,37 +1,33 @@
-group:pill	Pill
+group:pill	Pill	ピル	胶囊
 pill.enabled	Pill shape
 pill.enabled#about	Turn off to restore the default Windows taskbar style
-pill.edge	Taskbar position
-pill.edge#about	Place at the top, bottom, left, or right of the screen. Doesn't modify the Windows registry, so turning off this option or mod restores the Windows setting. Enable Auto-hide helper as well to use auto-hide at the top or sides
-pill.edge=windows	Follow Windows setting
+pill.edge	Taskbar position	タスクバーの位置	任务栏位置
+pill.edge#about	Place at the top, bottom, left, or right of the screen. Doesn't modify the Windows registry, so turning off this option or mod restores the Windows setting. Enable Auto-hide helper as well to use auto-hide at the top or sides	画面の上、下、左、右に配置します。Windows のレジストリ設定は変更しないため、この設定や MOD をオフにすると元の Windows 設定に戻ります。上や左右に置いて自動非表示を使う場合は「自動非表示補助」もオンにしてください	将任务栏放在屏幕顶部、底部、左侧或右侧。不会修改 Windows 注册表，关闭此选项或模组后就会恢复原 Windows 设置。放在顶部或两侧时如需自动隐藏，请同时开启“自动隐藏辅助”
+pill.edge=windows	Follow Windows setting	Windows 設定通り	跟随 Windows 设置
 pill.edge=top	Top
 pill.edge=bottom	Bottom
 pill.edge=left	Left
 pill.edge=right	Right
 pill.align	Pill alignment
-pill.align#about	Where to align the taskbar pill along the screen edge
+pill.align#about	Where to align the taskbar pill along the screen edge	広げたピルを画面端のどこに配置するか設定します	设置展开后的胶囊在屏幕边缘的对齐位置
 pill.align=left	Left
 pill.align=center	Center
 pill.align=right	Right
-pill.style	Appearance
-pill.style=bloom	Bloom (glass with subtle outline)
-pill.style=glass	Glassmorphism (lit edges, top highlight, and bottom glow)
-pill.style=windowGlass	WindowGlass (borderless glass)
 pill.theme	Theme
-pill.theme#about	Light or dark theme for the taskbar, icons, usage, and folders. Follows Bloom's theme when used as a Bloom add-on
-pill.theme=system	Windows taskbar theme
+pill.theme#about	Light or dark theme for the taskbar, icons, usage, and folders. Follows Bloom's theme when used as a Bloom add-on	タスクバー、アイコン、使用量、フォルダーのライトとダークテーマです。Bloom アドオンとして使う場合は Bloom のテーマに従います	控制任务栏、图标、用量和文件夹的浅色或深色主题。作为 Bloom 插件使用时，跟随 Bloom 主题
+pill.theme=system	Windows taskbar theme	Windows タスクバーのテーマ	Windows 任务栏主题
 pill.theme=dark	Dark
 pill.theme=light	Light
 pill.glass	Glass Effect
-pill.glass#about	When turned off, the pill, hidden island transition, and folder popup use solid theme colors without blur. Follows Bloom's glass effect when used as a Bloom add-on
+pill.glass#about	When turned off, the pill, hidden island transition, and folder popup use solid theme colors without blur. Follows Bloom's glass effect when used as a Bloom add-on	オフにすると、ピル、非表示アイランドの切り替え表示、フォルダーのポップアップがぼかしなしのテーマ色で塗りつぶされます。Bloom アドオンとして使う場合は Bloom のガラス効果に従います	关闭后，胶囊、隐藏灵动岛的切换画面和文件夹弹窗将不带模糊，直接填充主题色。作为 Bloom 插件使用时，跟随 Bloom 的毛玻璃效果
 pill.uiStyle	Style
-pill.uiStyle#about	Follows Bloom's style when used as a Bloom add-on
+pill.uiStyle#about	Follows Bloom's style when used as a Bloom add-on	Bloom アドオンとして使う場合は Bloom のスタイルに従います	作为 Bloom 插件使用时，跟随 Bloom 风格
 pill.uiStyle=default	Default
-pill.uiStyle=dew	Dew
+pill.uiStyle=dew	Glass
 pill.cornerRadius	Corner radius (px)
 pill.blur	Background blur
 pill.tintOpacity	Background tint opacity (%)
-group:tray	Tray
+group:tray	Tray	トレイ	托盘
 group:tray#about	Hidden icons leave no empty space. The registry is not modified
 tray.hideVolume	Hide volume icon
 tray.hideNetwork	Hide network icon
@@ -44,23 +40,23 @@ tray.hideLanguageBar	Hide language bar
 tray.hideLanguageExtras	Hide input indicator icon
 tray.hideCopilot	Hide Copilot icon
 tray.bell	Notification bell
-tray.bell=shown	Always show
-tray.bell=whenNew	Only when there are new notifications
+tray.bell=shown	Always show	常に表示	始终显示
+tray.bell=whenNew	Only when there are new notifications	新しい通知があるときのみ	仅在有新通知时
 tray.bell=hidden	Hide
 tray.clock	Clock
 tray.clock=timeDate	Time and date
 tray.clock=time	Time only
 tray.clock=hidden	Hide
 tray.clockFormat	Time format
-tray.clockFormat=h24	24-hour (18:24)
-tray.clockFormat=h12	12-hour (6:24 PM)
+tray.clockFormat=h24	24-hour (18:24)	24時間（18:24）	24 小时制（18:24）
+tray.clockFormat=h12	12-hour (6:24 PM)	12時間（午後 6:24）	12 小时制（下午 6:24）
 tray.panelsNearTray	Open Windows flyouts near tray
 tray.panelsNearTray#about	Opens Quick Settings (Win+A) and Notification Center / Calendar (Win+N, clock) near the pill tray instead of the far right edge. When the taskbar is at the top, Notification Center also attaches to the top. Turn off to use default Windows positions
 tray.centerStill	Disable Notification Center slide animation
 tray.centerStill#about	Shows Notification Center / Calendar (Win+N, clock) immediately in place instead of sliding in from the right edge. Turn off to keep the default Windows animation
 group:size	Size
 group:size#about	Do not use together with Windows' "Use small taskbar buttons" setting
-size.enabled	Custom size
+size.enabled	Custom size	カスタムサイズ	自定义大小
 size.taskbarHeight	Taskbar height (px)
 size.taskbarHeight#about	Windows default: 48
 size.iconSize	Icon size (px)
@@ -76,58 +72,67 @@ start.mode=bloom	Bloom button (click to toggle Bloom)
 group:search	Search
 search.hidden	Hide Windows Search
 search.hidden#about	Hides the search box or button on the taskbar, so hovering over it no longer opens Windows Search. Open Bloom with the Win key to search
-group:autohide	Auto-hide
-autohide.enabled	Auto-hide helper
-autohide.enabled#about	Turn auto-hide on or off in Windows Settings (Taskbar behaviors). This option enables auto-hide for top taskbars and applies the settings below
+group:autohide	Auto-hide	自動非表示	自动隐藏
+autohide.enabled	Auto-hide helper	自動非表示補助	自动隐藏辅助
+autohide.enabled#about	Turn auto-hide on or off in Windows Settings (Taskbar behaviors). This option enables auto-hide for top taskbars and applies the settings below	自動非表示のオンとオフは Windows 設定（タスクバーの動作）で行います。この機能をオンにすると上側のタスクバーも隠れるようになり、下の設定が反映されます	自动隐藏的开关请在 Windows 设置（任务栏行为）中调整。开启此功能后，顶部任务栏也能自动隐藏，并应用下方设置
 autohide.revealZone	Trigger zone (%)
 autohide.revealZone#about	Only reveals the taskbar when hovering within this percentage of the edge around the center (or the aligned side). 100 means the entire edge
 autohide.showDelay	Show delay (ms)
-autohide.showDelay#about	-1 uses the Windows default (mouse hover time, usually 400)
+autohide.showDelay#about	-1 uses the Windows default (mouse hover time, usually 400)	-1 にすると Windows 標準（マウスのホバー時間、通常は 400）を使います	-1 表示使用 Windows 默认值（鼠标悬停时间，通常为 400）
 autohide.hideDelay	Hide delay (ms)
 autohide.hideDelay#about	Delay before hiding after the pointer leaves. -1 uses the Windows default (mouse hover time)
 autohide.animation	Animation duration (ms)
-autohide.animation#about	0 uses the Windows default
-autohide.slide	Taskbar motion
-autohide.slide#about	When off, the hidden taskbar appears and hides right away instead of sliding
+autohide.animation#about	0 uses the Windows default	0 にすると Windows 標準を使います	0 表示使用 Windows 默认值
+autohide.slide	Taskbar motion	タスクバーの動き	任务栏动效
+autohide.slide#about	When off, the hidden taskbar appears and hides right away instead of sliding	オフにすると、隠れたタスクバーがスライドせず、すぐに出たり隠れたりします	关闭后，隐藏的任务栏不再滑动，而是直接显示和隐藏
 autohide.keepHiddenForBloom	Keep hidden when Bloom launcher opens
 autohide.keepHiddenForBloom#about	When turned off, opening the Bloom launcher with the Bloom or Win key also reveals the hidden taskbar on that monitor and keeps it visible while the launcher is in front
 autohide.keepHiddenOnFlash	Keep hidden when apps flash
 autohide.keepHiddenOnFlash#about	Keeps the taskbar hidden when an app flashes its taskbar button. When turned off, the taskbar pops up as in default Windows and stays visible until the app is opened
-group:media	Media
-media.enabled	Media player
-media.enabled#about	Shows album art, title, and previous/play/next controls for the current track before the tray. Collapses when nothing is playing
+group:media	Media	メディア	媒体
+media.enabled	Media player	メディアプレーヤー	媒体播放器
+media.enabled#about	Shows the album art and title of the current track next to the clock. Hover for previous/play/next controls, or click to open a window with the volume and output device. Collapses when nothing is playing	再生中の曲のアルバムアートとタイトルを時計の横に表示します。カーソルを合わせると前へ/再生/次へが表示され、クリックすると音量と出力デバイスのウィンドウが開きます。再生中でないときは折りたたまれます	在时钟旁显示正在播放的曲目封面和标题。悬停显示上一曲/播放/下一曲按钮，点击可打开包含音量和输出设备的窗口。未播放时自动收起
 media.maxWidth	Max title width (px)
 media.maxWidth#about	Truncates overflowing titles with …
+group:calls	Calls	通話	通话
+calls.discord	Discord calls	Discord通話	Discord 通话
+calls.discord#about	Shows the call time and a microphone button next to the clock during a Discord call. Click to open a window with the voice levels, audio devices, and Hang up	Discord通話中、時計の横に通話時間とマイクボタンを表示します。クリックすると音声レベル、音声デバイス、通話終了のウィンドウが開きます	Discord 通话时，在时钟旁显示通话时长和麦克风按钮。点击可打开包含语音音量、音频设备和挂断的窗口
 group:usage	Usage
-usage.enabled	Show Bloom usage
-usage.enabled#about	Reads the AI usage file exported by Bloom and displays weekly usage % and a bar per account in the tray. Follows Bloom's used/remaining display setting (right-click to toggle) and opens a detailed view per limit on click. Requires file export enabled in Bloom Settings > Home Screen > AI Usage; does not create folders if the export folder is missing
-usage.logoColor	Logo color
-usage.logoColor#about	Account icon shown in the tray and island (custom file chosen in Bloom Settings › AI Accounts, or built-in Anthropic / OpenAI logos if unset)
-usage.logoColor=mono	Monochrome (muted text color)
-usage.logoColor=brand	Original color (uses icon file colors; pure black or white logos use text color)
+usage.enabled	Show Bloom usage	Bloom 使用量の表示	显示 Bloom 用量
+usage.enabled#about	Reads the AI usage file exported by Bloom and shows weekly usage % and a bar per account in the tray. Follows Bloom's used or remaining setting (right-click to toggle) and opens a detailed view per limit on click. Requires file export enabled in Bloom settings > Home screen > AI usage. Nothing is created if the export folder is missing	Bloom が書き出した AI 使用量ファイルを読み込み、アカウントごとの週間使用率（%）とバーをトレイに表示します。数値は Bloom の使用済みまたは残りの設定に従い、右クリックで切り替えられます。クリックすると上限ごとの詳細ウィンドウが開きます。Bloom 設定のホーム画面 > AI 使用量でファイル書き出しをオンにする必要があり、書き出し先フォルダーがない場合は何も作成しません	读取 Bloom 导出的 AI 用量文件，在托盘中按账号显示每周用量（%）和横条。数值跟随 Bloom 的已用或剩余设置，右键可切换。点击可查看各限额的详细窗口。需在 Bloom 设置的主页 > AI 用量中开启文件导出，导出文件夹不存在时不会自动创建
+usage.logoColor	Logo color	ロゴの色	Logo 颜色
+usage.logoColor#about	Account icon shown in the tray and island (custom file chosen in Bloom settings › AI accounts, or built-in Anthropic and OpenAI logos if unset)	トレイとアイランドに表示するアカウントアイコン（Bloom 設定 › AI アカウントで選んだファイル、未設定の場合は Bloom に含まれる Anthropic と OpenAI のロゴ）の色を選びます	托盘和灵动岛中显示的账号图标（使用在 Bloom 设置 › AI 账号中选择的文件，未选择时使用 Bloom 内置的 Anthropic 和 OpenAI Logo）
+usage.logoColor=mono	Monochrome (muted text color)	単色（薄い文字色）	单色（较淡的文字色）
+usage.logoColor=brand	Original color (uses icon file colors; pure black or white logos use text color)	元の色（アイコンファイルの色そのまま、黒または白 1 色のロゴは文字色）	原色（保留图标文件原本颜色，纯黑或纯白 Logo 使用文字色）
+usage.shape	Usage style
+usage.shape=style	Follow Bloom
+usage.shape=ruler	Ruler
+usage.shape=number	Large numbers
+usage.shape=line	Thin line
+usage.shape=edge	Edge gauge
 usage.gapBefore	Spacing from apps (px)
-usage.gapBefore#about	Extra spacing between the last app button and the usage indicator
+usage.gapBefore#about	Extra spacing between the last app button and the usage indicator	最後のアプリボタンと使用量表示の間に追加する間隔です	在最后一个应用按钮和用量显示之间额外增加的间距
 usage.gapAfter	Right spacing (px)
-usage.gapAfter#about	Spacing from the end of the usage indicator to the tray icons on the right
+usage.gapAfter#about	Spacing from the end of the usage indicator to the tray icons on the right	使用量表示の右端からトレイアイコンまでの間隔です	从用量显示末端到右侧托盘图标之间的间距
 usage.sessions	Show sessions in detail window
 usage.sessions#about	Displays local Claude Code and Codex sessions (status, current turn tokens, context) in the usage detail window. Reads only the tail of each tool's session log while the window is open and does not read conversation text (unless the chat panel below is enabled, which reads recent messages for the selected session only)
-usage.chat	Session chat panel (Experimental)
-usage.chat#about	Clicking a session in the detail window expands a chat panel on the right with recent messages and an input box (right-click for session info). Reply or steer active turns, switch model, effort, Ultracode, or permissions, and start new sessions. Sending and switching use UI Automation to drive the Claude desktop app and Codex app windows without touching tokens or credentials. Note: This is a gray area under terms of service. Anthropic's Consumer Terms prohibit accessing services via automated or non-human means (bots, scripts, etc.) without an API key or explicit permission, and it is unclear whether relaying user-typed text into the app window qualifies. Use at your own risk. Requires "Show sessions in detail window" to be enabled
+usage.chat	Session chat panel (Experimental)	セッションチャットパネル（実験的）	会话聊天面板（实验性）
+usage.chat#about	Clicking a session in the detail window expands a chat panel on the right with recent messages and an input box (right-click for session info). Reply or steer active turns, switch model, effort, Ultracode, or permissions, and start new sessions. Sending and switching use UI Automation to drive the Claude desktop app and Codex app windows without touching tokens or credentials. This is a gray area under the terms of service. Anthropic's Consumer Terms prohibit accessing services via automated or non-human means (bots, scripts, etc.) without an API key or explicit permission, and it is unclear whether relaying user-typed text into the app window qualifies. Use at your own risk. Requires "Show sessions in detail window" to be enabled	詳細ウィンドウでセッションをクリックするとウィンドウが広がり、右側にそのセッションの最近の会話と入力欄が表示されます（右クリックでセッション情報）。そこから返信したり進行中のターンに追加指示を送ったりでき、モデル、エフォート、Ultracode、権限の切り替えや新しいセッションの開始も行えます。送信や切り替えは UI Automation で Claude デスクトップアプリや Codex アプリの画面を代わりに操作してアプリに実行させる仕組みで、トークンや認証情報には一切触れません。利用規約上はグレーゾーンです。Anthropic の消費者向け利用規約では、API キーや明示的な許可なく自動または非人間の手段（ボット、スクリプトなど）でサービスにアクセスすることを禁じており、人が入力した文章をアプリ画面に代わりに入れるこの方式がそれに当たるかは明確ではありません。利用は自己責任でお願いします。「詳細ウィンドウにセッションを表示」がオンのときのみ動作します	在详细窗口中点击会话后，窗口会向右展开，显示该会话的最近对话和输入框（右键可查看会话信息）。你可以在这里回复或向进行中的轮次插话调整，切换模型、思考强度、Ultracode 和权限，或开启新会话。发送和切换操作通过 UI Automation 代为操作 Claude 桌面应用和 Codex 应用窗口，由应用本身完成操作，不会接触令牌或凭据。这在服务条款上属于灰色地带。Anthropic 消费者条款禁止在没有 API 密钥或明确许可的情况下，通过自动化或非人工方式（如机器人、脚本等）访问服务，将用户输入的文字代为填入应用窗口的做法是否属于此类尚不明确。使用风险由用户自行承担。需开启“在详细窗口中显示会话”才能使用
 group:island	Hidden Island
 island.enabled	Hidden Island
-island.enabled#about	Places a small black island at the screen edge (top, bottom, left or right) while the taskbar is auto-hidden. Clicking or hovering over the island (depending on the setting below) expands it into the taskbar. Hold Ctrl and drag to move it along the edge, or Ctrl+right-click to reset to center. Requires Auto-hide helper to be enabled
+island.enabled#about	Places a small black island at the screen edge (top, bottom, left or right) while the taskbar is auto-hidden. Clicking or hovering over the island (depending on the setting below) expands it into the taskbar. Hold Ctrl and drag to move it along the edge, or Ctrl+right-click to reset to center. Requires Auto-hide helper to be enabled	タスクバーが自動非表示で隠れているとき、画面端（上、下、左、右）に小さな黒いアイランドを表示します。アイランドをクリックするかポインターを合わせると（下の設定による）、アイランドが広がってタスクバーが現れます。Ctrl を押しながらドラッグすると端に沿って移動でき、Ctrl を押しながら右クリックすると中央に戻ります。「自動非表示補助」もオンにする必要があります	任务栏自动隐藏时，在所在屏幕边缘（顶部、底部、左侧或右侧）显示一个黑色小灵动岛。点击或将鼠标移到灵动岛上（取决于下方设置），它会展开为任务栏。按住 Ctrl 拖动可沿边缘移动位置，按住 Ctrl 右键点击可回到居中位置。需要同时开启“自动隐藏辅助”才能生效
 island.color	Island color
 island.color=black	Black
 island.color=white	White
 island.showClock	Show clock
 island.showMedia	Show now playing
-island.showMedia#about	Shows album art and track title when the Media player feature is enabled
+island.showMedia#about	Shows album art and track title when the Media player feature is enabled	「メディアプレーヤー」がオンのとき、アルバムアートと曲タイトルを表示します	开启“媒体播放器”后，显示专辑封面和曲目标题
 island.showUsage	Show AI usage
-island.showUsage#about	Shown when "Show Bloom usage" is enabled and the Bloom usage file exists
+island.showUsage#about	Shown when "Show Bloom usage" is enabled and the Bloom usage file exists	「Bloom 使用量の表示」がオンで、Bloom のファイルがあるときに表示します	开启“显示 Bloom 用量”且存在 Bloom 用量文件时显示
 island.showMemory	Show memory usage
-island.showMemory#about	Shown in the same style as the taskbar icon when the Memory Cleaner add-on is enabled
+island.showMemory#about	Shown in the same style as the taskbar icon when the Memory Cleaner add-on is enabled	メモリ整理アドオンがオンのとき、そのタスクバーアイコンと同じ見た目で表示します	开启内存清理插件时，以与其任务栏图标相同的样式显示
 island.showCpu	Show CPU usage
-island.showCpu#about	Shown when the Memory Cleaner add-on is enabled
+island.showCpu#about	Shown when the Memory Cleaner add-on is enabled	メモリ整理アドオンがオンのときに表示します	开启内存清理插件时显示
 island.clockAt	Clock position
 island.clockAt#about	Center island, or an island docked at the left or right screen corner
 island.clockAt=center	Center
@@ -154,41 +159,41 @@ island.height#about	At 100% scale, from 20 to 60
 island.width	Width (px)
 island.width#about	Island width at 100% scale, up to 1200. 0 fits the content automatically. Overflowing track titles are truncated with …
 island.reveal	Show taskbar on
-island.reveal#about	When set to click, hovering over the island or screen edge won't reveal the taskbar—you must click the island (dragging a file still reveals it)
+island.reveal#about	When set to click, hovering over the island or screen edge won't reveal the taskbar—you must click the island (dragging a file still reveals it)	クリックに設定すると、アイランドや画面端にポインターを合わせただけでは開かず、アイランドをクリックしたときだけタスクバーが表示されます。ファイルをドラッグしているときはそのまま開きます	设为点击方式后，鼠标移到灵动岛或屏幕边缘都不会呼出任务栏，必须点击灵动岛才会展开。拖动文件时仍会正常呼出
 island.reveal=hover	On hover
-island.reveal=click	On island click
-island.hoverTransparency	Hover transparency (%)
-island.hoverTransparency#about	Makes the island transparent while hovered so content underneath shows through. 0 is opaque, 100 is invisible. The island still receives clicks
-island.transparency	Transparency (%)
-island.transparency#about	Keeps the island this transparent so what's underneath shows through. 0 is opaque
+island.reveal=click	On island click	アイランドをクリックしたとき	点击灵动岛时
+island.hoverTransparency	Hover transparency (%)	ホバー時の透明度 (%)	悬停时透明度 (%)
+island.hoverTransparency#about	Makes the island transparent while hovered so content underneath shows through. 0 is opaque, 100 is invisible. The island still receives clicks	アイランドの上にポインターがある間、設定した分だけ透明にして下が見えるようにします。0 はそのまま、100 は完全に透明になります。クリックはそのままアイランドで受け取ります	鼠标停留在灵动岛上时，按此比例变透明以透出下方内容。0 为不透明，100 为完全透明。灵动岛仍会正常响应点击
+island.transparency	Transparency (%)	透明度 (%)	透明度 (%)
+island.transparency#about	Keeps the island this transparent so what's underneath shows through. 0 is opaque	アイランドを常にこの分だけ透明にして下が見えるようにします。0 は不透明です	让灵动岛始终保持此透明度以透出下方内容。0 为不透明
 island.font	Font
-island.font#about	Leave blank to use the default fonts. Enter the name of an installed font
-island.textSize	Text size (%)
-island.textSize#about	100 is the default size for the island's height. Choose from 70 to 130
-island.morph	Island motion
-island.morph#about	When off, the island switches to the taskbar and back right away instead of stretching and shrinking
+island.font#about	Leave blank to use the default fonts. Enter the name of an installed font	空欄にすると標準フォントを使います。インストール済みのフォント名を入力してください	留空则使用默认字体。请输入已安装的字体名称
+island.textSize	Text size (%)	文字サイズ (%)	文字大小 (%)
+island.textSize#about	100 is the default size for the island's height. Choose from 70 to 130	アイランドの高さに合わせた標準サイズが 100 です。70 から 130 まで調整できます	100 为适配灵动岛高度的默认大小。可在 70 到 130 之间调整
+island.morph	Island motion	アイランドの動き	灵动岛动效
+island.morph#about	When off, the island switches to the taskbar and back right away instead of stretching and shrinking	オフにすると、アイランドとタスクバーが伸縮せずにすぐ切り替わります	关闭后，灵动岛与任务栏之间不再伸缩过渡，直接切换
 group:folders	Folder
 folders.enabled	Taskbar Folders
-folders.enabled#about	Drag a pinned app onto another to group them into a folder. Disable the Taskbar Folders mod while this is enabled
+folders.enabled#about	Drag a pinned app onto another to group them into a folder. Disable the Taskbar Folders mod while this is enabled	ピン留めしたアプリを別のアプリに重ねてドラッグするとフォルダーにまとめられます。オンにしている間は Taskbar Folders MOD をオフにしてください	将已固定的应用拖到另一个应用上即可合并为文件夹。开启此功能期间请关闭 Taskbar Folders 模组
 folders.foldersPath	Folder path
 folders.foldersPath#about	Each subfolder inside this folder becomes a taskbar folder
 folders.mergeDelay	Merge hover delay (ms)
 folders.mergeDelay#about	How long to hold an app over another before merging them (100–3000)
 folders.popupScale	Folder scale (%)
-folders.popupScale#about	Scales the open folder popup and its menu, including text and icons (50–150)
+folders.popupScale#about	Scales the open folder popup and its menu, including text and icons (50–150)	開いたフォルダーとメニューを文字やアイコンごとまとめて拡大縮小します (50~150)	将打开的文件夹及其菜单连同文字和图标一起缩放 (50~150)
 folders.showLabels	Show app names
 folders.showLabels#about	Shows app names below icons in open folders. When turned off, cells shrink to fit the icons
 folders.iconSize	Folder icon size (px)
-folders.iconSize#about	App icon size inside open folders (16–96)
+folders.iconSize#about	App icon size inside open folders (16–96)	開いたフォルダー内のアプリアイコンのサイズです (16~96)	打开的文件夹内应用图标大小 (16~96)
 folders.appSpacing	App spacing (px)
-folders.appSpacing#about	Spacing between apps inside open folders (0–40)
+folders.appSpacing#about	Spacing between apps inside open folders (0–40)	開いたフォルダー内のアプリ同士の間隔です (0~40)	打开的文件夹内应用之间的间距 (0~40)
 folders.popupGap	Distance from taskbar (px)
-folders.popupGap#about	Gap between the taskbar and the open folder popup or its menu (0–200)
+folders.popupGap#about	Gap between the taskbar and the open folder popup or its menu (0–200)	タスクバーと開いたフォルダーやメニューとの距離です (0~200)	任务栏与打开的文件夹或其菜单之间的距离 (0~200)
 folders.cornerRadius	Corner radius (px)
-folders.cornerRadius#about	Corner radius of the open folder popup and its menu (0–40)
+folders.cornerRadius#about	Corner radius of the open folder popup and its menu (0–40)	開いたフォルダーとメニューの角の丸みです (0~40)	打开的文件夹及其菜单的圆角半径 (0~40)
 folders.cornerSmoothing	Corner smoothing (%)
 folders.cornerSmoothing#about	0 uses standard rounded corners; 60 gives Apple-style continuous squircle curves (0–100)
 folders.autoRunning	Running apps folder
 folders.autoRunning#about	Groups unpinned running apps that aren't in any folder into a single clock-icon folder. Apps are removed when closed, and the folder disappears when empty
 folders.runningName	Running apps folder name
-folders.runningName#about	Name shown on this folder button on the taskbar
+folders.runningName#about	Name shown on this folder button on the taskbar	タスクバー上のこのフォルダーボタンに表示する名前です	显示在任务栏此文件夹按钮上的名称

@@ -599,6 +599,20 @@ std::wstring WindhawkSymbolsDir() {
 
 // --- preparing ---
 
+std::wstring SymbolReport::Source() const {
+    if (modules.empty()) return {};
+    size_t missing = 0;
+    bool provisional = false, incomplete = false;
+    for (const auto& m : modules) {
+        if (!m.Ready()) ++missing;
+        incomplete |= m.incompleteRoot;
+        provisional |= m.ported;
+    }
+    if (missing == modules.size()) return L"none";
+    if (missing || incomplete) return L"partial";
+    return provisional ? L"ported" : L"pdb";
+}
+
 std::vector<std::wstring> SymbolReport::PortedKeys() const {
     std::vector<std::wstring> keys;
     for (auto& m : modules)
@@ -642,7 +656,8 @@ struct PdbLookup {
 };
 
 bool Simulated404(const SymbolOptions& opt, const SymbolModule& m) {
-    return !opt.simulate404.empty() && EqualsNoCase(opt.simulate404, m.name);
+    // "*": every module, as for a build Microsoft has not published yet.
+    return opt.simulate404 == L"*" || (!opt.simulate404.empty() && EqualsNoCase(opt.simulate404, m.name));
 }
 
 // Own cache, then Windhawk's (read only), then the symbol server.
@@ -725,11 +740,16 @@ public:
     bool portCrashed = false;  // a 404 on a build that is quarantined
 
 private:
-    int Real(const SymbolModule& m, const CodeView& cv, const PdbLookup& pdb, const std::wstring& offPath,
-             const OffsetsFile* ported);
+    int Real(const SymbolModule& m,
+             const CodeView& cv,
+             const PdbLookup& pdb,
+             const std::wstring& offPath,
+             const OffsetsFile* ported,
+             ModuleReport& rep);
     int ProbePorted(const SymbolModule& m, const CodeView& cv, const std::wstring& offPath,
                     const OffsetsFile& ported, ModuleReport& rep);
     int Port(const SymbolModule& m, const CodeView& cv, ModuleReport& rep);
+    void Describe(const OffsetsFile& table, ModuleReport& rep) const;
 
     const SymbolOptions& opt_;
     const std::vector<std::wstring>& names_;
@@ -739,10 +759,47 @@ private:
     bool probeOutOfReach_ = false;  // a real-PDB check failed on the network in this run
 };
 
+void Preparer::Describe(const OffsetsFile& table, ModuleReport& rep) const {
+    if (!PillSymbolModule(rep.module)) return;
+    rep.unavailable =
+        std::none_of(table.entries.begin(), table.entries.end(), [](const auto& e) { return e.second.has_value(); });
+    if (EqualsNoCase(rep.module, L"Taskbar.View.dll")) {
+        // A generic WinRT helper in both images does not identify a tray.
+        rep.embeddedTray = std::any_of(table.entries.begin(), table.entries.end(), [](const auto& e) {
+            return e.second && e.first.contains(L"winrt::SystemTray::implementation::");
+        });
+    } else if (EqualsNoCase(rep.module, L"taskbar.dll")) {
+        // Only the primary root has mandatory names. Never promote an
+        // optional alternate to a requirement, or look for it in every DLL.
+        std::string meta;
+        if (!ReadFileBytes(JoinPath(DirName(opt_.symbolList), kSymbolsMeta), meta)) return;
+        auto required = ParseSymbolsMeta(meta, names_);
+        rep.incompleteRoot = false;
+        for (size_t i = 0; i < names_.size(); ++i) {
+            if (required[i] && std::none_of(table.entries.begin(), table.entries.end(),
+                                            [&](const auto& e) { return e.first == names_[i] && e.second; })) {
+                rep.incompleteRoot = true;
+                break;
+            }
+        }
+    }
+}
+
 int Preparer::Module(const SymbolModule& m, ModuleReport& rep) {
     rep.module = m.name;
     CodeView cv;
-    if (!FileExists(m.path)) {
+    DWORD attributes = GetFileAttributesW(m.path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+        DWORD err = GetLastError();
+        // Missing XAML package components are normal. Without taskbar.dll
+        // itself only independent features remain. An inaccessible or
+        // malformed DLL is not an absent module.
+        if (attributes == INVALID_FILE_ATTRIBUTES && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) &&
+            PillSymbolModule(m.name)) {
+            rep.unavailable = EqualsNoCase(m.name, L"taskbar.dll");
+            Log(L"%ls: not packaged separately; skipping", m.name.c_str());
+            return addon::kExitOk;
+        }
         Log(L"%ls: not found at %ls", m.name.c_str(), m.path.c_str());
         return addon::kExitNoSymbols;
     }
@@ -758,6 +815,7 @@ int Preparer::Module(const SymbolModule& m, ModuleReport& rep) {
         OffsetsMatch(old, m.name, cv, names_)) {
         std::wstring stale = PortedStale(offsetsDir_, rep.key, m.name, sources_);
         if (stale.empty()) {
+            Describe(old, rep);
             if (!FileExists(JoinPath(offsetsDir_, rep.key + kPortedExt))) {
                 Log(L"%ls: offsets for %ls already there", m.name.c_str(), PdbId(cv).c_str());
                 return addon::kExitOk;
@@ -775,17 +833,27 @@ int Preparer::Module(const SymbolModule& m, ModuleReport& rep) {
 
     PdbLookup pdb = FindPdb(opt_, m, cv, downloaded);
     switch (pdb.result) {
-        case Download::Ok: return Real(m, cv, pdb, offPath, nullptr);
+        case Download::Ok:
+            return Real(m, cv, pdb, offPath, nullptr, rep);
         case Download::Stopped: return kSymbolsStopped;
         case Download::Failed: return addon::kExitDownload;
-        case Download::NotFound: return Port(m, cv, rep);
+        case Download::NotFound:
+            if (opt_.deferOptionalPort && PillSymbolModule(m.name) && !EqualsNoCase(m.name, L"taskbar.dll")) {
+                pdbMissing = true;
+                return addon::kExitDownload;
+            }
+            return Port(m, cv, rep);
     }
     return addon::kExitError;
 }
 
 // Writes the module's real offsets; ported, when given, is what they replace.
-int Preparer::Real(const SymbolModule& m, const CodeView& cv, const PdbLookup& pdb, const std::wstring& offPath,
-                   const OffsetsFile* ported) {
+int Preparer::Real(const SymbolModule& m,
+                   const CodeView& cv,
+                   const PdbLookup& pdb,
+                   const std::wstring& offPath,
+                   const OffsetsFile* ported,
+                   ModuleReport& rep) {
     std::unordered_map<std::wstring, DWORD> found;
     std::vector<std::pair<DWORD, std::wstring>> dump;
     bool ok = Resolve(m, cv, pdb.path, &wanted_, found, opt_.dumpDir.empty() ? nullptr : &dump);
@@ -802,6 +870,7 @@ int Preparer::Real(const SymbolModule& m, const CodeView& cv, const PdbLookup& p
         if (!ok) Log(L"%ls: could not write its offsets file (%lu)", m.name.c_str(), GetLastError());
     }
     if (ok) {
+        Describe(out, rep);
         if (ported) {
             size_t differ = 0;
             Log(L"%ls: the real PDB is out; port diff: %ls", m.name.c_str(), PortDiff(*ported, out, differ).c_str());
@@ -841,7 +910,7 @@ int Preparer::ProbePorted(const SymbolModule& m, const CodeView& cv, const std::
     PdbLookup pdb = FindPdb(opt_, m, cv, downloaded, kProbeTimeouts);
     if (pdb.result == Download::Stopped) return kSymbolsStopped;
     if (pdb.result == Download::Ok) {
-        if (Real(m, cv, pdb, offPath, &ported) == addon::kExitOk) {
+        if (Real(m, cv, pdb, offPath, &ported, rep) == addon::kExitOk) {
             rep.ported = false;
             rep.portedFrom.clear();
             return addon::kExitOk;
@@ -879,6 +948,7 @@ int Preparer::Port(const SymbolModule& m, const CodeView& cv, ModuleReport& rep)
     if (!pr.detail.empty()) Log(L"%ls: %ls", m.name.c_str(), pr.detail.c_str());
     switch (st) {
         case PortStatus::Written:
+            Describe(pr.table, rep);
             rep.ported = true;
             rep.portedFrom = pr.sourceVersion;
             return addon::kExitOk;
@@ -887,9 +957,20 @@ int Preparer::Port(const SymbolModule& m, const CodeView& cv, ModuleReport& rep)
         case PortStatus::Quarantined:
             portCrashed = true;
             return addon::kExitDownload;
+        case PortStatus::SourceOffline:
         case PortStatus::Unported:
         case PortStatus::Skipped:
-            pdbMissing = true;
+            // Only a confirmed 404 is eligible. Never let a stale file (for
+            // example a table from an older mod) reach the runtime unguarded.
+            if (!opt_.noDownload && PillSymbolModule(m.name) &&
+                GetFileAttributesW(JoinPath(offsetsDir_, rep.key + L".txt").c_str()) == INVALID_FILE_ATTRIBUTES &&
+                GetLastError() == ERROR_FILE_NOT_FOUND) {
+                rep.unavailable = true;
+                rep.retryPdb = true;
+                Log(L"%ls: no published or proven addresses; independent features only", m.name.c_str());
+                return addon::kExitOk;
+            }
+            if (st != PortStatus::SourceOffline) pdbMissing = true;
             return addon::kExitDownload;
     }
     return addon::kExitError;
@@ -938,6 +1019,7 @@ int PrepareSymbols(const SymbolOptions& opt, SymbolReport* report) {
         bool missingBefore = p.pdbMissing, crashedBefore = p.portCrashed;
         int r = p.Module(m, mr);
         if (r == kSymbolsStopped) return kSymbolsStopped;
+        if (r == addon::kExitOk && mr.key.empty() && !mr.unavailable) continue;  // absent package component
         mr.exit = r;
         if (r == addon::kExitDownload && p.pdbMissing == missingBefore && p.portCrashed == crashedBefore)
             plainDownload = true;

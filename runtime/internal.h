@@ -93,9 +93,9 @@ bool BeginMod();
 // After Init returned TRUE: applies what Init queued and allows ApplyHookOperations.
 // False when the queued hooks could not be applied.
 bool EndInit();
-// After BeforeUninit: refuses new hooks and switches every hook off, waiting up to
-// waitMs for SuspendLock. False when a hook could not be switched off even on a
-// second try, or the lock did not come.
+// After BeforeUninit: refuses new hooks and switches every hook off. Like the
+// final thread check, it may wait past the deadline for another runtime's turn.
+// False if the lock did not come or a hook stayed on after two tries.
 bool DisableAll(DWORD waitMs);
 // After the threads have left the mod: frees the trampolines of every hook the mod
 // made. False when one could not be removed even on a second try.
@@ -104,9 +104,15 @@ bool RemoveAll();
 void AddTrampolines(std::vector<CodeRange>& out);
 // A required symbol was missing in this mod load (runtime-state reason "symbols").
 extern std::atomic<bool> g_symbolsFailed;
+// Independent groups still missing symbols, before the first hook creation.
+extern std::atomic<DWORD> g_unresolved;
+// Only during the control thread's repair callback. Until it can acquire
+// SuspendLock these targets must not enter MinHook's shared queue.
+extern thread_local std::vector<void*>* t_repair;
 // The modules (lower-case file names) where a required symbol was missing in this mod
 // load. A mod that goes on running without them shows "degraded" in runtime-state.
 std::vector<std::wstring> Degraded();
+void Recovered(DWORD applied);
 }  // namespace hooks
 
 namespace threads {
@@ -120,26 +126,27 @@ namespace threads {
 // suspends nothing.
 class SuspendLock {
    public:
-    explicit SuspendLock(DWORD timeoutMs);
-    ~SuspendLock();
-    SuspendLock(const SuspendLock&) = delete;
-    SuspendLock& operator=(const SuspendLock&) = delete;
-    bool Held() const { return m_held; }
+       explicit SuspendLock(DWORD timeoutMs, ULONGLONG unloadDeadline = 0);
+       ~SuspendLock();
+       SuspendLock(const SuspendLock&) = delete;
+       SuspendLock& operator=(const SuspendLock&) = delete;
+       bool Held() const { return m_held; }
 
    private:
     HANDLE m_mutex = nullptr;
     bool m_held = false;
+    ULONGLONG m_acquired = 0;
 };
 // How long a hook operation waits for it. Another runtime holds it for one MinHook
 // patch or one look at the threads, which take milliseconds.
 constexpr DWORD kSuspendWaitMs = 2000;
 
-// The executable sections of a mapped image.
+// The executable sections of a mapped image, without its entry point.
 void AddImageCode(HMODULE module, std::vector<CodeRange>& out);
 // Waits until no other thread of this process runs in the ranges or has a return
 // address into them on its stack, checking every 400 ms. False when one still does
-// at the deadline (GetTickCount64), or when the check itself could not run (also when
-// another runtime kept SuspendLock until then).
+// at the deadline (GetTickCount64), or when the check itself could not run.
+// A slow peer can delay the final check, never replace it.
 bool WaitUntilOut(const std::vector<CodeRange>& ranges, ULONGLONG deadline);
 }  // namespace threads
 

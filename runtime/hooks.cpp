@@ -12,6 +12,7 @@
 // they do nothing and fail. The other MinHook calls here never meet a hook that is on.
 
 #include "internal.h"
+#include "taskbar_recovery.h"
 
 #include <MinHook.h>
 
@@ -22,6 +23,8 @@
 namespace rt::hooks {
 
 std::atomic<bool> g_symbolsFailed;
+std::atomic<DWORD> g_unresolved;
+thread_local std::vector<void*>* t_repair;
 
 namespace {
 
@@ -69,15 +72,33 @@ bool ApplyLocked() {
     if (g_hooks.empty()) {
         return true;  // nothing queued either: no thread to stop
     }
-    threads::SuspendLock suspend(threads::kSuspendWaitMs);
-    if (!suspend.Held()) {
+    // Consume this batch even on timeout. Its hooks start disabled; keep
+    // their published trampolines valid until normal teardown.
+    std::vector<void*> repair;
+    if (t_repair) repair.swap(*t_repair);
+    std::optional<threads::SuspendLock> suspend;
+    constexpr int kRepairLockAttempts = 3;
+    for (int left = t_repair ? kRepairLockAttempts : 1; left; --left) {
+        if (suspend.emplace(threads::kSuspendWaitMs).Held()) break;
+    }
+    if (!suspend->Held()) {
         log::Line(L"hooks not applied: another runtime kept the threads suspended");
-        return false;  // the queue stays as it is
+        return false;
+    }
+    for (void* target : repair) {
+        if (MH_QueueEnableHook(target) != MH_OK) {
+            for (void* queued : repair) MH_QueueDisableHook(queued);
+            return false;
+        }
     }
     g_applied = true;
     MH_STATUS status = MH_ApplyQueued();
     if (status != MH_OK && status != MH_ERROR_NOT_CREATED) {
         log::Line(L"MH_ApplyQueued: %S", MH_StatusToString(status));
+        for (void* target : repair) {
+            MH_QueueDisableHook(target);
+            MH_DisableHook(target);  // a partial apply may have switched it on
+        }
         return false;
     }
     for (void* target : g_toRemove) {
@@ -143,6 +164,7 @@ bool BeginMod() {
     g_initialized = false;
     g_applied = false;
     g_symbolsFailed = false;
+    g_unresolved = 0;
     AcquireSRWLockExclusive(&g_degradedLock);
     g_degraded.clear();
     ReleaseSRWLockExclusive(&g_degradedLock);
@@ -167,7 +189,7 @@ bool DisableAll(DWORD waitMs) {
     bool ok = g_hooks.empty() || !g_applied;
     if (!ok) {
         // Without the lock the hooks stay on, and the unload leaves the mod mapped.
-        threads::SuspendLock suspend(waitMs);
+        threads::SuspendLock suspend(threads::kSuspendWaitMs, GetTickCount64() + waitMs);
         if (!suspend.Held()) {
             log::Line(L"hooks not switched off: another runtime kept the threads suspended");
         }
@@ -222,11 +244,15 @@ BOOL Set(void* target, void* hook, void** original) {
     // Checked again under the lock: a thread that passed the check above just before
     // the unload began must not add a hook the unload no longer sees.
     MH_STATUS status = MH_ERROR_DISABLED;
-    if (!g_unloading) {
+    if (!g_unloading &&
+        std::none_of(g_hooks.begin(), g_hooks.end(), [&](const Hook& h) { return h.target == target; })) {
         void* trampoline = nullptr;
         status = MH_CreateHook(target, hook, &trampoline);
         if (status == MH_OK) {
-            status = MH_QueueEnableHook(target);
+            if (t_repair)
+                t_repair->push_back(target);
+            else
+                status = MH_QueueEnableHook(target);
             if (status == MH_OK) {
                 g_hooks.push_back({target, trampoline});
                 if (original) {
@@ -354,17 +380,48 @@ bool LoadOffsets(const ModuleId& id, Offsets& out) {
 
 }  // namespace
 
-BOOL HookSymbols(HMODULE module, const WH_SYMBOL_HOOK* entries, size_t count) {
+BOOL HookSymbols(HMODULE module, const WH_SYMBOL_HOOK* entries, size_t count, const WH_HOOK_SYMBOLS_OPTIONS* options) {
+    using namespace taskbar_recovery;
+    const bool extended = options && options->optionsSize >= sizeof(*options);
+    if (extended && options->unresolved) *options->unresolved = FALSE;
     ModuleId id;
     Offsets table;
+    bool approved = !(g_config.flags & taskbar_recovery::kRequireReady);
+    DWORD group = extended ? options->hookGroup : 0;
+    bool embedded = false;
     if (!module || !Identify(module, id)) {
         log::Line(L"HookSymbols: cannot identify module %p", module);
     } else {
-        LoadOffsets(id, table);
+        if (!group) group = Group(id.file);
+        if (!approved) {
+            std::string notice;
+            if (ReadFileBytes(DataPath(kReadyFile), notice)) {
+                auto text = Wide(notice);
+                auto key = id.file + L"_" + id.key;
+                embedded = EmbeddedTray(text, GetCurrentProcessId(), key);
+                approved = Approved(text, GetCurrentProcessId(), key, group);
+            }
+        }
+        // A leftover .txt beside a failed or quarantined table is not permission.
+        if (approved && (count || !(g_config.flags & kRequireReady))) LoadOffsets(id, table);
     }
+    if (options && options->optionsSize >= offsetof(WH_HOOK_SYMBOLS_OPTIONS, hookGroup) && options->symbolNamespace &&
+        options->namespacePresent) {
+        // Inspect the same verified table we hook. A generic WinRT helper can
+        // live in both images and is not evidence that the tray lives here.
+        *options->namespacePresent =
+            embedded || std::any_of(table.begin(), table.end(), [&](const auto& item) {
+                return item.second && item.first.find(options->symbolNamespace) != std::wstring::npos;
+            });
+    }
+    // A zero-entry routing query must not change either group's state.
+    if (!count) return TRUE;
+    std::wstring logical = group == kTray ? L"systemtray.dll" : group == kView ? L"taskbar.view.dll" : id.file;
+    if (logical.empty()) logical = L"unknown";
+    bool absent = !approved || std::none_of(table.begin(), table.end(), [](const auto& e) { return e.second; });
     auto* base = reinterpret_cast<BYTE*>(module);
     std::vector<void*> found(count);
-    bool missingRequired = false;
+    bool missingRequired = group && absent && (g_config.flags & kRequireReady);
     for (size_t i = 0; i < count; i++) {
         const WH_SYMBOL_HOOK& entry = entries[i];
         for (size_t j = 0; j < entry.symbolsCount && !found[i]; j++) {
@@ -385,22 +442,35 @@ BOOL HookSymbols(HMODULE module, const WH_SYMBOL_HOOK* entries, size_t count) {
             log::Line(L"required symbol missing in %s: %s", id.file.c_str(), first.c_str());
         }
     }
-    // Address-only entries are filled even when the call fails, as Windhawk does.
-    for (size_t i = 0; i < count; i++) {
-        if (found[i] && !entries[i].hookFunction && entries[i].pOriginalFunction) {
-            *entries[i].pOriginalFunction = found[i];
+    // Windhawk fills address-only entries even on failure. A repairable
+    // group instead publishes nothing until its entire table can be used.
+    if (!missingRequired || !(g_config.flags & taskbar_recovery::kRequireReady)) {
+        for (size_t i = 0; i < count; i++) {
+            if (found[i] && !entries[i].hookFunction && entries[i].pOriginalFunction) {
+                *entries[i].pOriginalFunction = found[i];
+            }
         }
     }
     if (missingRequired) {
         g_symbolsFailed = true;
+        if (extended && options->unresolved) *options->unresolved = TRUE;
+        g_unresolved |= group;
         // Only seen when the mod goes on without this module (a later load of it, or a
         // module the mod treats as optional as a whole).
-        if (NoteDegraded(id.file.empty() ? std::wstring(L"unknown") : id.file)) {
+        if (NoteDegraded(logical)) {
             RewriteRunningState();
         }
         return FALSE;
     }
-    // A failed call leaves none of its own hooks behind.
+    // The mod also accepts a missing table for an all-optional group. Tell
+    // the host about that loss, including when the component loaded late.
+    if (absent && std::wstring_view(addon::kId) == L"pill-taskbar" && NoteDegraded(logical)) {
+        RewriteRunningState();
+    }
+    // A missing-symbol retry can still fail during hook creation. Keep
+    // reporting degraded, but never offer it again after reaching Set:
+    // MinHook may have queued a removal that has not run yet.
+    g_unresolved &= ~group;
     std::vector<void*> created;
     for (size_t i = 0; i < count; i++) {
         if (!found[i] || !entries[i].hookFunction) {
@@ -409,6 +479,11 @@ BOOL HookSymbols(HMODULE module, const WH_SYMBOL_HOOK* entries, size_t count) {
         if (Set(found[i], entries[i].hookFunction, entries[i].pOriginalFunction)) {
             created.push_back(found[i]);
         } else if (!entries[i].optional) {
+            if (t_repair) {
+                // None of this call's new hooks has been queued yet.
+                t_repair->resize(t_repair->size() - created.size());
+                return FALSE;
+            }
             // created is empty when this thread is already inside a hook operation,
             // the one case where taking the lock again would hang.
             Busy busy;
@@ -440,6 +515,15 @@ std::vector<std::wstring> Degraded() {
     std::vector<std::wstring> out = g_degraded;
     ReleaseSRWLockShared(&g_degradedLock);
     return out;
+}
+
+void Recovered(DWORD applied) {
+    if (!applied) return;
+    AcquireSRWLockExclusive(&g_degradedLock);
+    auto removed = std::erase_if(
+        g_degraded, [applied](const auto& name) { return (taskbar_recovery::Group(name) & applied) != 0; });
+    ReleaseSRWLockExclusive(&g_degradedLock);
+    if (removed) RewriteRunningState();
 }
 
 BOOL Remove(void* target) {
@@ -489,9 +573,11 @@ BOOL PillRt_ApplyHookOperations(void) {
     return rt::hooks::Apply();
 }
 
-BOOL PillRt_HookSymbols(HMODULE module, const WH_SYMBOL_HOOK* symbolHooks, size_t symbolHooksCount,
-                        const WH_HOOK_SYMBOLS_OPTIONS*) {
-    return rt::hooks::HookSymbols(module, symbolHooks, symbolHooksCount);
+BOOL PillRt_HookSymbols(HMODULE module,
+                        const WH_SYMBOL_HOOK* symbolHooks,
+                        size_t symbolHooksCount,
+                        const WH_HOOK_SYMBOLS_OPTIONS* options) {
+    return rt::hooks::HookSymbols(module, symbolHooks, symbolHooksCount, options);
 }
 
 }  // extern "C"

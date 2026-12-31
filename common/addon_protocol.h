@@ -105,10 +105,10 @@ enum ExitCode : int {
     kExitRestart = 15,      // explorer must restart: an earlier mod or runtime image is still mapped in it
 };
 
-// Unload budgets. The runtime finishes the mod's callbacks and the wait for threads to
-// leave the mod's code within kRuntimeUnloadMs of seeing Unload (then at most
-// kRuntimeUnmapMs more for the mod image to go); the host waits kUnloadWaitMs for
-// Unloaded, so the first two must stay below it.
+// Unload budgets. The callbacks and the wait for threads to leave share
+// kRuntimeUnloadMs, then kRuntimeUnmapMs for the image to go. The host waits
+// kUnloadWaitMs for Unloaded. A blocked callback or a late turn at the suspend
+// mutex can outlast the host; the runtime still finishes its checks.
 constexpr DWORD kRuntimeUnloadMs = 8000;
 constexpr DWORD kRuntimeUnmapMs = 1000;
 constexpr DWORD kUnloadWaitMs = 10000;
@@ -119,6 +119,9 @@ constexpr DWORD kUnloadWaitMs = 10000;
 // refusal ("protocol") in the data folder.
 constexpr DWORD kConfigLog = 1;    // Wh_Log on from the start
 constexpr DWORD kConfigPanel = 2;  // in ShellHost.exe, not explorer: the kPanel* files
+// Private host/runtime ABI, not Bloom's manifest protocol. The size change
+// also makes an old runtime refuse a host which depends on group approval.
+constexpr DWORD kHookProtocol = 2;
 struct Config {
     DWORD size;      // sizeof(Config)
     DWORD protocol;  // kProtocol
@@ -127,6 +130,13 @@ struct Config {
     WCHAR version[32];      // the host's kVersion
     WCHAR dataDir[1024];    // the addon data folder
     WCHAR modPath[1024];    // full path of the mod DLL, empty: runtime only (a test)
+    DWORD hookProtocol;
 };
+
+// The caller has already copied the bounded prefix and terminated version.
+inline bool CompatibleConfig(const Config& c, SIZE_T mapped) {
+    return mapped >= sizeof(Config) && c.size == sizeof(Config) && c.protocol == kProtocol &&
+           c.hookProtocol == kHookProtocol && std::wstring_view(c.version) == kVersion;
+}
 
 }  // namespace addon

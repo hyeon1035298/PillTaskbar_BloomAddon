@@ -2,7 +2,8 @@
 //
 // <name>Host.exe (PillTaskbarHost.exe): prepares the symbols, puts the runtime DLL into
 // the explorer that owns the taskbar, watches explorer and Bloom, and takes the
-// runtime out again. It shows no window. docs/addon-protocol.md is the contract.
+// runtime out again. With --widget it runs the add-on's own program instead (widget.h).
+// It shows no window. docs/addon-protocol.md is the contract.
 
 #include <windows.h>
 
@@ -18,7 +19,7 @@ namespace {
 
 const wchar_t kUsage[] =
     L"usage:\n"
-    L"  " ADDON_NAME L"Host --serve <BloomPid> --bloom <exe> --bloom-local <dir> [--reset-safe-mode] [--log]\n"
+    L"  " ADDON_NAME L"Host --serve <BloomPid> --bloom <exe> --bloom-local <dir> [--reset-safe-mode] [--stand-in|--widget] [--log]\n"
     L"                  [--mod <file>|none] [--dry-run]\n"
     L"  " ADDON_NAME L"Host --stop\n"
     L"  " ADDON_NAME L"Host --safe-mode [--bloom-local <dir>]\n"

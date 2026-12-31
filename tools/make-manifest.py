@@ -15,6 +15,10 @@ import re
 import sys
 
 
+# The taskbar as a program of its own (own/build.sh, own/build-pages.sh).
+STAND_IN = ["PillBar.exe", "PillGuard.exe", "PillPages.exe"]
+
+
 def protocol_value():
     header = os.path.join(os.path.dirname(__file__), "..", "common", "addon_protocol.h")
     with open(header, encoding="utf-8") as f:
@@ -38,7 +42,10 @@ def main():
     schema = conf.get("ADDON_SCHEMA") == "1"
     files = [f"{name}Host.exe", f"{name}Runtime.dll", f"{name}.dll", "symbols.txt", "symbols-meta.txt",
              "port-sources.txt", "THIRD_PARTY.md", "THIRD_PARTY_NOTICES.txt"] + (
-                 ["settings.schema.json"] if schema else [])
+                 ["settings.schema.json"] if schema else []) + (
+                 STAND_IN if conf.get("ADDON_STAND_IN") == "1" else [])
+    if conf["ADDON_ID"] in ("brightness", "keep-awake", "memory-clean"):
+        files.append("BloomWidget.exe")
     missing = [n for n in files if not os.path.isfile(os.path.join(folder, n))]
     if missing:
         raise SystemExit(f"missing in {folder}: {', '.join(missing)}")

@@ -24,6 +24,10 @@ namespace {
 
 constexpr SIZE_T kStackWindow = 1 << 20;  // bytes copied from RSP upward
 constexpr DWORD kRetryMs = 400;
+// The host can stop waiting while several runtimes are still taking turns.
+// Give a stalled peer time to release the mutex, once across both unhooking
+// and inspection. This never extends a wait for a thread still in the mod.
+constexpr DWORD kPeerGraceMs = 150000;
 
 struct ThreadBasicInformation {
     LONG exitStatus;
@@ -219,18 +223,30 @@ class Scanner {
 
 }  // namespace
 
-SuspendLock::SuspendLock(DWORD timeoutMs) {
+SuspendLock::SuspendLock(DWORD timeoutMs, ULONGLONG unloadDeadline) {
     // Made before any thread is stopped: creating it may take locks of its own.
     wchar_t name[64];
     swprintf(name, 64, addon::kSuspendMutex, GetCurrentProcessId());
     m_mutex = CreateMutexW(nullptr, FALSE, name);
+    ULONGLONG now = GetTickCount64();
+    if (unloadDeadline)
+        timeoutMs = (DWORD)std::min<ULONGLONG>(timeoutMs, unloadDeadline > now ? unloadDeadline - now : 0);
     DWORD result = m_mutex ? WaitForSingleObject(m_mutex, timeoutMs) : WAIT_FAILED;
+    if (result == WAIT_TIMEOUT && unloadDeadline) {
+        log::Line(L"waiting for another runtime to finish suspending threads");
+        now = GetTickCount64();
+        ULONGLONG until = unloadDeadline + kPeerGraceMs;
+        if (now < until) result = WaitForSingleObject(m_mutex, (DWORD)(until - now));
+    }
     m_held = result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
+    if (m_held) m_acquired = GetTickCount64();
 }
 
 SuspendLock::~SuspendLock() {
     if (m_held) {
+        ULONGLONG held = GetTickCount64() - m_acquired;
         ReleaseMutex(m_mutex);
+        if (held >= kSuspendWaitMs) log::Line(L"held the shared thread suspension lock for %llu ms", held);
     }
     if (m_mutex) {
         CloseHandle(m_mutex);
@@ -240,12 +256,26 @@ SuspendLock::~SuspendLock() {
 void AddImageCode(HMODULE module, std::vector<CodeRange>& out) {
     auto* base = reinterpret_cast<const BYTE*>(module);
     auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+    // Every thread that starts while the image is loaded passes through its entry point and can keep that return
+    // address in an unused stack slot for as long as it lives. The loader calls it with its lock held, which
+    // FreeLibrary waits for, so no thread is ever still in there when the image goes.
+    CodeRange entry{};
+    DWORD64 image = 0;
+    if (auto* f = RtlLookupFunctionEntry(reinterpret_cast<DWORD64>(base) + nt->OptionalHeader.AddressOfEntryPoint,
+                                         &image, nullptr)) {
+        entry = {static_cast<uintptr_t>(image + f->BeginAddress), static_cast<uintptr_t>(image + f->EndAddress)};
+    }
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
     for (WORD i = 0; i < nt->FileHeader.NumberOfSections; i++, section++) {
         if (section->Characteristics & IMAGE_SCN_MEM_EXECUTE) {
             uintptr_t start = reinterpret_cast<uintptr_t>(base) + section->VirtualAddress;
             DWORD size = section->Misc.VirtualSize ? section->Misc.VirtualSize : section->SizeOfRawData;
-            out.push_back({start, start + size});
+            uintptr_t end = start + size;
+            if (entry.start >= start && entry.end <= end) {
+                out.push_back({start, entry.start});
+                start = entry.end;
+            }
+            out.push_back({start, end});
         }
     }
 }
@@ -257,51 +287,39 @@ bool WaitUntilOut(const std::vector<CodeRange>& ranges, ULONGLONG deadline) {
         return false;
     }
     DWORD reported = 0;
-    bool lockedOut = false;
     Hit hit;
     for (;;) {
-        bool failed = false, checked = false;
+        bool failed = false;
         DWORD busy = 0, error = 0;
         {
-            ULONGLONG now = GetTickCount64();
-            SuspendLock suspend((DWORD)std::min<ULONGLONG>(kSuspendWaitMs, deadline > now ? deadline - now : 0));
-            if (suspend.Held()) {
-                busy = scanner.FindBusy(ranges, &failed, &hit);
-                error = GetLastError();  // before the lock's release can change it
-                checked = true;
+            SuspendLock suspend(kSuspendWaitMs, deadline);
+            if (!suspend.Held()) {
+                log::Line(L"the threads could not be checked: no turn to suspend them");
+                return false;
             }
+            busy = scanner.FindBusy(ranges, &failed, &hit);
+            error = GetLastError();  // before the lock's release can change it
         }
         if (failed) {
             log::Line(L"cannot list the threads (%u)", error);
             return false;
         }
-        if (checked && !busy) {
-            if (reported || lockedOut) {
+        if (!busy) {
+            if (reported) {
                 log::Line(L"the threads have left the mod's code");
             }
             return true;
         }
         ULONGLONG now = GetTickCount64();
         if (now >= deadline) {
-            if (checked) {
-                // Named here, after every thread runs again: finding a module takes the
-                // loader lock.
-                std::wstring where =
-                    hit.atRip ? L"running at " + Where(hit.address) : L"return address " + Where(hit.address);
-                log::Line(L"thread %u is still in the mod's code: %s (rsp+0x%llx), at %s, started at %s", busy,
-                          where.c_str(), (unsigned long long)hit.depth, Where(hit.rip).c_str(),
-                          Where(hit.start).c_str());
-            } else {
-                log::Line(L"the threads could not be checked: another runtime kept them suspended");
-            }
+            // Named here, after every thread runs again: finding a module takes the loader lock.
+            std::wstring where =
+                hit.atRip ? L"running at " + Where(hit.address) : L"return address " + Where(hit.address);
+            log::Line(L"thread %u is still in the mod's code: %s (rsp+0x%llx), at %s, started at %s", busy,
+                      where.c_str(), (unsigned long long)hit.depth, Where(hit.rip).c_str(), Where(hit.start).c_str());
             return false;
         }
-        // Not checked: another add-on's runtime is suspending threads, which counts as
-        // a thread still inside until it is done.
-        if (!checked && !lockedOut) {
-            log::Line(L"waiting for another runtime to finish suspending threads");
-            lockedOut = true;
-        } else if (checked && busy != reported) {
+        if (busy != reported) {
             log::Line(L"waiting for thread %u to leave the mod's code", busy);
             reported = busy;
         }

@@ -1,0 +1,304 @@
+'{0}' was not found in the app menu	应用菜单中没有“{0}”
+(No output)	（无输出）
++{0} more	还有 {0} 项
+5-hour	5 小时
+AI usage	AI 用量
+Accept edits	自动接受编辑
+Access outside the folder and network without asking	访问文件夹外的文件和网络也不再询问
+Always ask before making changes	更改前始终询问
+Answered	已回答
+Answered the question	已回答提问
+App default	应用默认
+App menu did not open	应用菜单未能打开
+Apps inside '{0}' return to the taskbar, and the folder moves to the Recycle Bin	“{0}”中的应用将回到任务栏，文件夹会移至回收站
+Ask permissions	询问权限
+Auto	自动
+Automatically accept all file edits	自动接受所有文件编辑
+Awaiting answer	待回答提问
+Bloom off, {0} ago	Bloom 未运行，{0}前
+Bypass permissions	跳过权限检查
+Cancel	取消
+Cannot change T3 sessions here	无法在此更改 T3 会话
+Cannot find this session in the Claude app because it has no title yet	会话尚无标题，无法在 Claude 应用中找到
+Cannot find this thread in the Codex app because it has no title	缺少线程标题，无法在 Codex 应用中找到
+Cannot hide the only visible account	当前只显示一个账号，无法隐藏
+Cannot send here because this is not a Claude app session (such as a terminal session)	这不是 Claude 应用的会话（例如终端会话），无法从这里发送
+Cannot send here because this is not a Codex app session	这不是 Codex 应用的会话，无法从这里发送
+Cannot switch apps for this session	无法更改此会话的应用
+Cannot verify the taskbar or T3 session, so chat is view-only.	无法确认任务栏或 T3 会话，只能查看聊天。
+Change icon	更改图标
+Change icon…	更改图标…
+Changing {0} in the app…	正在应用中更改{0}…
+Choose a folder first	请先选择文件夹
+Choose directly in the confirmation prompt in the Claude app	请在 Claude 应用弹出的确认窗口中直接选择
+Choose folder	选择文件夹
+Claude app window is not open	Claude 应用窗口未打开
+Claude handles permission decisions (default)	由 Claude 自动决定权限（默认）
+Click 'Trust workspace' in the Claude app	请在 Claude 应用中点击“信任工作区”
+Close all windows	关闭所有窗口
+Close chat	关闭聊天
+Close window	关闭窗口
+Codex app window is not open	Codex 应用窗口未打开
+Collapse tools	收起工具行
+Context	上下文
+Context {0} / {1}	上下文 {0} / {1}
+Copied	已复制
+Copy resume command	复制恢复命令
+Copy session ID	复制会话 ID
+Could not change Ultracode	无法切换 Ultracode
+Could not click Send	无法点击发送
+Could not click the app menu	无法点击应用菜单
+Could not confirm if it was sent (check the Claude app)	无法确认是否发送成功（请查看 Claude 应用）
+Could not confirm if it was sent (check the Codex app)	无法确认是否发送成功（请查看 Codex 应用）
+Could not enter text into the Codex input box	无法向 Codex 输入框填入内容
+Could not enter text into the input box	无法向输入框填入内容
+Could not find Ultracode in the app menu	在应用菜单中找不到 Ultracode
+Could not find the Codex input box	找不到 Codex 输入框
+Could not find the Codex mode button	找不到 Codex 模式按钮
+Could not find the Codex model button	找不到 Codex 模型按钮
+Could not find the Send button	找不到发送按钮
+Could not find the input box in the Claude app	在 Claude 应用中找不到输入框
+Could not find the model button	找不到模型按钮
+Could not find the new session screen in the Claude app	找不到 Claude 应用的新会话界面
+Could not find the permissions button	找不到权限按钮
+Could not find this session in T3	在 T3 中未找到此会话
+Could not find this session in the Claude app	在 Claude 应用中找不到此会话
+Could not open a new chat in the Codex app	无法在 Codex 应用中打开新聊天
+Could not open the new session link	无法打开新会话链接
+Could not open the new session screen in the Claude app	无法打开 Claude 应用的新会话界面
+Could not read the app window	无法读取应用窗口
+Could not read the log	无法读取记录
+Could not read the result	无法读取结果
+Could not read the result line	无法读取结果行
+Could not send	发送失败
+Could not send because Bloom is not connected	未连接到 Bloom，无法发送
+Could not send because T3 is not running	T3 未运行，无法发送
+Could not stop	无法停止
+Could not stop because T3 is not running	T3 未运行，无法停止
+Custom answer {0}	自定义回答 {0}
+Customize taskbar	自定义任务栏
+Done	完成
+Edit files in the workspace without asking	在工作区文件夹内直接修改，不再询问
+Editing files	文件操作
+Effort	思考强度
+Error	错误
+Expand tools	展开工具行
+Extra	超高
+Extra high	非常高
+Faster	更快
+Folder	文件夹
+Folder name	文件夹名称
+Folder not found	找不到该文件夹
+Folder path	文件夹路径
+Fri	五
+Full access	完全访问
+Hide from taskbar	从任务栏隐藏
+High	高
+Idle	空闲
+Just now	刚刚
+Last log {0}	最后记录 {0}
+Last turn {0}	上一轮次 {0}
+Last updated	上次更新时间
+Limit	限额
+Loading Codex models…	正在加载 Codex 模型列表…
+Loading conversation…	正在加载对话记录…
+Loading earlier messages…	正在加载更早的对话…
+Loading result…	正在加载结果…
+Loading session logs…	正在加载会话记录…
+Log file for this session is unknown	无法确定此会话的记录文件
+Looking for earlier messages…	正在前面的记录中查找对话…
+Low	低
+MCP tool	运行 MCP 工具
+Max	最高
+Medium	中
+Message (Enter to send, Shift+Enter for new line)	消息（Enter 发送，Shift+Enter 换行）
+Message to send	要发送的消息
+Minimal	最低
+Model	模型
+Mon	一
+Move to {0}	放入 {0}
+Multiple agents work more deeply. Uses more of your limit	多个智能体协同深入处理，用量消耗较大
+Multiple items share this title in the Claude app, so it could not be selected	Claude 应用中有多个同名项目，无法选择
+Multiple items share this title in the Codex app, so it could not be selected	Codex 应用中有多个同名项目，无法选择
+New session	新会话
+Next	下一步
+No Claude Code or Codex sessions from the last day	最近一天没有 Claude Code 或 Codex 会话
+No end record	无结束记录
+No messages in this log	记录中没有对话
+No result for this tool in the log yet	记录中暂无此工具的结果
+Another folder	其他文件夹
+Connect account	连接账户
+Connect an AI account in Bloom to see it here	在 Bloom 中连接 AI 账户后即可在此查看
+Left this week	本周剩余
+No usage yet	暂无用量
+Message	输入消息
+Read-only	只读
+Use Windows pinned apps	使用 Windows 固定应用
+Write your own	自定义输入
+No usage limits yet	暂无限额数据
+Not logged yet	尚未记录
+Not sent because no folder was selected	未指定文件夹，已取消发送
+Not sent because the Claude app already has a draft	Claude 应用输入框中已有未发送内容，已取消发送
+Not sent because the Codex app already has a draft	Codex 应用输入框中已有未发送内容，已取消发送
+Not sent because the text in the input box changed	输入框中的内容发生变化，已取消发送
+Not updated in over a day	超过一天未更新
+OK	确定
+Opening a new session…	正在打开新会话…
+Other answer (optional)	其他回答（可留空）
+Other folder path (Enter)	其他文件夹路径（按 Enter）
+Permissions	权限
+Codex permissions	权限（Codex）
+Pin to taskbar	固定到任务栏
+Plan approval	待批准计划
+Plan before making changes	更改前先制定计划
+Plan mode	计划模式
+Play/pause	播放/暂停
+Press Enter to answer	按 Enter 回答
+Previous	上一步
+Question	提问
+Queued for the next turn	已发送至下一轮次
+Read files only and ask before every change	仅读取文件，每次更改前都会询问
+Read only	只读
+Recent	最近打开
+Remove from folder	移出文件夹
+Rename	重命名
+Rename folder	重命名文件夹
+Rename…	重命名…
+Resets in {0}	{0}后重置
+Resets {0}	{0} 重置
+Result is too large to load ({0} MB)	结果过大，未加载（{0} MB）
+Running	运行中
+Running command	运行命令
+Running tool	运行工具
+Sat	六
+Scroll up to load earlier messages	向上滚动以加载更多早期对话
+Select one or more	可多选
+Send	发送
+Send button is unavailable while Codex is replying	Codex 正在回复，当前没有发送按钮
+Send your first message to start a new session in the app. Pick the folder, model, and permissions below	发送第一条消息即可在应用中开始新会话。可在下方按钮选择文件夹、模型和权限
+Sending first message…	正在发送第一条消息…
+Sending…	正在发送…
+Sends into the current turn	发送后会插入当前轮次
+Sends to the T3 thread via Bloom	通过 Bloom 发送至 T3 线程
+Sent	已发送
+Sent mid-turn	轮次中发送
+Sent to the current turn	已插入当前轮次
+Session ID	会话 ID
+Sessions	会话
+Setting model and effort…	正在设置模型和思考强度…
+Setting model, effort, and permissions…	正在设置模型、思考强度和权限…
+Show in Explorer	在资源管理器中显示
+Show on taskbar	在任务栏显示
+Sign in required	需要登录
+Signed out. Could not fetch usage	登录已失效，无法获取用量
+Skip all permission prompts. Confirm turning it on in the Claude app	跳过所有权限确认。请在 Claude 应用中确认开启
+Skipped	已跳过
+Smarter	更聪明
+Something went wrong while controlling the app	操作应用时出错
+Start of chat	对话开头
+Started a new session. Continue in the app	已开始新会话，可在应用中继续
+Starts a new chat in the {0} app	将在 {0} 应用中开始新聊天
+Starts a new turn	发送后会开始新轮次
+Still sending the previous message	正在发送上一条消息
+Stop	停止
+Stopped	已中止
+Subagent	子智能体
+Subsession started by this session	由此会话启动的子会话
+Sun	日
+That level is not in the app's Effort menu	应用的思考强度菜单中没有该档位
+That option is not in the Codex menu	Codex 菜单中没有该选项
+That option is not in the Codex mode menu	Codex 模式菜单中没有该选项
+The question changed. Check your reply and send it again	问题已更改。请核对回答后重新发送
+This question has already ended	该提问已结束
+This question was not answered	未回答此提问
+This thread is not in the Codex app sidebar	Codex 应用侧边栏中没有此线程
+Thu	四
+Timed out waiting for workspace trust	等待信任确认超时
+Tool	工具
+Tools ({0}), {1}	{0} 个工具，{1}
+Tue	二
+Turn {0}	轮次 {0}
+Type another answer below to submit it as Other	在下方输入其他内容，将作为“其他”提交
+Experimental. Types into the app's own input box	代为填入应用输入框并发送（实验功能）
+UI Automation is unavailable	无法使用 UI 自动化
+Ultra	极高
+Ultracode	Ultracode
+Ungroup	解散
+Ungroup folder	解散文件夹
+Ungroup this folder?	确定要解散此文件夹吗？
+Unknown project	未知项目
+Unpin from taskbar	从任务栏取消固定
+Untitled session	未命名会话
+Updated {0} ago	{0}前更新
+Updated {0} ago (outdated)	{0}前更新（较旧）
+Updated {0}. Applies from the next message	已更改{0}，下一条消息生效
+Wait for the previous action to finish, then send again	请等上一项操作完成后再发送
+Wait for the previous action to finish, then try again	请等上一项操作完成后再试
+Waiting for logs	等待日志
+Waiting for reply	等待回复
+Waiting on subagent	等待子智能体
+Waiting {0}	等待 {0}
+Web lookup	网页查询
+Wed	三
+Weekly	每周
+When logged	记录时机
+Working	进行中
+Workspace write	工作区写入
+You can send up to 20,000 characters at once	单次最多发送 20,000 个字符
+[Image]	[图片]
+effort	思考强度
+model	模型
+permissions	权限
+{0}	{0} 个
+{0} ago	{0}前
+{0} in subagents	子智能体 {0}
+{0} in the last hour	最近 1 小时 {0} 个
+{0} left	剩余 {0}
+{0} logs after each message	{0} 在消息完成后记录
+{0} logs after each reply	{0} 在回复完成后记录
+{0} running	运行中 {0}
+{0} subagent	{0} 子智能体
+{0} using tools	运行工具 {0}
+{0} waiting	待输入 {0}
+{0}-day	{0} 天
+{0}-hour	{0} 小时
+{0}-minute	{0} 分钟
+{0}d	{0}天
+{0}d ago	{0}天前
+{0}d {1}h	{0}天{1}小时
+{0}h	{0}小时
+{0}h ago	{0}小时前
+{0}h {1}m	{0}小时{1}分
+{0}m	{0}分钟
+{0}m ago	{0}分钟前
+{0}s ago	{0}秒前
+Audio Input Device	音频输入设备
+Audio Output Device	音频输出设备
+Back	上一步
+Change	更改
+Changes the default device in Windows. If a device is selected in Discord, Discord keeps using it	更改 Windows 默认设备。若已在 Discord 中选择设备，则会继续使用该设备
+Could not hang up, so Discord was opened	无法挂断，已打开 Discord
+Discord is still using its own device	Discord 仍在使用其设置的设备
+Hang up	挂断
+In a Discord call	Discord 通话中
+Mic	麦克风
+Microphone	麦克风
+Microphone off	麦克风已关闭
+Mute Discord	Discord 声音静音
+Mute microphone	麦克风静音
+Open	打开
+Open Discord	打开 Discord
+Open in Bloom's Mini Player	在 Bloom 迷你播放器中打开
+Others	对方
+Playback position	播放位置
+Repeat all, click to repeat one	列表循环，点击切换为单曲循环
+Repeat off, click to repeat all	循环已关闭，点击开启列表循环
+Repeat one, click to turn off repeat	单曲循环，点击关闭循环
+Shuffle off, click to turn on	随机播放已关闭，点击开启
+Shuffle on, click to turn off	随机播放已开启，点击关闭
+Sound	声音
+Sound settings	声音设置
+Unmute Discord	Discord 声音取消静音
+Unmute microphone	取消麦克风静音
+Volume	音量
+You	自己

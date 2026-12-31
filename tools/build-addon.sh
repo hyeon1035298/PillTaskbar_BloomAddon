@@ -9,11 +9,14 @@
 #   <name>.dll         the mod source unchanged, plus addon/addon_entry.cpp
 #   <name>Host.exe     symbols (and porting them when a PDB is not published), injection,
 #                      explorer watch
+#   PillBar.exe, PillGuard.exe, PillPages.exe  the taskbar of own/, the host's stand-in
+#                      (ADDON_STAND_IN=1 in the conf)
 #   symbols.txt, symbols-meta.txt (which names are required), port-sources.txt (the
 #   tools/port-sources.txt lines of ADDON_SYMBOL_MODULES), addon.json, THIRD_PARTY.md
 #   (and settings.schema.json with ADDON_SCHEMA=1,
 #   with the mod's file-kept items too with ADDON_FILE_SETTINGS=1, both set in the conf)
-# Usage: tools/build-addon.sh [all|runtime|mod|host|bundle]...  (default all)
+#   BloomWidget.exe    the notification-area controls of a standalone add-on
+# Usage: tools/build-addon.sh [all|runtime|mod|host|own|widget|bundle]...  (default all)
 # OUT_DIR (default build/addon), MOD_SRC (default the conf's), DEBUG=1 keeps symbols in the binaries.
 set -euo pipefail
 
@@ -30,6 +33,7 @@ python -I "$root/tools/make-identity.py" "$conf" "$gen"
 # A key a conf may leave out that decides what is built, with the value it then gets
 # (make-identity.py's DEFAULTS); set here so nothing in the environment stands in.
 ADDON_DISASM=0
+ADDON_STAND_IN=0
 # shellcheck disable=SC1090
 source "$conf"
 name="$ADDON_NAME"
@@ -99,6 +103,7 @@ build_mod() {
     local src="${MOD_SRC:-$mod_src}" values=()
     [[ -n "${ADDON_VALUES_DEFAULTS:-}" ]] && values=(--values "$conf_dir/$ADDON_VALUES_DEFAULTS")
     python -I "$root/tools/make-schema.py" --defaults "$gen/settings_defaults.h" "${values[@]}" "$src"
+    [[ -n "${ADDON_WORDS:-}" ]] && python -I "$root/tools/make-words.py" --out "$gen/pill_words.h" "$src" "$conf_dir/$ADDON_WORDS"
     # The libraries Windhawk links, from the mod's @compilerOptions line.
     local libs
     libs=$(sed -n 's#^// @compilerOptions *##p' "$src")
@@ -176,6 +181,7 @@ build_host() {
     # here. Zydis is for the symbol porter (host/port_engine.cpp), which needs only its
     # decoder: the host's own object has a section per function, so the link drops the
     # formatter (~370 KB).
+    # HOST_DEFS is own/drill/host.sh's, for a host that takes the drill for explorer.
     # Built for size (-Os after the shared -O2): nothing in the host runs hot. The Zydis
     # object has _os in its name because c_obj goes by date only and must not reuse one
     # built at -O2.
@@ -183,10 +189,27 @@ build_host() {
     zobj="$(c_obj "$zy/Zydis.c" zydis_host_os -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
         -Os -ffunction-sections -fdata-sections)"
     "$cxx" "${cxxflags[@]}" -Os -Wall -Wextra -municode -mwindows "${static[@]}" "${strip[@]}" \
-        -I"$root/common" -I"$gen" -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD \
+        -I"$root/common" -I"$gen" -I"$zy" -DZYDIS_STATIC_BUILD -DZYCORE_STATIC_BUILD ${HOST_DEFS:-} \
         "$root"/host/*.cpp -x none "$zobj" -Wl,--gc-sections -o "$out/${name}Host.exe" \
         -lpsapi -ladvapi32 -lshell32 -luser32
     echo "built $out/${name}Host.exe"
+}
+
+build_own() {
+    [[ "$ADDON_STAND_IN" == 1 ]] || return 0
+    local f
+    CXX="$cxx" OUT_DIR="$out/own" bash "$root/own/build.sh"
+    CXX="$cxx" OUT_DIR="$out/own" bash "$root/own/build-pages.sh"
+    for f in PillBar PillGuard PillPages; do cp "$out/own/$f.exe" "$out/"; done
+}
+
+build_widget() {
+    case "$ADDON_ID" in
+        brightness|keep-awake|memory-clean)
+            CXX="$cxx" ADDON_CONF="$conf_dir/$(basename "$conf")" OUT_DIR="$out" PILL_ROOT="$root" \
+                bash "$root/own/widget/build.sh"
+            ;;
+    esac
 }
 
 build_bundle() {
@@ -254,10 +277,12 @@ targets=("$@")
 [[ ${#targets[@]} -eq 0 ]] && targets=(all)
 for t in "${targets[@]}"; do
     case "$t" in
-        all) build_runtime; build_mod; build_host; build_bundle ;;
+        all) build_runtime; build_mod; build_host; build_own; build_widget; build_bundle ;;
         runtime) build_runtime ;;
         mod) build_mod ;;
         host) build_host ;;
+        own) build_own ;;
+        widget) build_widget ;;
         bundle) build_bundle ;;
         tests) build_tests ;;
         *) echo "unknown target $t" >&2; exit 2 ;;

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Dew (이슬) window's shadows for an add-on whose window is a XAML flyout over the taskbar.
-// Each add-on keeps what is its own: the shadows' colours for its theme, and the WinEvent
-// callback that hands its DewShade the moves of the flyout's window (DewShade::popup).
+// The window's shadows for an add-on whose window is a XAML flyout over the taskbar. They were
+// made for Bloom's `dew` style, hence the names; each theme passes its own DewForm.
+// Each add-on keeps what is its own: the shadows' form and colours for its style and theme, and
+// the WinEvent callback that hands its DewShade the moves of the flyout's window
+// (DewShade::popup).
 //
 // The shadows are drawn in a window of their own that lies around the flyout's: layered, so
 // only the shadows show, and passed through by the mouse, so a press on a shadow reaches what
@@ -20,6 +22,7 @@
 #include <cmath>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <winrt/Windows.Foundation.h>
@@ -27,27 +30,113 @@
 #include <winrt/Windows.UI.Xaml.Media.h>
 #include <winrt/Windows.UI.Xaml.h>
 
+#include "win_event_hooks.h"
+
 namespace bloom {
 
-// The window's corner, as Bloom's Dew windows have it: the shadows follow its curve.
+// The window's corner where a DewForm gives no other: the shadows follow its curve.
 inline constexpr double kDewWindow = 16;
 
-// The window's shadows, as Bloom's own Dew windows cast theirs: how far down each lies and how
-// far it fades out from there (twice a Gaussian's deviation, as a box-shadow counts it).
+// One shadow, in the terms of a CSS box-shadow and in DIPs: how far down it lies, how far it
+// fades out from there (twice a Gaussian's deviation), and how much its shape is larger than the
+// glass on each side (smaller when below 0).
 struct DewCast {
-    double down, blur;
+    double down, blur, spread = 0;
 };
 inline constexpr DewCast kDewWide{28, 70}, kDewFoot{2, 8};
-// How far the shadows' window reaches past the glass, in the wide one's blurs. At one blur the
-// wide shadow still darkens white by about 3 levels, a straight cut that shows; here it is
+// How far the shadows' window reaches past a shadow's shape, in that shadow's blurs. At one blur
+// the wide shadow still darkens white by about 3 levels, a straight cut that shows; here it is
 // under half a level.
 inline constexpr double kDewReach = 1.35;
 
-// The shadows' colours in a theme (0xAARRGGBB): the wide one under the window and the short one
-// at its foot. Both are drawn in the wide one's colour; the foot's gives its alpha.
+// What casts: the window's corner and its two shadows, the wide one under it and the short one
+// at its foot. A style with one shadow gives it as `wide` and leaves the foot's colour clear.
+struct DewForm {
+    double corner = kDewWindow;
+    DewCast wide = kDewWide, foot = kDewFoot;
+};
+
+// The shadows' colours in a theme (0xAARRGGBB). Both are drawn in the wide one's colour; the
+// foot's gives its alpha. One whose alpha is 0 is not drawn and takes no room.
 struct DewShadows {
     uint32_t wide, foot;
 };
+
+// How many pixels the shadows take past each side of the window, `scale` pixels to a DIP.
+inline RECT ShadeRoom(const DewForm& form, const DewShadows& ink, double scale) {
+    RECT room{};
+    for (auto [cast, colour] : {std::pair{form.wide, ink.wide}, std::pair{form.foot, ink.foot}}) {
+        if (!(colour >> 24)) continue;
+        double reach = cast.blur * kDewReach + cast.spread;
+        LONG side = std::max(std::lround(reach * scale), 0L);
+        room.left = std::max(room.left, side);
+        room.right = std::max(room.right, side);
+        room.top = std::max(room.top, std::lround((reach - cast.down) * scale));
+        room.bottom = std::max(room.bottom, std::lround((reach + cast.down) * scale));
+    }
+    return room;
+}
+
+// Draws the shadows of a window of `width` by `height` pixels, whose glass lies a DIP inside its
+// outline, into `bits`: premultiplied BGRA, the top row first, as large as the window with `room`
+// round it. Clear on the glass. A shadow is the glass's shape blurred: the wide one's corners are
+// lost in its blur, so it is the box's two blurred edges multiplied; the short one keeps the
+// corners, as the blur of the distance to the rounded box. Against a true blur the wide one is
+// within 2 of 255 levels at a corner of 16, and within 5 with a corner of 28 under a blur of 40.
+inline void DrawShade(uint32_t* bits,
+                      LONG width,
+                      LONG height,
+                      const RECT& room,
+                      double scale,
+                      const DewForm& form,
+                      const DewShadows& ink) {
+    SIZE size{width + room.left + room.right, height + room.top + room.bottom};
+    // The glass in the bitmap, as its middle, its half size less the corner, and the corner.
+    double cx = room.left + width / 2.0, cy = room.top + height / 2.0, corner = form.corner * scale;
+    double hx = width / 2.0 - scale - corner, hy = height / 2.0 - scale - corner;
+    // How far a point is outside the glass moved `down`; negative inside it.
+    auto outside = [&](double x, double y, double down) {
+        double qx = std::abs(x - cx) - hx, qy = std::abs(y - cy - down) - hy;
+        return std::hypot(std::max(qx, 0.0), std::max(qy, 0.0)) + std::min(std::max(qx, qy), 0.0) - corner;
+    };
+    // What a blur that fades over `blur` leaves of a shape `beyond` its edge.
+    auto left = [](double beyond, double blur) { return 0.5 * std::erfc(beyond / (blur / 2 * 1.4142135623730951)); };
+    double wideBlur = form.wide.blur * scale, footBlur = form.foot.blur * scale;
+    double wideSpread = form.wide.spread * scale, footSpread = form.foot.spread * scale;
+    // The short shadow is left out past footReach from the glass. There it lies more than
+    // 4.5 of its blurs out from its shape moved down (a distance changes by no more than the
+    // move), where it leaves under half of erfc(6.36), about 1e-19: below 2^-54, which
+    // `1 - foot` rounds to 1 exactly, so every pixel comes out as it would with it.
+    double footReach = 4.5 * footBlur + form.foot.down * scale + footSpread;
+    std::vector<double> across(size.cx), along(size.cy);
+    for (LONG x = 0; x < size.cx; x++)
+        across[x] = left(std::abs(x + 0.5 - cx) - hx - corner - wideSpread, wideBlur) -
+                    left(std::abs(x + 0.5 - cx) + hx + corner + wideSpread, wideBlur);
+    for (LONG y = 0; y < size.cy; y++) {
+        double from = y + 0.5 - cy - form.wide.down * scale;
+        along[y] = left(std::abs(from) - hy - corner - wideSpread, wideBlur) -
+                   left(std::abs(from) + hy + corner + wideSpread, wideBlur);
+    }
+    double wideAlpha = (ink.wide >> 24) / 255.0, footAlpha = (ink.foot >> 24) / 255.0;
+    double red = (ink.wide >> 16 & 0xFF), green = (ink.wide >> 8 & 0xFF), blue = (ink.wide & 0xFF);
+    for (LONG y = 0; y < size.cy; y++) {
+        for (LONG x = 0; x < size.cx; x++) {
+            double beyond = outside(x + 0.5, y + 0.5, 0);
+            double clear = std::clamp(beyond + 0.5, 0.0, 1.0);  // 0 on the glass
+            uint32_t pixel = 0;
+            if (clear > 0) {
+                double wide = wideAlpha > 0 ? wideAlpha * across[x] * along[y] : 0;
+                double foot = 0;
+                if (footAlpha > 0 && beyond <= footReach)
+                    foot = footAlpha * left(outside(x + 0.5, y + 0.5, form.foot.down * scale) - footSpread, footBlur);
+                double a = (1 - (1 - wide) * (1 - foot)) * clear;
+                pixel = uint32_t(a * 255 + 0.5) << 24 | uint32_t(a * red + 0.5) << 16 | uint32_t(a * green + 0.5) << 8 |
+                        uint32_t(a * blue + 0.5);
+            }
+            bits[y * size.cx + x] = pixel;
+        }
+    }
+}
 
 // This thread's XAML popup windows: flyouts and tooltips.
 template <class F>
@@ -122,6 +211,7 @@ struct DewShade {
     winrt::Windows::UI::Xaml::FrameworkElement bubble{nullptr};  // the bubble, until it is found in the flyout's window
     RECT inset{};                                                // then how far in from that window's edges it lies
     DewShadows ink{};
+    DewForm form;
     RECT drawn{};      // the flyout's window as the shadows were last laid around it
     double scale = 1;  // the flyout's pixels to a DIP
     HWINEVENTHOOK moves = nullptr;
@@ -140,11 +230,13 @@ struct DewShade {
 
     // Once the flyout holding `content` has opened from `bar`. `moved` is the add-on's WinEvent
     // callback, `queue` the thread's, which times the fade (without one the shadows show at once).
+    // `shape` is the window's corner and shadows in its style, `of` their colours.
     void Show(const winrt::Windows::UI::Xaml::FrameworkElement& content,
               HWND bar,
               DewShadows of,
               WINEVENTPROC moved,
-              const winrt::Windows::System::DispatcherQueue& queue) {
+              const winrt::Windows::System::DispatcherQueue& queue,
+              const DewForm& shape = {}) {
         Drop();
         popup = PopupWindowOf(content);
         if (!popup) {
@@ -159,14 +251,15 @@ struct DewShade {
             return;
         }
         ink = of;
+        form = shape;
         bubble = content;
         taskbar = bar;
         try {
             if (auto root = content.XamlRoot()) scale = root.RasterizationScale();
         } catch (...) {
         }
-        moves = SetWinEventHook(EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, moved, GetCurrentProcessId(),
-                                GetCurrentThreadId(), WINEVENT_OUTOFCONTEXT);
+        moves = events::Watch(EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, moved, GetCurrentProcessId(),
+                              GetCurrentThreadId());
         shownAt = GetTickCount64();
         if (queue) {
             fade = queue.CreateTimer();
@@ -202,7 +295,7 @@ struct DewShade {
         if (fade) fade.Stop();
         fadeTick.revoke();
         fade = nullptr;
-        if (moves) UnhookWinEvent(moves);
+        events::Drop(moves);
         if (window) DestroyWindow(window);
         moves = nullptr;
         window = popup = taskbar = nullptr;
@@ -222,17 +315,11 @@ private:
         if (done >= 1 && fade) fade.Stop();
     }
 
-    // Both shadows of the bubble at `r` on the screen, whose glass lies a DIP inside its dark
-    // line. A shadow is the glass's shape blurred: the wide one's corners are lost in its blur,
-    // so it is the box's two blurred edges multiplied; the short one keeps the corners, as the
-    // blur of the distance to the rounded box.
+    // The shadows of the bubble at `r` on the screen (DrawShade), laid around it.
     void Draw(const RECT& r) {
         LONG width = r.right - r.left, height = r.bottom - r.top;
-        // Their reach on each side: kDewReach of the wide one's blur, and no further than the
-        // monitor's edge, so they do not lie on the next monitor.
-        double reach = kDewWide.blur * kDewReach;
-        RECT room{std::lround(reach * scale), std::lround((reach - kDewWide.down) * scale), std::lround(reach * scale),
-                  std::lround((reach + kDewWide.down) * scale)};
+        // No further than the monitor's edge, so they do not lie on the next monitor.
+        RECT room = ShadeRoom(form, ink, scale);
         MONITORINFO mi{sizeof(mi)};
         if (GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mi)) {
             room.left = std::clamp(r.left - mi.rcMonitor.left, 0L, room.left);
@@ -246,53 +333,7 @@ private:
         void* memory = nullptr;
         HBITMAP bitmap = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &memory, nullptr, 0);
         if (!bitmap) return;
-        auto* bits = static_cast<uint32_t*>(memory);
-
-        // The glass in the bitmap, as its middle, its half size less the corner, and the corner.
-        double cx = room.left + width / 2.0, cy = room.top + height / 2.0, corner = kDewWindow * scale;
-        double hx = width / 2.0 - scale - corner, hy = height / 2.0 - scale - corner;
-        // How far a point is outside the glass moved `down`; negative inside it.
-        auto outside = [&](double x, double y, double down) {
-            double qx = std::abs(x - cx) - hx, qy = std::abs(y - cy - down) - hy;
-            return std::hypot(std::max(qx, 0.0), std::max(qy, 0.0)) + std::min(std::max(qx, qy), 0.0) - corner;
-        };
-        // What a blur that fades over `blur` leaves of a shape `beyond` its edge.
-        auto left = [](double beyond, double blur) {
-            return 0.5 * std::erfc(beyond / (blur / 2 * 1.4142135623730951));
-        };
-        double wideBlur = kDewWide.blur * scale, footBlur = kDewFoot.blur * scale;
-        // The short shadow is left out past footReach from the glass. There it lies more than
-        // 4.5 of its blurs out from the glass moved down (a distance changes by no more than the
-        // move), where it leaves under half of erfc(6.36), about 1e-19: below 2^-54, which
-        // `1 - foot` rounds to 1 exactly, so every pixel comes out as it would with it.
-        double footReach = 4.5 * footBlur + kDewFoot.down * scale;
-        std::vector<double> across(size.cx), along(size.cy);
-        for (LONG x = 0; x < size.cx; x++)
-            across[x] = left(std::abs(x + 0.5 - cx) - hx - corner, wideBlur) -
-                        left(std::abs(x + 0.5 - cx) + hx + corner, wideBlur);
-        for (LONG y = 0; y < size.cy; y++) {
-            double from = y + 0.5 - cy - kDewWide.down * scale;
-            along[y] = left(std::abs(from) - hy - corner, wideBlur) - left(std::abs(from) + hy + corner, wideBlur);
-        }
-        double wideAlpha = (ink.wide >> 24) / 255.0, footAlpha = (ink.foot >> 24) / 255.0;
-        double red = (ink.wide >> 16 & 0xFF), green = (ink.wide >> 8 & 0xFF), blue = (ink.wide & 0xFF);
-        for (LONG y = 0; y < size.cy; y++) {
-            for (LONG x = 0; x < size.cx; x++) {
-                double beyond = outside(x + 0.5, y + 0.5, 0);
-                double clear = std::clamp(beyond + 0.5, 0.0, 1.0);  // 0 on the glass
-                uint32_t pixel = 0;
-                if (clear > 0) {
-                    double wide = wideAlpha * across[x] * along[y];
-                    double foot = 0;
-                    if (beyond <= footReach)
-                        foot = footAlpha * left(outside(x + 0.5, y + 0.5, kDewFoot.down * scale), footBlur);
-                    double a = (1 - (1 - wide) * (1 - foot)) * clear;
-                    pixel = uint32_t(a * 255 + 0.5) << 24 | uint32_t(a * red + 0.5) << 16 |
-                            uint32_t(a * green + 0.5) << 8 | uint32_t(a * blue + 0.5);
-                }
-                bits[y * size.cx + x] = pixel;
-            }
-        }
+        DrawShade(static_cast<uint32_t*>(memory), width, height, room, scale, form, ink);
 
         HDC dc = CreateCompatibleDC(nullptr);
         HGDIOBJ old = SelectObject(dc, bitmap);

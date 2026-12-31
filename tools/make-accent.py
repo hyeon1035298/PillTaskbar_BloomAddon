@@ -83,6 +83,7 @@ inline constexpr AccentPair kDefaultAccent = kAccentPresets[0].pair;
 inline constexpr wchar_t kSettingsAccent[] = L"accent";
 inline constexpr wchar_t kSettingsAccentCustom[] = L"accentCustom";
 inline constexpr wchar_t kCustomAccentKey[] = L"custom";
+inline constexpr wchar_t kSettingsSee[] = L"glassTransparency";  // a number; bloom::GlassAt takes it
 
 // HSL in the same steps as Bloom's Hsl.From and Hsl.To (Palette.cs), so a lifted colour matches Bloom's to the byte.
 inline void ToHsl(uint32_t argb, double& h, double& s, double& l) {{
