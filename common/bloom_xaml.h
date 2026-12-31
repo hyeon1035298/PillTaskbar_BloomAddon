@@ -1212,7 +1212,8 @@ inline wuxc::Grid Head(const Look& look,
 // ---- buttons --------------------------------------------------------------------------------------------------------
 
 // kMain: the one button a window is for, in the accent. kPlain: any other. kPiece: any other on the bare panel. kGhost:
-// only words or an icon until the pointer is on it. kDanger: ends or deletes something.
+// only words or an icon until the pointer is on it. kDanger: ends or deletes something, a plain one in red words, so
+// that the eye does not go to it first.
 enum class Kind { kMain, kPlain, kPiece, kGhost, kDanger };
 
 // What a button that cannot be pressed now is dimmed to.
@@ -1260,8 +1261,7 @@ inline Button MakeButton(Handlers& keep,
             fills.over = Flat(look.plane1), ink = look.dim;
             break;
         case Kind::kDanger:
-            surface.fill = Flat(look.dangerFill), fills.over = Flat(Mix(kDarkInk, look.dangerFill, 0.12));
-            fills.down = Flat(Mix(kDarkInk, look.dangerFill, 0.2)), ink = look.dangerInk;
+            surface = look.control, fills.over = look.controlOver, ink = DangerWords(look);
             break;
     }
     fills.rest = surface.fill;
@@ -1281,8 +1281,7 @@ inline Button MakeButton(Handlers& keep,
         b.content.Children().Append(b.glyph);
     }
     if (!icon) {
-        bool strong = kind == Kind::kMain || kind == Kind::kDanger;
-        b.label = Text(label, high ? look.type.name.size : look.type.key.size, ink, strong ? 600 : 400);
+        b.label = Text(label, high ? look.type.name.size : look.type.key.size, ink, kind == Kind::kMain ? 600 : 400);
         b.content.Children().Append(b.label);
     }
     wuxc::Grid all;

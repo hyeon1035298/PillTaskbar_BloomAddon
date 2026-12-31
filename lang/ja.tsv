@@ -132,7 +132,9 @@ Connect an AI account in Bloom to see it here	Bloom で AI アカウントを連
 Left this week	週間の残り
 No usage yet	使用量はまだありません
 Message	メッセージを入力
+Open folder	フォルダーを開く
 Read-only	読み取り専用
+Sign In Again	再ログイン
 Use Windows pinned apps	Windows のピン留めアプリを使用
 Write your own	自由入力
 No usage limits yet	取得した上限はありません
@@ -187,7 +189,6 @@ Session ID	セッション ID
 Sessions	セッション
 Setting model and effort…	モデルとエフォートを設定中…
 Setting model, effort, and permissions…	モデル、エフォート、権限を設定中…
-Show in Explorer	エクスプローラーで表示
 Show on taskbar	タスクバーに表示
 Sign in required	ログインが必要
 Signed out. Could not fetch usage	ログアウトされているため使用量を取得できませんでした

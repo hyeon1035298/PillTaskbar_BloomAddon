@@ -132,7 +132,9 @@ Connect an AI account in Bloom to see it here	在 Bloom 中连接 AI 账户后�
 Left this week	本周剩余
 No usage yet	暂无用量
 Message	输入消息
+Open folder	打开文件夹
 Read-only	只读
+Sign In Again	重新登录
 Use Windows pinned apps	使用 Windows 固定应用
 Write your own	自定义输入
 No usage limits yet	暂无限额数据
@@ -187,7 +189,6 @@ Session ID	会话 ID
 Sessions	会话
 Setting model and effort…	正在设置模型和思考强度…
 Setting model, effort, and permissions…	正在设置模型、思考强度和权限…
-Show in Explorer	在资源管理器中显示
 Show on taskbar	在任务栏显示
 Sign in required	需要登录
 Signed out. Could not fetch usage	登录已失效，无法获取用量

@@ -28587,9 +28587,10 @@ std::wstring Status(usage::Model const& m, usage::Account const& a, int64_t now)
 
 void LetGo();
 
-Controls::Button Connect() {
+// Opens the accounts in Bloom's settings. `again`: for an account whose sign-in has ended.
+Controls::Button Connect(bool again = false) {
     return ui::MakeButton(folders::g_popup->detailHandlers, L(), Tones(), ui::Kind::kPlain, L"",
-                          Tr(L"계정 연결", L"Connect account"),
+                          again ? Tr(L"다시 로그인", L"Sign In Again") : Tr(L"계정 연결", L"Connect account"),
                           [] {
                               core::Post([] {
                                   core::Guard(L"Usage accounts", [] {
@@ -28709,7 +28710,7 @@ FrameworkElement AccountCard(usage::Model const& m, usage::Account const& a,
                                        : Status(m, a, now);
         auto issue = Text(message, kSmallSize, C().warn.word);
         issue.TextWrapping(TextWrapping::Wrap);
-        stack.Children().Append(a.signedOut || !main ? Line(issue, Connect()) : Line(issue, nullptr));
+        stack.Children().Append(a.signedOut || !main ? Line(issue, Connect(a.signedOut)) : Line(issue, nullptr));
     } else {
         std::wstring reset;
         if (!Weekly(*main)) reset = LimitName(*main);
@@ -29233,7 +29234,7 @@ FrameworkElement Details(ai_sessions::Row const& r, std::wstring const& key, int
             Action(L"resume|" + key, L"\xE8C8", Tr(L"재개 명령 복사", L"Copy resume command"), now));
     }
     if (!r.projectPath.empty()) {
-        actions.Children().Append(Action(L"open|" + key, L"\xE838", Tr(L"탐색기에서 보기", L"Show in Explorer"), now));
+        actions.Children().Append(Action(L"open|" + key, L"\xE838", Tr(L"폴더 열기", L"Open folder"), now));
     }
     if (actions.Children().Size()) {
         panel.Children().Append(actions);

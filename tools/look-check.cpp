@@ -238,7 +238,10 @@ void CheckWords(const Look& look) {
     Reads(look, "dim", look.dim, "cap", Flat(look.cap), least.words);
     for (auto& [name, plane] : {std::pair{"tileOn", look.tileOn}, std::pair{"tileOnHover", look.tileOnHover}})
         Reads(look, "text", look.text, name, Flat(plane), least.text);
-    Check(Contrast(look.dangerInk, look.dangerFill) >= kWordContrast, "%s: words on dangerFill", NameOf(look).c_str());
+    for (auto& [name, plane] : {std::pair{"control", look.control.fill}, std::pair{"controlOver", look.controlOver}})
+        Reads(look, "the red words", DangerWords(look), name, plane, least.words);
+    Check(Contrast(look.dangerInk, look.dangerFill) >= kWordContrast, "%s: the mark on dangerFill",
+          NameOf(look).c_str());
     // steps that lie on each other have to be told apart
     auto on = [&](uint32_t ink) { return LeastContrast(ink, look, {}, Where(look, On::kRegion)); };
     Check(on(look.text) > on(look.dim) && on(look.dim) > on(look.faint), "%s: text, dim and faint are out of order",

@@ -246,7 +246,7 @@ struct Look {
     uint32_t text, dim, faint, quiet;  // `quiet` is the faint one of the bare panel
     Hue ok, warn, danger;
     Hue claude, gpt, gemini;
-    uint32_t dangerFill, dangerInk;  // a button that ends or deletes something, and the words on it
+    uint32_t dangerFill, dangerInk;  // under the pointer on what closes a window, and the mark on it
 
     uint32_t line;   // between rows
     uint32_t track;  // the empty part of a level bar, a ring or a slider
@@ -869,6 +869,11 @@ inline uint32_t Readable(uint32_t ink,
     bool lighter = LeastContrast(kOffWhite, look, plane, on) > LeastContrast(kDarkInk, look, plane, on);
     return look_impl::Moved(ink, lighter, look_impl::kStep,
                             [&](uint32_t c) { return LeastContrast(c, look, plane, on) >= least + look_impl::kSpare; });
+}
+
+// The red words on a plain button, with the pointer on it or not.
+inline uint32_t DangerWords(const Look& look) {
+    return Readable(Readable(look.danger.word, look, look.control.fill), look, look.controlOver);
 }
 
 // Bloom's 유리 투명도 ("glassTransparency" in its settings.json): its range, what the looks are made for, and how far
