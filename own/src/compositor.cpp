@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "compositor.h"
 
-#include <dispatcherqueue.h>
 #include <dwmapi.h>
 
 #include <winrt/Windows.System.h>
+
+// CoreMessaging's CreateDispatcherQueueController, declared here: <dispatcherqueue.h> brings in windows.system.h, which
+// llvm-mingw's headers fail to compile.
+enum DISPATCHERQUEUE_THREAD_APARTMENTTYPE { DQTAT_COM_NONE = 0, DQTAT_COM_ASTA = 1, DQTAT_COM_STA = 2 };
+enum DISPATCHERQUEUE_THREAD_TYPE { DQTYPE_THREAD_DEDICATED = 1, DQTYPE_THREAD_CURRENT = 2 };
+struct DispatcherQueueOptions {
+    DWORD dwSize;
+    DISPATCHERQUEUE_THREAD_TYPE threadType;
+    DISPATCHERQUEUE_THREAD_APARTMENTTYPE apartmentType;
+};
+extern "C" HRESULT WINAPI CreateDispatcherQueueController(DispatcherQueueOptions options, void** controller);
 
 // windows.ui.composition.interop.h of the Windows SDK, of which llvm-mingw has only a part.
 #undef INTERFACE
@@ -30,8 +40,7 @@ wuc::Compositor& TheCompositor() {
     if (!compositor) {
         winrt::init_apartment(winrt::apartment_type::single_threaded);
         DispatcherQueueOptions options{sizeof(options), DQTYPE_THREAD_CURRENT, DQTAT_COM_NONE};
-        winrt::check_hresult(CreateDispatcherQueueController(
-            options, reinterpret_cast<ABI::Windows::System::IDispatcherQueueController**>(winrt::put_abi(queue))));
+        winrt::check_hresult(CreateDispatcherQueueController(options, winrt::put_abi(queue)));
         compositor = wuc::Compositor();
     }
     return compositor;

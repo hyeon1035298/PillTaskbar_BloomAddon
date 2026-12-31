@@ -44,11 +44,12 @@ jobs:
           echo "CXX=$(cygpath -u "$RUNNER_TEMP")/llvm-mingw/${name}/bin/clang++.exe" >> "$GITHUB_ENV"
 
       # llvm-mingw has no C++/WinRT headers: the SDK's cppwinrt.exe writes them from the SDK's
-      # metadata, and tools/build-addon.sh takes them from CPPWINRT_INCLUDE.
+      # metadata, and tools/build-addon.sh takes them from CPPWINRT_INCLUDE. The + adds the desktop
+      # extension, which has the XAML island (DesktopWindowXamlSource).
       - name: C++/WinRT headers
         run: |
           sdk="/c/Program Files (x86)/Windows Kits/10"
-          "$sdk/bin/${WINDOWS_SDK_VERSION}/x64/cppwinrt.exe" -in "$WINDOWS_SDK_VERSION" \
+          "$sdk/bin/${WINDOWS_SDK_VERSION}/x64/cppwinrt.exe" -in "${WINDOWS_SDK_VERSION}+" \
             -out "$(cygpath -w "$RUNNER_TEMP/winrt-headers")"
           grep -m1 CPPWINRT_VERSION "$RUNNER_TEMP/winrt-headers/winrt/base.h"
           echo "CPPWINRT_INCLUDE=$(cygpath -u "$RUNNER_TEMP")/winrt-headers" >> "$GITHUB_ENV"
