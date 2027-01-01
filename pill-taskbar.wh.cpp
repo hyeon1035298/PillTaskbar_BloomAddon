@@ -25585,17 +25585,19 @@ void FindClaudeSettings() {
     g_claudeSettings = std::move(next);
 }
 
-// A model's window in Claude Code: 1M for the current ones (the Claude API's
-// model table), 200k for older; 0 for a model not Claude's.
+// A model's window in Claude Code: 200k for the older ones (the Claude API's
+// model table; "-4-2" is where the first 4s have their date), 1M for every
+// other, those still to come too; 0 for a model not Claude's.
 int ModelWindow(std::wstring const& model) {
-    static constexpr std::wstring_view kMillion[] = {
-        L"claude-fable-5",  L"claude-mythos-5", L"claude-opus-5",   L"claude-sonnet-5", L"claude-haiku-5",
-        L"claude-opus-4-6", L"claude-opus-4-7", L"claude-opus-4-8", L"claude-sonnet-4-6"};
+    static constexpr std::wstring_view kOlder[] = {L"claude-2",          L"claude-3",          L"claude-instant",
+                                                   L"claude-opus-4-0",   L"claude-opus-4-1",   L"claude-opus-4-2",
+                                                   L"claude-opus-4-5",   L"claude-sonnet-4-0", L"claude-sonnet-4-2",
+                                                   L"claude-sonnet-4-5", L"claude-haiku-4-5"};
     if (!model.starts_with(L"claude-")) {
         return 0;
     }
-    bool million = std::ranges::any_of(kMillion, [&](auto prefix) { return model.starts_with(prefix); });
-    return million ? 1000000 : 200000;
+    bool older = std::ranges::any_of(kOlder, [&](auto prefix) { return model.starts_with(prefix); });
+    return older ? 200000 : 1000000;
 }
 
 int ClaudeWindow(Log const& g) {
@@ -26550,10 +26552,50 @@ Result ReadResult(std::wstring const& path, Source source, std::wstring const& i
     return r;
 }
 
-// ---- Codex's models (worker) ------------------------------------------------------------
+// ---- the apps' models (worker) ----------------------------------------------------------
+
+// A list of models kept as JSON by the program it is of; null without one.
+wdj::JsonObject ModelFile(std::wstring const& path) {
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data) || data.nFileSizeHigh ||
+        data.nFileSizeLow > 4 * 1024 * 1024) {
+        return nullptr;
+    }
+    winrt::file_handle file{CreateFileW(path.c_str(), GENERIC_READ,
+                                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    std::string bytes;
+    wdj::JsonObject root{nullptr};
+    if (!file || !ReadAt(file.get(), 0, data.nFileSizeLow, bytes) || !wdj::JsonObject::TryParse(Widen(bytes), root)) {
+        return nullptr;
+    }
+    return root;
+}
+
+// The ids of Claude's models as Bloom keeps them by account (claude-models.json):
+// those of this PC's own sign-in, else another's. Empty without Bloom.
+std::vector<std::wstring> ClaudeModels() {
+    std::vector<std::wstring> out;
+    std::wstring local = Env(L"LOCALAPPDATA");
+    auto root = local.empty() ? nullptr : ModelFile(local + L"\\Bloom\\claude-models.json");
+    if (!root) return out;
+    auto take = [&](PCWSTR account) {
+        for (auto const& m : Objects(root, account)) {
+            std::wstring id = Str(m, L"resolved");
+            id = Label(id.substr(0, id.find(L'[')));  // less "[1m]"
+            if (id.starts_with(L"claude-") && std::ranges::find(out, id) == out.end()) out.push_back(id);
+        }
+        return !out.empty();
+    };
+    if (take(L"claude")) return out;
+    for (auto const& other : root) {
+        if (take(other.Key().c_str())) break;
+    }
+    return out;
+}
+
 // The models the Codex app lists and each one's reasoning levels, from the
 // cache Codex keeps of them (models_cache.json in its home).
-
 struct CodexModel {
     std::wstring slug, name, standard;
     std::vector<std::wstring> efforts;
@@ -26562,21 +26604,8 @@ struct CodexModel {
 std::vector<CodexModel> CodexModels() {
     std::vector<CodexModel> out;
     std::wstring home = CodexHome();
-    if (home.empty()) return out;
-    std::wstring path = home + L"\\models_cache.json";
-    WIN32_FILE_ATTRIBUTE_DATA data;
-    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data) || data.nFileSizeHigh ||
-        data.nFileSizeLow > 4 * 1024 * 1024) {
-        return out;
-    }
-    winrt::file_handle file{CreateFileW(path.c_str(), GENERIC_READ,
-                                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    std::string bytes;
-    wdj::JsonObject root{nullptr};
-    if (!file || !ReadAt(file.get(), 0, data.nFileSizeLow, bytes) || !wdj::JsonObject::TryParse(Widen(bytes), root)) {
-        return out;
-    }
+    auto root = home.empty() ? nullptr : ModelFile(home + L"\\models_cache.json");
+    if (!root) return out;
     std::vector<std::pair<double, CodexModel>> listed;
     for (auto const& m : Objects(root, L"models")) {
         if (Str(m, L"visibility") != L"list") continue;
@@ -27998,6 +28027,7 @@ struct Chat {
     std::unordered_set<std::wstring> openTools;
     std::unordered_map<std::wstring, std::shared_ptr<const ai_sessions::Result>> outputs;
     std::shared_ptr<const std::vector<ai_sessions::CodexModel>> codexModels;
+    std::vector<std::wstring> claudeModels;  // ids; empty until read, or without Bloom's list
     std::wstring menu;  // the open popover: model, mode, folder
     std::wstring status;
     int tone = 0;  // the status: 0 plain, 1 done, 2 wrong
@@ -29816,14 +29846,10 @@ struct Option {
     app_drive::Labels app;          // as the app's menus name it
 };
 
-std::vector<Option> const& ClaudeModels() {
-    [[clang::no_destroy]] static const std::vector<Option> k{
-        {L"claude-opus-5-6", L"Opus 5.6", L"", {L"Opus 5.6"}},
-        {L"claude-fable-5-2", L"Fable 5.2", L"", {L"Fable 5.2"}},
-        {L"claude-sonnet-5-6", L"Sonnet 5.6", L"", {L"Sonnet 5.6"}},
-        {L"claude-haiku-5-5", L"Haiku 5.5", L"", {L"Haiku 5.5"}},
-    };
-    return k;
+// The ids in the model menu: Bloom's list, else those of this version's time.
+std::vector<std::wstring> ClaudeModels(Chat const& c) {
+    if (!c.claudeModels.empty()) return c.claudeModels;
+    return {L"claude-opus-5-6", L"claude-fable-5-2", L"claude-sonnet-5-6", L"claude-haiku-5-5"};
 }
 
 // Claude Code's levels; Codex's by its models' ids, ultra among them.
@@ -29893,19 +29919,9 @@ Option const* FindOption(std::vector<Option> const& list, std::wstring const& id
     return it == list.end() ? nullptr : &*it;
 }
 
-// "Opus 5.5" for claude-opus-5-5, also for one not listed; Codex's by its cache.
-std::wstring ModelLabel(Chat const& c) {
-    if (c.model.empty()) return Tr(L"앱 기본값", L"App default");
-    if (c.codex) {
-        if (c.codexModels) {
-            for (auto const& m : *c.codexModels) {
-                if (m.slug == c.model) return m.name;
-            }
-        }
-        return c.model;
-    }
-    if (auto const* o = FindOption(ClaudeModels(), c.model)) return o->label;
-    std::wstring id = c.model.substr(0, c.model.find(L'['));
+// "Opus 5.5" for claude-opus-5-5, as the app's own menu names it.
+std::wstring ClaudeName(std::wstring const& model) {
+    std::wstring id = model.substr(0, model.find(L'['));
     if (!id.starts_with(L"claude-")) return id;
     std::vector<std::wstring> parts;
     for (size_t at = 7; at <= id.size();) {
@@ -29922,6 +29938,18 @@ std::wstring ModelLabel(Chat const& c) {
         out += (i == 0 ? L"" : i == 1 ? L" " : L".") + part;
     }
     return out;
+}
+
+// The model's name; Codex's by its cache.
+std::wstring ModelLabel(Chat const& c) {
+    if (c.model.empty()) return Tr(L"앱 기본값", L"App default");
+    if (!c.codex) return ClaudeName(c.model);
+    if (c.codexModels) {
+        for (auto const& m : *c.codexModels) {
+            if (m.slug == c.model) return m.name;
+        }
+    }
+    return c.model;
 }
 
 // The levels the chat's model offers, in order.
@@ -31443,7 +31471,7 @@ ui::Menu DrawModelMenu() {
     std::vector<ui::MenuItem> choices{ui::MenuCaption(Tr(L"모델", L"Model"))};
     std::vector<std::pair<std::wstring, std::wstring>> models;  // id, label
     if (!c.codex) {
-        for (auto const& m : ClaudeModels()) models.push_back({m.id, m.label});
+        for (auto const& id : ClaudeModels(c)) models.push_back({id, ClaudeName(id)});
     } else if (c.codexModels) {
         for (auto const& m : *c.codexModels) models.push_back({m.slug, m.name});
     }
@@ -31539,6 +31567,7 @@ std::wstring PopoverShows() {
     auto add = [&](std::wstring_view part) { all.append(1, L'\n').append(part); };
     add(std::to_wstring(c.fresh) + std::to_wstring(c.codex) + std::to_wstring(c.ultracode));
     for (auto const* part : {&c.model, &c.effort, &c.mode, &c.folder}) add(*part);
+    for (auto const& id : c.claudeModels) add(id);
     if (c.codexModels) {
         for (auto const& m : *c.codexModels) add(m.slug);
     }
@@ -31814,20 +31843,29 @@ void ForgetChat() {
     });
 }
 
-void LoadCodexModels() {
+// The models of the chat's app, for its menu.
+void LoadModels() {
     auto& c = *g_open->chat;
-    if (c.codexModels) return;
-    folders::StartJob([generation = c.generation] {
-        std::shared_ptr<const std::vector<ai_sessions::CodexModel>> models;
+    if (c.codex ? bool(c.codexModels) : !c.claudeModels.empty()) return;
+    folders::StartJob([codex = c.codex, generation = c.generation] {
+        std::shared_ptr<const std::vector<ai_sessions::CodexModel>> gpt;
+        std::vector<std::wstring> claude;
         try {
-            models = std::make_shared<const std::vector<ai_sessions::CodexModel>>(ai_sessions::CodexModels());
+            if (codex)
+                gpt = std::make_shared<const std::vector<ai_sessions::CodexModel>>(ai_sessions::CodexModels());
+            else
+                claude = ai_sessions::ClaudeModels();
         } catch (...) {
             return;
         }
-        core::Post([models, generation] {
+        core::Post([codex, gpt, claude, generation] {
             core::Guard(L"Usage chat models", [&] {
                 if (!Ours() || !g_open->chat || g_open->chat->generation != generation) return;
-                g_open->chat->codexModels = models;
+                auto& c = *g_open->chat;
+                if (codex)
+                    c.codexModels = gpt;
+                else
+                    c.claudeModels = claude;
                 RenderChat(false);
             });
         });
@@ -31920,8 +31958,7 @@ app_drive::Labels LabelsOf(Chat const& c, app_drive::Change what, std::wstring c
             named.model = value;
             return {ModelLabel(named), value};
         }
-        auto const* o = FindOption(ClaudeModels(), value);
-        return o ? o->app : app_drive::Labels{value};
+        return {ClaudeName(value)};
     }
     if (what == app_drive::Change::kEffort) {
         auto efforts = EffortsOf(c);
@@ -32806,7 +32843,7 @@ void OpenChat(ai_sessions::Row const* r) {
     KeepDraft(o);
     o.chat = std::move(c);
     RestoreDraft(o);
-    if (o.chat->codex) LoadCodexModels();
+    LoadModels();
     if (!o.chat->t3Id.empty()) {
         o.chat->t3Hold = t3_link::Want();
         if (o.chat->sending) ArmT3Timer();
@@ -32860,7 +32897,7 @@ void ChatAct(std::wstring const& tag) {
         c.effort.clear();
         c.mode.clear();
         c.ultracode = -1;
-        if (c.codex) LoadCodexModels();
+        LoadModels();
     } else if (what == L"model") {
         PickIn(app_drive::Change::kModel, value);
     } else if (what == L"effort") {
