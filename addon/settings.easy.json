@@ -472,11 +472,11 @@
       "about": ""
     },
     "usage.gapBefore": {
-      "name": { "ko": "앱과 사용량 사이", "en": "Spacing between apps and usage", "ja": "アプリと使用量の間隔", "zh": "应用与用量间距" },
+      "name": { "ko": "앱과 사용량 사이 간격", "en": "Spacing between apps and usage", "ja": "アプリと使用量の間隔", "zh": "应用与用量间距" },
       "about": ""
     },
     "usage.gapAfter": {
-      "name": { "ko": "사용량과 트레이 사이", "en": "Spacing between usage and tray", "ja": "使用量とトレイの間隔", "zh": "用量与托盘间距" },
+      "name": { "ko": "사용량과 트레이 사이 간격", "en": "Spacing between usage and tray", "ja": "使用量とトレイの間隔", "zh": "用量与托盘间距" },
       "about": ""
     },
     "usage.sessions": {
