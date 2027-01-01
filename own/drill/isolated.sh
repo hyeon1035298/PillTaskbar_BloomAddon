@@ -76,5 +76,6 @@ cp "$out/PillDrillChild.exe" "$out/PillBar.exe"
 "$cxx" "${flags[@]}" -municode "$here/folder_book_check.cpp" \
     "$out"/obj/{folder_book,folder_view,folder_mail,local_group,canvas,pins,host-json,host-util}.o \
     -o "$out/verify-folder-book.exe" "${libs[@]}"
+"$cxx" "${flags[@]}" "$here/beside_clock_check.cpp" -o "$out/verify-beside-clock.exe" "${libs[@]}" -ladvapi32
 OUT_DIR="$out" bash "$root/own/build-pages.sh"
 printf 'Built %s/drill.exe, PillDrillChild.exe, PillPages.exe and isolated checks (not run).\n' "$out"

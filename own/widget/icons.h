@@ -5,6 +5,7 @@
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
 
+#include "beside_clock.h"
 #include "popups.h"
 #include "widget_pixels.h"
 
@@ -20,6 +21,7 @@ struct Icon {
     HICON image = nullptr;
     std::wstring tip;
     bool added = false;
+    int looks = 10;  // for Windows' entry of this icon, a second apart
 
     NOTIFYICONDATAW Data() const {
         NOTIFYICONDATAW n{sizeof(n)};
@@ -100,7 +102,7 @@ struct Icons {
     std::array<Icon, 2> slots{{{kFirstIcon}, {kFirstIcon + 1}}};
     unsigned painted = 0;
     bool busy = false, closing = false;
-    ULONGLONG retry = 0;
+    ULONGLONG retry = 0, look = 0;
 
     static size_t Count() {
 #ifdef BLOOM_WIDGET_MEMORY
@@ -189,6 +191,22 @@ struct Icons {
             for (size_t i = 0; i < Count(); ++i)
                 if (!slots[i].added && !slots[i].Publish()) retry = GetTickCount64() + 1000;
         }
+    }
+
+    bool Settling() const {
+        return std::ranges::any_of(slots, [](const Icon& icon) { return icon.added && icon.looks; });
+    }
+
+    // Windows 10 keeps no such entries, and one that never comes is given up on.
+    void Settle(const std::wstring& program) {
+        if (!Settling() || GetTickCount64() < look) return;
+        look = GetTickCount64() + 1000;
+        HKEY choices = nullptr;
+        RegOpenKeyExW(HKEY_CURRENT_USER, kIconChoices, 0, KEY_READ | KEY_SET_VALUE, &choices);
+        for (auto& icon : slots)
+            if (icon.added && icon.looks)
+                icon.looks = !choices || ShowBesideClock(choices, program, icon.id) ? 0 : icon.looks - 1;
+        if (choices) RegCloseKey(choices);
     }
 
     void Stop() {

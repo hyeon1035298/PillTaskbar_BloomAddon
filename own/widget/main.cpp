@@ -104,6 +104,7 @@ struct Wheel {
 struct App {
     Island island;
     Icons icons;
+    const std::wstring program = ImagePath(GetCurrentProcess());
     UINT created = RegisterWindowMessageW(L"TaskbarCreated");
 #ifdef BLOOM_WIDGET_BRIGHTNESS
     Wheel wheel;
@@ -221,7 +222,7 @@ struct App {
             if (look.handle != INVALID_HANDLE_VALUE) waits[count++] = look.handle;
             ULONGLONG now = GetTickCount64();
             DWORD delay = now < poll ? DWORD(poll - now) : 0;
-            if (!ready || !icons.Ready()) delay = std::min<DWORD>(delay, 250);
+            if (!ready || !icons.Ready() || icons.Settling()) delay = std::min<DWORD>(delay, 250);
             DWORD result = MsgWaitForMultipleObjectsEx(count, waits, delay, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             if (result == WAIT_FAILED) return 1;
             if (result == WAIT_OBJECT_0) return 0;
@@ -248,6 +249,7 @@ struct App {
             if (ready && !EngineReady()) return 1;
             if (!g_widgets.front()->root.IsLoaded()) continue;
             icons.Update();
+            icons.Settle(program);
             if (!ready && !closing && icons.Ready() && EngineReady()) {
                 if (WaitForSingleObject(owner, 0) != WAIT_TIMEOUT) return 0;
                 if (!SetPropW(window, kReady, HANDLE(1))) return 1;

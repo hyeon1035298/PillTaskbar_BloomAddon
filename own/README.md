@@ -44,9 +44,10 @@ drill.exe <existing-scratch-folder> all --no-launch
 verify-pins.exe <new-folder-that-does-not-exist>
 verify-folders.exe
 verify-fetch.exe
+verify-beside-clock.exe
 ```
 
-The first test uses a stand-in for the shell. The last test starts copies of itself that return synthetic app records or stall mid-reply. It does not query the user's pinned apps.
+The first test uses a stand-in for the shell. `verify-fetch.exe` starts copies of itself that return synthetic app records or stall mid-reply. It does not query the user's pinned apps. `verify-beside-clock.exe` checks where the small add-ons' icons go on Windows' own taskbar, with a registry key of its own in place of Windows' list.
 
 On the active desktop, startup, `--stop`, and `--unveil` require `--live`. `--stop` asks the standalone bar to exit. `--unveil` recovers the Windows taskbar only after its owner is gone. It cannot take it away from a running bar.
 
