@@ -437,7 +437,7 @@ Bloom이 `values.json`을 바꾸면 런타임이 데이터 폴더를 `ReadDirect
 | 선택지 | `name`, `picture`(선택지 그림, 72 × 44. 선택지 4개 이하에 모두 그림이 있으면 그림으로 고름) |
 
 - 글은 스키마의 다른 글과 같이 `{"ko","en","ja","zh"}`.
-- Bloom 1.20.0부터 줄에는 `name`만 보이고 `about`은 포인터를 올리면 나온다(찾기에는 늘 걸린다). 그래서 `name`만 읽어도 무엇을 정하는지 알 수 있게 쓴다.
+- Bloom 2.0.0부터 줄에는 `name`만 보이고 `about`은 포인터를 올리면 나온다(찾기에는 늘 걸린다). 그래서 `name`만 읽어도 무엇을 정하는지 알 수 있게 쓴다.
 - `when`: `{"key": k}`(스위치 k가 켜졌을 때), `{"key": k, "is": v}`, `{"key": k, "not": v}`. 줄은 그 위 줄 아래로 들여 보이고, 검색에는 늘 걸린다.
 - 그림: `{"size": [w, h], "shapes": [...]}`(size는 생략 가능, 도형 64개까지). 도형은 `{"box": [x, y, w, h], "r": 반지름}`(`"corners": "left"`면 왼쪽 모서리만, `"dash": true`면 점선), `{"dot": [cx, cy, r]}`, `{"path": "M …"}`(WPF path 문법), `{"text": "글" 또는 {"ko", …}, "at": [cx, cy], "size": 11, "width": 64, "bold": false}`. 공통 `fill`, `stroke`, `width`(선 굵기), `alpha`(0–1). 색 이름은 `ink`(글자색), `accent`(강조색), `accentInk`(강조색 위 글자), `popup`(창 바탕), `btn`, 아니면 `#RRGGBB`. `fill`과 `stroke`가 둘 다 없으면 `ink`로 채운다. 고르지 않은 선택지는 `ink`가 흐린 글자색, `accent`가 흐린 글자색의 반 진하기, `#RRGGBB`가 조금 흐려진다.
 
